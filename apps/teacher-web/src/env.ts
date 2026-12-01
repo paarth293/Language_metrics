@@ -38,7 +38,6 @@ const INVOICE_VARS = [
   "INVOICE_DEFAULT_PLACE_OF_SUPPLY",
   "INVOICE_EMAIL_FROM",
   "INVOICE_STORAGE_BUCKET",
-  "RESEND_API_KEY",
 ];
 
 /** Credentials each STORAGE_PROVIDER needs (see lib/storage.ts). */
@@ -104,6 +103,12 @@ export function checkEnv(env: Env): string[] {
     const missingInv = INVOICE_VARS.filter((name) => !isSet(vars, name));
     if (missingInv.length > 0) {
       problems.push(`Invoicing is partly configured: ${missingInv.join(", ")} ${missingInv.length > 1 ? "are" : "is"} missing`);
+    }
+    const hasEmailTransport =
+      isSet(vars, "RESEND_API_KEY") ||
+      (isSet(vars, "ZOHO_SMTP_HOST") && isSet(vars, "ZOHO_EMAIL") && isSet(vars, "ZOHO_APP_PASSWORD"));
+    if (!hasEmailTransport) {
+      problems.push("Invoicing needs RESEND_API_KEY or Zoho SMTP (ZOHO_SMTP_HOST, ZOHO_EMAIL, ZOHO_APP_PASSWORD)");
     }
     const invProvider = ((vars.get("INVOICE_STORAGE_PROVIDER") ?? vars.get("STORAGE_PROVIDER") ?? "local").trim()) || "local";
     if (vars.get("NODE_ENV") === "production" && invProvider === "local") {

@@ -11,7 +11,7 @@
 | Area | Decision Implemented |
 | :--- | :--- |
 | **Payment Gateway** | Cashfree (`COIN_PURCHASE`, `RECORDING_FEE`, `REGISTRATION_FEE`); legacy `razorpayOrderId` / `razorpayPaymentId` DB column mappings preserved unchanged (`@map(...)`) |
-| **Email Provider & Location** | Resend (`resend`) via shared helper [`@repo/auth/invoice-email`](file:///c:/Users/PRIYANSHU/Language_metrics/packages/auth/src/invoice-email.ts), usable by `student-web`, `teacher-web`, `admin-panel`, and `@repo/live-classes` |
+| **Email Provider & Location** | Zoho Mail SMTP (`nodemailer` via `ZOHO_SMTP_HOST`/`ZOHO_EMAIL`/`ZOHO_APP_PASSWORD`) with Resend (`resend`) fallback via shared helper [`@repo/auth/invoice-email`](file:///c:/Users/PRIYANSHU/Language_metrics/packages/auth/src/invoice-email.ts), usable by `student-web`, `teacher-web`, `admin-panel`, and `@repo/live-classes` |
 | **Payers & Payment Types** | Students and teachers; coin purchases, recording purchases, and teacher registration fees (`BOOKING` coin spends and `refund:*` rows are excluded) |
 | **Tax Model** | Tax-inclusive extraction (`INVOICE_PRICES_TAX_INCLUSIVE="true"`) when `gstRatePct > 0`, ensuring `grossAmount + taxAmount === payment.amount` (integer paise). Intra-state splits into CGST + SGST; inter-state uses IGST |
 | **Missing Billing State** | Uses `INVOICE_DEFAULT_PLACE_OF_SUPPLY` from env and records `placeOfSupplySource = "DEFAULT_FALLBACK"` (`"USER_PROFILE"` when `StudentProfile.billingState` / `TeacherProfile.billingState` is populated) |
@@ -35,8 +35,8 @@ Configure these in deployment environments (Vercel project settings / `.env`) be
 - `INVOICE_GST_RATE_PCT` — Integer GST rate `0`–`100` (e.g., `18` or `0`)
 - `INVOICE_PRICES_TAX_INCLUSIVE` — `"true"` (recommended) or `"false"`
 - `INVOICE_DEFAULT_PLACE_OF_SUPPLY` — Fallback state/place of supply when user `billingState` is null
-- `INVOICE_EMAIL_FROM` — Verified Resend sender (e.g., `Language Metrics <invoices@languagemetrics.in>`)
-- `RESEND_API_KEY` — Resend API key
+- `INVOICE_EMAIL_FROM` — Verified sender address (e.g., `Language Metrics <billing@languagemetrics.in>`)
+- `ZOHO_SMTP_HOST`, `ZOHO_SMTP_PORT`, `ZOHO_EMAIL`, `ZOHO_APP_PASSWORD` (for Zoho Mail SMTP alias sending) **or** `RESEND_API_KEY` (for Resend)
 - `INVOICE_STORAGE_PROVIDER` — `"supabase"` or `"s3"` (`"local"` is blocked in `NODE_ENV=production`)
 - `INVOICE_STORAGE_BUCKET` — Private bucket name (must NOT have public-read access)
 - Provider credentials already shared with storage: `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` (for `supabase`) or `STORAGE_ACCESS_KEY` + `STORAGE_SECRET_KEY` (+ optional `STORAGE_REGION` / `STORAGE_ENDPOINT` for `s3`)

@@ -1,18 +1,37 @@
 /**
- * @repo/auth/invoice-email — Transactional invoice email helper using Resend.
+ * @repo/auth/invoice-email — Transactional invoice email helper.
  *
- * Shared across student-web, teacher-web, and admin-panel (via @repo/live-classes
- * or directly). Uses INVOICE_EMAIL_FROM and attaches the generated PDF buffer.
- * Never logs full recipient email addresses or secrets.
+ * Supports Zoho Mail SMTP (via nodemailer using ZOHO_SMTP_HOST, ZOHO_SMTP_PORT,
+ * ZOHO_EMAIL, ZOHO_APP_PASSWORD with verified sender alias in INVOICE_EMAIL_FROM)
+ * and Resend (via RESEND_API_KEY). Never logs full recipient email addresses
+ * or credentials.
  */
 
+import nodemailer, { type Transporter } from "nodemailer";
 import { Resend, type CreateEmailRequestOptions } from "resend";
 import { log } from "@repo/logger";
 
 const RESEND_TIMEOUT_MS = 10_000;
+const SMTP_TIMEOUTS = {
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 15_000,
+};
 
 export interface InvoiceEmailResendClient {
   emails: Pick<Resend["emails"], "send">;
+}
+
+export interface InvoiceSmtpClient {
+  sendMail: (mail: {
+    from: string;
+    to: string;
+    replyTo?: string;
+    subject: string;
+    html: string;
+    text: string;
+    attachments: Array<{ filename: string; content: Buffer; contentType: string }>;
+  }) => Promise<{ messageId?: string }>;
 }
 
 export interface SendInvoiceEmailInput {
@@ -31,17 +50,35 @@ export interface SendInvoiceEmailInput {
 }
 
 export type SendInvoiceEmailResult =
-  | { ok: true; messageId?: string }
+  | { ok: true; messageId?: string; provider: "zoho" | "resend" }
   | { ok: false; error: string };
 
 let _resend: Resend | null = null;
+let _smtp: Transporter | null = null;
 
-function getResendClient(): Resend {
+function getSmtpTransporter(): Transporter | null {
+  if (_smtp) return _smtp;
+  const host = process.env.ZOHO_SMTP_HOST?.trim();
+  const portRaw = process.env.ZOHO_SMTP_PORT?.trim() || "465";
+  const user = process.env.ZOHO_EMAIL?.trim();
+  const pass = process.env.ZOHO_APP_PASSWORD?.trim();
+  if (!host || !user || !pass) return null;
+
+  const port = Number.parseInt(portRaw, 10) || 465;
+  _smtp = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    ...SMTP_TIMEOUTS,
+  });
+  return _smtp;
+}
+
+function getResendClient(): Resend | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return null;
   if (!_resend) {
-    const apiKey = process.env.RESEND_API_KEY?.trim();
-    if (!apiKey) {
-      throw new Error("RESEND_API_KEY is not set");
-    }
     _resend = new Resend(apiKey);
   }
   return _resend;
@@ -125,10 +162,13 @@ function renderInvoiceEmailText(input: SendInvoiceEmailInput): string {
   ].join("\n");
 }
 
-/** Sends the invoice PDF via Resend with bounded timeout and explicit `{ data, error }` checking. */
+/**
+ * Sends the invoice PDF using Zoho Mail SMTP (when configured) or Resend.
+ * Returns `{ ok: true, provider, messageId }` or `{ ok: false, error }`.
+ */
 export async function sendInvoiceEmail(
   input: SendInvoiceEmailInput,
-  deps?: { resend?: InvoiceEmailResendClient },
+  deps?: { resend?: InvoiceEmailResendClient; smtp?: InvoiceSmtpClient },
 ): Promise<SendInvoiceEmailResult> {
   const from = input.from?.trim() || process.env.INVOICE_EMAIL_FROM?.trim();
   if (!from) {
@@ -141,50 +181,91 @@ export async function sendInvoiceEmail(
     return { ok: false, error: "Invalid PDF attachment buffer" };
   }
 
-  try {
-    const client = deps?.resend ?? getResendClient();
-    const result = await client.emails.send(
-      {
+  const subject = `Your ${input.sellerName} Invoice ${input.invoiceNumber}`;
+  const html = renderInvoiceEmailHtml(input);
+  const text = renderInvoiceEmailText(input);
+  const attachments = [
+    {
+      filename: input.pdfFilename,
+      content: input.pdfBuffer,
+      contentType: "application/pdf",
+    },
+  ];
+
+  let lastError = "No email provider configured (set ZOHO_SMTP_HOST/ZOHO_EMAIL/ZOHO_APP_PASSWORD or RESEND_API_KEY)";
+
+  // 1. Try Zoho Mail SMTP when configured or injected in tests (unless resend-only dep passed)
+  const smtpClient = deps?.smtp ?? (deps?.resend ? null : getSmtpTransporter());
+  if (smtpClient) {
+    try {
+      const info = await smtpClient.sendMail({
         from,
         to: input.to.trim(),
-        replyTo: input.replyTo,
-        subject: `Your ${input.sellerName} Invoice ${input.invoiceNumber}`,
-        html: renderInvoiceEmailHtml(input),
-        text: renderInvoiceEmailText(input),
-        attachments: [
-          {
-            filename: input.pdfFilename,
-            content: input.pdfBuffer,
-            contentType: "application/pdf",
-          },
-        ],
-      },
-      resendTimeout(),
-    );
+        replyTo: input.replyTo ?? from,
+        subject,
+        html,
+        text,
+        attachments,
+      });
+      log.info("Invoice email sent via Zoho SMTP", {
+        invoiceNumber: input.invoiceNumber,
+        orderId: input.orderId,
+        messageId: info.messageId ?? null,
+      });
+      return { ok: true, provider: "zoho", messageId: info.messageId };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      log.error("Zoho SMTP invoice email failed", {
+        invoiceNumber: input.invoiceNumber,
+        orderId: input.orderId,
+        error: lastError,
+      });
+    }
+  }
 
-    if (result.error) {
-      const msg = result.error.message || "Resend returned an error";
-      log.error("Invoice email failed", {
+  // 2. Fallback / primary Resend API when configured or injected in tests
+  const resendClient = deps?.resend ?? getResendClient();
+  if (resendClient) {
+    try {
+      const result = await resendClient.emails.send(
+        {
+          from,
+          to: input.to.trim(),
+          replyTo: input.replyTo ?? from,
+          subject,
+          html,
+          text,
+          attachments,
+        },
+        resendTimeout(),
+      );
+
+      if (result.error) {
+        const msg = result.error.message || "Resend returned an error";
+        log.error("Resend invoice email failed", {
+          invoiceNumber: input.invoiceNumber,
+          orderId: input.orderId,
+          error: msg,
+        });
+        return { ok: false, error: msg };
+      }
+
+      log.info("Invoice email sent via Resend", {
+        invoiceNumber: input.invoiceNumber,
+        orderId: input.orderId,
+        messageId: result.data?.id ?? null,
+      });
+      return { ok: true, provider: "resend", messageId: result.data?.id };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      log.error("Resend invoice email exception", {
         invoiceNumber: input.invoiceNumber,
         orderId: input.orderId,
         error: msg,
       });
       return { ok: false, error: msg };
     }
-
-    log.info("Invoice email sent", {
-      invoiceNumber: input.invoiceNumber,
-      orderId: input.orderId,
-      messageId: result.data?.id ?? null,
-    });
-    return { ok: true, messageId: result.data?.id };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    log.error("Invoice email exception", {
-      invoiceNumber: input.invoiceNumber,
-      orderId: input.orderId,
-      error: msg,
-    });
-    return { ok: false, error: msg };
   }
+
+  return { ok: false, error: lastError };
 }
