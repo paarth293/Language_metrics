@@ -148,5 +148,6 @@ describe("student-web env check (#31)", () => {
       INVOICE_STORAGE_PROVIDER: "s3",
     };
     expect(checkEnv(valid)).toEqual([]);
+    expect(checkEnv({ ...full(), INVOICE_ENABLED: "false", INVOICE_EMAIL_FROM: "billing@languagemetrics.in" })).toEqual([]);
   });
 });

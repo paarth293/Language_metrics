@@ -86,9 +86,10 @@ export function checkEnv(env: Env): string[] {
     }
   }
 
+  const enabledFlag = (vars.get("INVOICE_ENABLED") ?? "").trim().toLowerCase();
   const invoicingActive =
-    (vars.get("INVOICE_ENABLED") ?? "").trim() === "true" ||
-    [...vars.keys()].some((k) => k.startsWith("INVOICE_") && k !== "INVOICE_ENABLED" && isSet(vars, k));
+    enabledFlag === "true" ||
+    (enabledFlag !== "false" && [...vars.keys()].some((k) => k.startsWith("INVOICE_") && k !== "INVOICE_ENABLED" && isSet(vars, k)));
   if (invoicingActive) {
     const missingInv = INVOICE_VARS.filter((name) => !isSet(vars, name));
     if (missingInv.length > 0) {

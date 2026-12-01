@@ -4,6 +4,9 @@ import { ensureInvoiceForPayment, verifyRecordingPayment, RecordingPaymentError 
 import { requestLogger } from "@repo/logger";
 import { withServerErrorAlerts } from "@repo/logger/ops-alert";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 function enqueueInvoice(paymentId: string | null | undefined) {
   if (!paymentId) return;
   try {

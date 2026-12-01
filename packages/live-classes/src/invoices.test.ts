@@ -948,4 +948,55 @@ describe("Failure resilience, cron recovery, and access control", () => {
       expect(ok.pdfBuffer.subarray(0, 5).toString("ascii")).toBe("%PDF-");
     }
   });
+
+  it("does nothing when INVOICE_ENABLED is unset or false and skips ineligible BOOKING rows", async () => {
+    state.users.set("off-user", {
+      id: "off-user",
+      email: "off@example.test",
+      role: "STUDENT",
+      studentProfile: { name: "Off User", billingState: "Karnataka" },
+      teacherProfile: null,
+    });
+    const pay = await mockDb.payment.create({
+      data: {
+        userId: "off-user",
+        type: "COIN_PURCHASE",
+        amount: 20_000,
+        status: "SUCCESS",
+        gatewayOrderId: "off_ord_1",
+        gatewayPaymentId: "cf_off_1",
+      },
+    });
+
+    for (const val of ["", "false"]) {
+      vi.stubEnv("INVOICE_ENABLED", val);
+      expect(await ensureInvoiceForPayment(pay.id)).toEqual({
+        status: "skipped",
+        reason: "invoicing_disabled",
+      });
+      expect(await processPendingInvoices({ limit: 10 })).toEqual({
+        createdOrChecked: 0,
+        retried: 0,
+        skipped: true,
+      });
+      expect(state.invoices.size).toBe(0);
+      expect(state.emailCalls).toHaveLength(0);
+    }
+
+    vi.stubEnv("INVOICE_ENABLED", "true");
+    const bookingPay = await mockDb.payment.create({
+      data: {
+        userId: "off-user",
+        type: "BOOKING",
+        amount: 20_000,
+        status: "SUCCESS",
+        gatewayOrderId: null,
+        gatewayPaymentId: null,
+      },
+    });
+    expect(await ensureInvoiceForPayment(bookingPay.id)).toEqual({
+      status: "skipped",
+      reason: "ineligible_payment",
+    });
+  });
 });
