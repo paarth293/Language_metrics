@@ -21,7 +21,10 @@ function checkSameOriginHeader(request: Request): boolean {
   }
 }
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+// Segment matches sibling `payments/[orderId]/refund` because Next.js App Router
+// forbids different dynamic slug names under the same parent directory. The
+// parameter value is the Payment UUID (`id`).
+export async function POST(request: Request, { params }: { params: Promise<{ orderId: string }> }) {
   if (!checkSameOriginHeader(request)) {
     return NextResponse.json({ message: "Forbidden." }, { status: 403 });
   }
@@ -34,7 +37,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ message: "Too many invoice generation requests." }, { status: 429 });
   }
 
-  const { id } = await params;
+  const { orderId: id } = await params;
   if (!UUID_RE.test(id)) {
     return NextResponse.json({ message: "Invalid payment id." }, { status: 400 });
   }

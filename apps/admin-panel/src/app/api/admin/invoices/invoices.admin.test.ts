@@ -59,7 +59,7 @@ describe("admin-panel invoice routes", () => {
   it("downloads PDF, resends email with audit log, and triggers payment invoice generation", async () => {
     const dl = await import("./[id]/download/route");
     const resend = await import("./[id]/resend/route");
-    const gen = await import("../payments/[id]/invoice/route");
+    const gen = await import("../payments/[orderId]/invoice/route");
 
     mocks.requireApiAdmin.mockResolvedValue({
       ok: true,
@@ -110,7 +110,7 @@ describe("admin-panel invoice routes", () => {
     });
     const genRes = await gen.POST(
       new Request(`http://localhost/api/admin/payments/${VALID_ID}/invoice`, { method: "POST" }),
-      { params: Promise.resolve({ id: VALID_ID }) },
+      { params: Promise.resolve({ orderId: VALID_ID }) },
     );
     expect(genRes.status).toBe(200);
     expect(mocks.ensureInvoiceForPayment).toHaveBeenCalledWith(VALID_ID);
