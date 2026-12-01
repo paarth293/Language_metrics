@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
   const response = NextResponse.json({ success: true }, { status: 200 });
   response.cookies.set(ACCESS_COOKIE, "", { maxAge: 0, path: "/" });
   response.cookies.set(REFRESH_COOKIE, "", { maxAge: 0, path: "/" });
-  response.cookies.set(REFRESH_COOKIE, "", { maxAge: 0, path: "/api/auth" });
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  response.headers.append("Set-Cookie", `${REFRESH_COOKIE}=; Path=/api/auth; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
   return response;
 }

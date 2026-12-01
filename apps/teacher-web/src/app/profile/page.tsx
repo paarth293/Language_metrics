@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { motion } from "framer-motion";
@@ -64,6 +65,8 @@ export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
@@ -77,13 +80,25 @@ export default function ProfilePage() {
   const [experienceLevel, setExperienceLevel] = useState("");
 
   useEffect(() => {
-    fetch("/api/auth/profile")
-      .then((r) => {
-        if (r.status === 401) { router.replace("/login"); return null; }
-        return r.json();
-      })
-      .then((data) => {
-        if (!data) return;
+    let active = true;
+    fetchWithRefresh("/api/auth/profile", { credentials: "include" })
+      .then(async (r) => {
+        if (!active) return;
+        if (r.status === 401 || r.status === 403) {
+          router.replace("/login");
+          return;
+        }
+        if (!r.ok) {
+          setLoadError("Unable to load your profile right now. Please try again.");
+          setLoading(false);
+          return;
+        }
+        const data = (await r.json()) as ProfileData | null;
+        if (!active) return;
+        if (!data) {
+          setLoading(false);
+          return;
+        }
         setProfile(data);
         setName(data.name ?? "");
         setLanguageToLearn(data.languageToLearn ?? "");
@@ -92,10 +107,24 @@ export default function ProfilePage() {
         setBio(data.bio ?? "");
         setGender(data.gender ?? "");
         setExperienceLevel(data.experienceLevel ?? "");
+        setLoadError(null);
         setLoading(false);
       })
-      .catch(() => router.replace("/login"));
-  }, [router]);
+      .catch(() => {
+        if (!active) return;
+        setLoadError("Network error while loading your profile. Please try again.");
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [router, retryTick]);
+
+  const handleRetryLoad = () => {
+    setLoading(true);
+    setLoadError(null);
+    setRetryTick((n) => n + 1);
+  };
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -134,6 +163,19 @@ export default function ProfilePage() {
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 rounded-full border-2 border-border border-t-brand animate-spin" />
           <p className="text-text-muted text-sm">Loading your profile…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bg px-4">
+        <div className="max-w-sm w-full rounded-2xl border border-border bg-surface p-6 text-center space-y-4">
+          <p className="text-sm font-medium text-text">{loadError}</p>
+          <Button type="button" onClick={handleRetryLoad}>
+            Try Again
+          </Button>
         </div>
       </div>
     );

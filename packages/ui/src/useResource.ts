@@ -213,6 +213,18 @@ export function useResource<T>(
   };
 }
 
+export type ResourceFetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+let customResourceFetch: ResourceFetch | null = null;
+
+/**
+ * Register a session-aware fetch implementation (e.g. fetchWithRefresh) used by
+ * all `useJsonResource` hooks across the mounted application.
+ */
+export function setResourceFetch(fn: ResourceFetch | null): void {
+  customResourceFetch = fn;
+}
+
 /**
  * Convenience wrapper for the common case: a JSON GET against the app's own
  * API with cookies attached, keyed by its URL.
@@ -222,7 +234,8 @@ export function useJsonResource<T>(
   options: UseResourceOptions = {}
 ): Resource<T> {
   const fetcher = useCallback(async () => {
-    const res = await fetch(url as string, { credentials: "include" });
+    const fn = customResourceFetch ?? fetch;
+    const res = await fn(url as string, { credentials: "include" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as T;
   }, [url]);

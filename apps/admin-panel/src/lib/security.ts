@@ -6,8 +6,8 @@ import { headers } from "next/headers";
 export async function assertSameOrigin(): Promise<boolean> {
   const h = await headers();
   const origin = h.get("origin");
-  const host = h.get("host");
+  const host = h.get("x-forwarded-host")?.split(",")[0]?.trim() || h.get("host");
   if (!origin || !host) return false;
-  const proto = h.get("x-forwarded-proto") ?? "http";
+  const proto = (h.get("x-forwarded-proto") ?? "http").split(",")[0]?.trim() || "http";
   return origin === `${proto}://${host}`;
 }

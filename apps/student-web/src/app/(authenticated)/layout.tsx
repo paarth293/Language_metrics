@@ -2,6 +2,7 @@
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PortalProvider } from "@repo/student-portal";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import {
   LayoutDashboard,
   Search,
@@ -13,6 +14,8 @@ import {
   HelpCircle,
   FileText,
 } from "lucide-react";
+
+const portalFetch: typeof fetch = (input, init) => fetchWithRefresh(String(input), init);
 
 const studentNavItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, section: "Learn" },
@@ -35,7 +38,7 @@ export default function AuthenticatedLayout({
 }) {
   return (
     <AppShell navItems={studentNavItems}>
-      <PortalProvider basePath="" reschedule>{children}</PortalProvider>
+      <PortalProvider basePath="" fetchImpl={portalFetch} reschedule>{children}</PortalProvider>
     </AppShell>
   );
 }

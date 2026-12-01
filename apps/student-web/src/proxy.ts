@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { requestIdFrom } from "@repo/logger";
 
 /**
  * student-web Edge Proxy (Next.js 16.3)
@@ -92,28 +93,39 @@ function rejectCrossOriginWrite(request: NextRequest): NextResponse | null {
 }
 
 export function proxy(request: NextRequest) {
+  const requestId = requestIdFrom(request);
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.set("x-request-id", requestId);
+
+  const attachRequestId = (res: NextResponse): NextResponse => {
+    res.headers.set("X-Request-ID", requestId);
+    return res;
+  };
+
+  const next = () => NextResponse.next({ request: { headers: forwardedHeaders } });
+
   if (!request.nextUrl.pathname.startsWith("/api/v1/")) {
-    return rejectCrossOriginWrite(request) ?? NextResponse.next();
+    return attachRequestId(rejectCrossOriginWrite(request) ?? next());
   }
 
   const origin = request.headers.get("origin");
 
   // Same-origin / native mobile requests carry no Origin header: pass through.
   if (!origin) {
-    return NextResponse.next();
+    return attachRequestId(next());
   }
 
   const isAllowed = getAllowedOrigins().has(origin);
 
   if (request.method === "OPTIONS") {
     if (!isAllowed) {
-      return new NextResponse(null, { status: 403 });
+      return attachRequestId(new NextResponse(null, { status: 403 }));
     }
-    return applyCorsHeaders(new NextResponse(null, { status: 204 }), origin);
+    return attachRequestId(applyCorsHeaders(new NextResponse(null, { status: 204 }), origin));
   }
 
-  const response = NextResponse.next();
-  return isAllowed ? applyCorsHeaders(response, origin) : response;
+  const response = next();
+  return attachRequestId(isAllowed ? applyCorsHeaders(response, origin) : response);
 }
 
 export const config = {

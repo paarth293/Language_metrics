@@ -30,6 +30,28 @@ import { log } from "@repo/logger";
 import { reportOpsAlert } from "@repo/logger/ops-alert";
 
 const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
+const REFRESH_GRACE_SECONDS = 15; // Concurrent-tab / prefetch race grace window
+
+const ROTATE_WITH_GRACE_LUA = `
+local oldVal = redis.call("GET", KEYS[1])
+if oldVal then
+  redis.call("DEL", KEYS[1])
+  redis.call("SET", KEYS[2], ARGV[1], "EX", tonumber(ARGV[3]))
+  redis.call("SET", KEYS[3], ARGV[2], "EX", tonumber(ARGV[4]))
+  return {"ROTATED", ARGV[2]}
+end
+local rotatedTo = redis.call("GET", KEYS[3])
+if rotatedTo then
+  if redis.call("EXISTS", ARGV[5] .. rotatedTo) == 1 then
+    return {"GRACE", rotatedTo}
+  end
+end
+return {"NONE", ""}
+`;
+
+export type RotateRefreshResult =
+  | { status: "rotated" | "grace"; sessionId: string }
+  | { status: "reused" };
 
 let _client: Redis | null = null;
 
@@ -75,6 +97,10 @@ function rtKey(userId: string, sessionId: string) {
   return `rt:${userId}:${sessionId}`;
 }
 
+function rtGraceKey(userId: string, sessionId: string) {
+  return `rt:${userId}:grace_${sessionId}`;
+}
+
 function rtPattern(userId: string) {
   return `rt:${userId}:*`;
 }
@@ -103,24 +129,49 @@ export async function verifyRefreshSession(
   }
 }
 
+export async function rotateRefreshSessionWithGrace(
+  userId: string,
+  oldSessionId: string,
+  newSessionId: string,
+  meta?: { ip?: string; ua?: string }
+): Promise<RotateRefreshResult> {
+  const client = getClient();
+  const oldKey = rtKey(userId, oldSessionId);
+  const newKey = rtKey(userId, newSessionId);
+  const graceKey = rtGraceKey(userId, oldSessionId);
+  const prefix = `rt:${userId}:`;
+  const value = JSON.stringify({ userId, ...meta, createdAt: Date.now() });
+
+  const res = (await client.eval(
+    ROTATE_WITH_GRACE_LUA,
+    3,
+    oldKey,
+    newKey,
+    graceKey,
+    value,
+    newSessionId,
+    String(REFRESH_TTL_SECONDS),
+    String(REFRESH_GRACE_SECONDS),
+    prefix
+  )) as [string, string] | null;
+
+  if (res?.[0] === "ROTATED" && res[1]) {
+    return { status: "rotated", sessionId: res[1] };
+  }
+  if (res?.[0] === "GRACE" && res[1]) {
+    return { status: "grace", sessionId: res[1] };
+  }
+  return { status: "reused" };
+}
+
 export async function rotateRefreshSession(
   userId: string,
   oldSessionId: string,
   newSessionId: string,
   meta?: { ip?: string; ua?: string }
 ): Promise<boolean> {
-  const client = getClient();
-  const oldKey = rtKey(userId, oldSessionId);
-  const newKey = rtKey(userId, newSessionId);
-  const value = JSON.stringify({ userId, ...meta, createdAt: Date.now() });
-
-  const pipeline = client.pipeline();
-  pipeline.del(oldKey);
-  pipeline.set(newKey, value, "EX", REFRESH_TTL_SECONDS);
-  const results = await pipeline.exec();
-
-  const deleted = results?.[0]?.[1] as number;
-  return deleted > 0;
+  const result = await rotateRefreshSessionWithGrace(userId, oldSessionId, newSessionId, meta);
+  return result.status === "rotated";
 }
 
 export async function revokeRefreshSession(userId: string, sessionId: string): Promise<void> {

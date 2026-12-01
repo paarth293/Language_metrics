@@ -47,7 +47,7 @@ export async function destroySession(): Promise<void> {
   }
 
   store.set(ACCESS_COOKIE, "", { ...accessCookieOptions, maxAge: 0 });
-  store.set(REFRESH_COOKIE, "", { ...refreshCookieOptions, maxAge: 0, path: "/api/auth" });
+  store.set(REFRESH_COOKIE, "", { ...refreshCookieOptions, maxAge: 0, path: "/" });
 }
 
 export async function readSession(): Promise<AdminSessionToken | null> {

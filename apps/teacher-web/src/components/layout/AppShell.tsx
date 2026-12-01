@@ -47,19 +47,36 @@ function dashboardPathFor(role: Role): string {
 
 export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, isLoading, refreshUser } = useAuth();
+  const { user, isLoading, authError, refreshUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const current = navItems.find((item) => isNavActive(pathname, item.href));
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || authError) return;
     if (!user) {
       router.replace("/login");
     } else if (user.role !== requiredRole) {
       router.replace(dashboardPathFor(user.role));
     }
-  }, [user, isLoading, requiredRole, router]);
+  }, [user, isLoading, authError, requiredRole, router]);
+
+  if (!isLoading && authError && !user) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-bg px-4">
+        <div className="max-w-sm w-full rounded-2xl border border-border bg-surface p-6 text-center space-y-4">
+          <p className="text-sm font-medium text-text">{authError}</p>
+          <button
+            type="button"
+            onClick={() => void refreshUser()}
+            className="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-navy-2 transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // If auth has resolved and user is unauthenticated or has the wrong role, redirect
   if (!isLoading && (!user || user.role !== requiredRole)) {
