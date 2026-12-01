@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@repo/database";
+import { db, withDbRetry, isTransientDbError } from "@repo/database";
 import { readSession } from "./session";
 import { permissionsForRole } from "./permissions";
 import { hasPermission, type SessionUser } from "./rbac";
@@ -23,18 +23,43 @@ export async function requireApiAdmin(
     return { ok: false, response: NextResponse.json({ message: "Unauthorized" }, { status: 401 }) };
   }
 
-  const admin = await db.adminUser.findUnique({
-    where: { userId: session.sub },
-    select: {
-      userId: true,
-      name: true,
-      email: true,
-      roleKey: true,
-      isSuperAdmin: true,
-      permissions: true,
-      status: true,
-    },
-  });
+  let admin: {
+    userId: string;
+    name: string;
+    email: string;
+    roleKey: string;
+    isSuperAdmin: boolean;
+    permissions: string[];
+    status: string;
+  } | null = null;
+
+  try {
+    admin = await withDbRetry(() =>
+      db.adminUser.findUnique({
+        where: { userId: session.sub },
+        select: {
+          userId: true,
+          name: true,
+          email: true,
+          roleKey: true,
+          isSuperAdmin: true,
+          permissions: true,
+          status: true,
+        },
+      })
+    );
+  } catch (error) {
+    if (isTransientDbError(error)) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { message: "Service temporarily unavailable." },
+          { status: 503, headers: { "Retry-After": "3" } }
+        ),
+      };
+    }
+    throw error;
+  }
 
   if (!admin || admin.status !== "ACTIVE") {
     return { ok: false, response: NextResponse.json({ message: "Unauthorized" }, { status: 401 }) };

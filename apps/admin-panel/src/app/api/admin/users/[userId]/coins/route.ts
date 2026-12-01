@@ -4,6 +4,8 @@ import { requireApiAdmin } from "@/lib/api-auth";
 import { assertSameOrigin } from "@/lib/security";
 import { parseBody } from "@/lib/validators";
 import { applyCoinAdjustment, coinAdjustmentSchema } from "@/lib/coin-adjustments";
+import { isTransientDbError } from "@repo/database";
+import { requestLogger } from "@repo/logger";
 
 // Manually credit or debit a student's or teacher's coins. All the money rules
 // (step-up auth, limits, target checks, audit) live in lib/coin-adjustments.ts;
@@ -34,20 +36,29 @@ export async function POST(
   }
 
   const h = request.headers;
-  const result = await applyCoinAdjustment(auth.admin, userId, parsed.data, {
-    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null,
-    userAgent: h.get("user-agent") ?? null,
-  });
+  try {
+    const result = await applyCoinAdjustment(auth.admin, userId, parsed.data, {
+      ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null,
+      userAgent: h.get("user-agent") ?? null,
+    });
 
-  if (!result.ok) {
+    if (!result.ok) {
+      return NextResponse.json(
+        { message: result.message, code: result.code },
+        { status: result.status, headers: NO_STORE }
+      );
+    }
+
     return NextResponse.json(
-      { message: result.message, code: result.code },
-      { status: result.status, headers: NO_STORE }
+      { ok: true, duplicate: result.duplicate, balance: result.balance },
+      { headers: NO_STORE }
+    );
+  } catch (err) {
+    requestLogger(request).error("POST /api/admin/users/[userId]/coins error", { userId, error: err });
+    const status = isTransientDbError(err) ? 503 : 500;
+    return NextResponse.json(
+      { message: status === 503 ? "Service temporarily unavailable." : "Internal server error." },
+      { status, headers: NO_STORE }
     );
   }
-
-  return NextResponse.json(
-    { ok: true, duplicate: result.duplicate, balance: result.balance },
-    { headers: NO_STORE }
-  );
 }

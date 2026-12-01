@@ -169,24 +169,9 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     console.error("GET /api/students/dashboard error:", err);
-    // Return empty dashboard on error instead of 500
-    return NextResponse.json({
-      profile: {
-        name: "Student",
-        languageToLearn: "",
-        proficiencyLevel: "",
-        avatarUrl: null,
-      },
-      stats: {
-        totalClasses: 0,
-        totalHours: 0,
-        uniqueTeachers: 0,
-        coinBalance: 0,
-        monthlyClasses: 0,
-        streak: 0,
-      },
-      upcomingClasses: [],
-      recentActivity: [],
-    });
+    return NextResponse.json(
+      { message: "Failed to load dashboard data. Please try again." },
+      { status: 503, headers: { "Retry-After": "3", "Cache-Control": "no-store" } }
+    );
   }
 }

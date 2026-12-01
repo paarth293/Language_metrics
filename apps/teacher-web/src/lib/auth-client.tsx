@@ -22,6 +22,8 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { clearCache, setCacheOwner } from "@repo/ui/resource-cache";
+import { setResourceFetch } from "@repo/ui/useResource";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import type { Role } from "@/types";
 
 export interface AuthUser {
@@ -37,6 +39,7 @@ export interface AuthUser {
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
+  authError: string | null;
   login: (email: string, password: string, role?: Role) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -45,6 +48,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
+  authError: null,
   login: async () => ({ success: false }),
   logout: async () => {},
   refreshUser: async () => {},
@@ -53,26 +57,34 @@ const AuthContext = createContext<AuthContextType>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    setResourceFetch(fetchWithRefresh);
+  }, []);
 
   // Hydrate user state from the server cookie on mount
   const refreshUser = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
+      const res = await fetchWithRefresh("/api/auth/me", { credentials: "include" });
       if (res.ok) {
         const data = (await res.json()) as { user: AuthUser | null };
         setUser(data.user);
+        setAuthError(null);
         // Scope the client data cache to this identity. Any change — a
         // different account, or none — wipes it, so cached pages can never
         // show one user's data to another.
         setCacheOwner(data.user?.id ?? null);
-      } else {
+      } else if (res.status === 401 || res.status === 403) {
         setUser(null);
+        setAuthError(null);
         setCacheOwner(null);
+      } else {
+        setAuthError("Unable to reach the server right now. Please try again.");
       }
     } catch {
-      setUser(null);
-      setCacheOwner(null);
+      setAuthError("Network connection lost. Please check your connection and try again.");
     }
   }, []);
 
@@ -125,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (data.user) {
           setUser(data.user);
+          setAuthError(null);
           setCacheOwner(data.user.id);
           // Redirect based on role
           if (data.user.role === "STUDENT") {
@@ -159,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best-effort — even if the request fails, clear client state
     }
     setUser(null);
+    setAuthError(null);
     // Drop every cached response before the redirect, so nothing protected
     // is left in memory for the login screen or the next account.
     setCacheOwner(null);
@@ -167,7 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, authError, login, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -19,20 +19,29 @@ const AUDIENCE = "lm-teacher-web";
 
 const isProd = process.env.NODE_ENV === "production";
 
+const CLOCK_TOLERANCE_SECONDS = 5;
+
+let cachedPrivateKey: { pem: string; key: Promise<CryptoKey> } | null = null;
+let cachedPublicKey: { pem: string; key: Promise<CryptoKey> } | null = null;
+
 async function getPrivateKey() {
   let pem = process.env.JWT_PRIVATE_KEY;
   if (!pem) throw new Error("JWT_PRIVATE_KEY is not set");
-  // Remove leading and trailing quotes if present
   pem = pem.replace(/^["']|["']$/g, "");
-  return importPKCS8(pem.replace(/\\n/g, "\n"), "RS256");
+  if (!cachedPrivateKey || cachedPrivateKey.pem !== pem) {
+    cachedPrivateKey = { pem, key: importPKCS8(pem.replace(/\\n/g, "\n"), "RS256") };
+  }
+  return cachedPrivateKey.key;
 }
 
 async function getPublicKey() {
   let pem = process.env.JWT_PUBLIC_KEY;
   if (!pem) throw new Error("JWT_PUBLIC_KEY is not set");
-  // Remove leading and trailing quotes if present
   pem = pem.replace(/^["']|["']$/g, "");
-  return importSPKI(pem.replace(/\\n/g, "\n"), "RS256");
+  if (!cachedPublicKey || cachedPublicKey.pem !== pem) {
+    cachedPublicKey = { pem, key: importSPKI(pem.replace(/\\n/g, "\n"), "RS256") };
+  }
+  return cachedPublicKey.key;
 }
 
 // ── Access token ─────────────────────────────────────────────────────────────
@@ -58,7 +67,11 @@ export async function signAccessToken(userId: string, role: Role, emailVerified:
 export async function verifyAccessToken(token: string): Promise<AccessTokenPayload | null> {
   try {
     const key = await getPublicKey();
-    const { payload } = await jwtVerify(token, key, { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
     return payload as AccessTokenPayload;
   } catch {
     return null;
@@ -87,7 +100,11 @@ export async function signRefreshToken(userId: string, sessionId: string): Promi
 export async function verifyRefreshToken(token: string): Promise<RefreshTokenPayload | null> {
   try {
     const key = await getPublicKey();
-    const { payload } = await jwtVerify(token, key, { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
     return payload as RefreshTokenPayload;
   } catch {
     return null;
@@ -144,7 +161,11 @@ export async function signResetSessionToken(userId: string): Promise<string> {
 export async function verifyResetSessionToken(token: string): Promise<ResetSessionTokenPayload | null> {
   try {
     const key = await getPublicKey();
-    const { payload } = await jwtVerify(token, key, { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
     if (payload.purpose !== "password-reset") return null;
     return payload as ResetSessionTokenPayload;
   } catch {

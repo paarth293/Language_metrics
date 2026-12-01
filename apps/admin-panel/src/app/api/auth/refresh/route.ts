@@ -1,91 +1,155 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyRefreshToken, signSession, signRefreshToken, accessCookieOptions, refreshCookieOptions } from "@/lib/auth";
-import { verifyRefreshSession, rotateRefreshSession } from "@/lib/redis-session";
-import { db } from "@repo/database";
+import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions } from "@/lib/redis-session";
+import { db, withDbRetry, isTransientDbError } from "@repo/database";
 import { requestLogger } from "@repo/logger";
+
+function sanitizeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
+    return "/";
+  }
+  return raw;
+}
+
+function appendLegacyRefreshClear(res: NextResponse) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.headers.append("Set-Cookie", `lm_admin_refresh_token=; Path=/api/auth; Max-Age=0; HttpOnly; SameSite=Strict${secure}`);
+}
+
+function clearAdminCookies(res: NextResponse) {
+  res.cookies.set("lm_admin_access_token", "", { maxAge: 0, path: "/" });
+  res.cookies.set("lm_admin_refresh_token", "", { maxAge: 0, path: "/" });
+  appendLegacyRefreshClear(res);
+}
+
+type RefreshOutcome =
+  | { kind: "ok"; accessToken: string; refreshToken: string }
+  | { kind: "invalid" }
+  | { kind: "unavailable" };
+
+async function performRefresh(request: NextRequest): Promise<RefreshOutcome> {
+  const refreshToken = request.cookies.get("lm_admin_refresh_token")?.value;
+  if (!refreshToken) return { kind: "invalid" };
+
+  const payload = await verifyRefreshToken(refreshToken);
+  if (!payload?.sub || !payload?.sid) return { kind: "invalid" };
+
+  const log = requestLogger(request);
+  try {
+    const admin = await withDbRetry(() =>
+      db.adminUser.findUnique({
+        where: { userId: payload.sub },
+        select: { userId: true, email: true, roleKey: true, isSuperAdmin: true, status: true },
+      })
+    );
+
+    if (!admin || admin.status !== "ACTIVE") {
+      await revokeAllRefreshSessions(payload.sub).catch(() => {});
+      return { kind: "invalid" };
+    }
+
+    const candidateSessionId = crypto.randomUUID();
+    const rotation = await rotateRefreshSessionWithGrace(
+      admin.userId,
+      payload.sid,
+      candidateSessionId,
+      {
+        ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined,
+        ua: request.headers.get("user-agent") ?? undefined,
+      }
+    );
+
+    if (rotation.status === "reused") {
+      await revokeAllRefreshSessions(admin.userId).catch(() => {});
+      log.warn("[Auth] Rejected refresh token: session missing or outside grace window", { userId: admin.userId });
+      return { kind: "invalid" };
+    }
+
+    const [accessToken, newRefreshToken] = await Promise.all([
+      signSession({
+        sub: admin.userId,
+        email: admin.email,
+        roleKey: admin.roleKey,
+        isSuperAdmin: admin.isSuperAdmin,
+      }),
+      signRefreshToken(admin.userId, rotation.sessionId),
+    ]);
+
+    return { kind: "ok", accessToken, refreshToken: newRefreshToken };
+  } catch (error) {
+    log.error("[Auth] Refresh temporarily unavailable", {
+      userId: payload.sub,
+      transientDb: isTransientDbError(error),
+      error,
+    });
+    return { kind: "unavailable" };
+  }
+}
+
+function attachRefreshedCookies(res: NextResponse, accessToken: string, refreshToken: string) {
+  res.cookies.set("lm_admin_access_token", accessToken, accessCookieOptions);
+  res.cookies.set("lm_admin_refresh_token", refreshToken, refreshCookieOptions);
+  // Clear any legacy /api/auth-scoped refresh cookie without overwriting the path=/ Map key
+  appendLegacyRefreshClear(res);
+}
 
 /**
  * GET /api/auth/refresh
  *
- * Rotates the refresh token and issues a new access token.
- * Optionally redirects to the `next` URL if provided.
+ * Rotates the refresh token (with a short concurrent-tab grace window) and
+ * issues a new access token, then redirects to `next`.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
-  const nextPath = searchParams.get("next") ?? "/dashboard";
-  const refreshToken = request.cookies.get("lm_admin_refresh_token")?.value;
+  const nextPath = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
+  const outcome = await performRefresh(request);
 
-  const failRedirectUrl = new URL("/login", request.url);
-  failRedirectUrl.searchParams.set("error", "session_expired");
-  failRedirectUrl.searchParams.set("next", nextPath);
-
-  const failResponse = NextResponse.redirect(failRedirectUrl);
-  failResponse.cookies.set("lm_admin_access_token", "", { maxAge: 0, path: "/" });
-  failResponse.cookies.set("lm_admin_refresh_token", "", { maxAge: 0, path: "/api/auth" });
-
-  if (!refreshToken) {
-    return failResponse;
+  if (outcome.kind === "unavailable") {
+    return new NextResponse("Authentication service temporarily unavailable. Please retry.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain", "Retry-After": "3", "Cache-Control": "no-store" },
+    });
   }
 
-  // 1. Verify JWT signature + expiry
-  const payload = await verifyRefreshToken(refreshToken);
-  if (!payload?.sub || !payload?.sid) {
-    return failResponse;
+  if (outcome.kind === "invalid") {
+    const failRedirectUrl = new URL("/login", request.url);
+    failRedirectUrl.searchParams.set("error", "session_expired");
+    failRedirectUrl.searchParams.set("next", nextPath);
+    const res = NextResponse.redirect(failRedirectUrl);
+    clearAdminCookies(res);
+    return res;
   }
 
-  // 2. Verify against Redis (checks for revocation / reuse)
-  const sessionData = await verifyRefreshSession(payload.sub, payload.sid);
-  if (!sessionData) {
-    // Potential token reuse / stolen token detected.
-    requestLogger(request).warn("[Auth] Rejected refresh token: session missing from Redis", { userId: payload.sub });
-    return failResponse;
-  }
-
-  // 3. Look up user to ensure they are still active and an admin
-  const admin = await db.adminUser.findUnique({
-    where: { userId: payload.sub },
-    select: { userId: true, email: true, roleKey: true, isSuperAdmin: true, status: true },
-  });
-
-  if (!admin || admin.status !== "ACTIVE") {
-    return failResponse;
-  }
-
-  // 4. Generate new tokens
-  const newSessionId = crypto.randomUUID();
-  const [newAccessToken, newRefreshToken] = await Promise.all([
-    signSession({
-      sub: admin.userId,
-      email: admin.email,
-      roleKey: admin.roleKey,
-      isSuperAdmin: admin.isSuperAdmin,
-    }),
-    signRefreshToken(admin.userId, newSessionId),
-  ]);
-
-  // 5. Atomically rotate the session in Redis
-  const rotated = await rotateRefreshSession(
-    admin.userId,
-    payload.sid,
-    newSessionId,
-    {
-      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? undefined,
-      ua: request.headers.get("user-agent") ?? undefined,
-    }
-  );
-
-  if (!rotated) {
-    // Race condition or reuse detected between check and rotate
-    return failResponse;
-  }
-
-  // 6. Return new cookies and redirect
-  const successUrl = new URL(nextPath, request.url);
-  const successResponse = NextResponse.redirect(successUrl);
-
-  successResponse.cookies.set("lm_admin_access_token", newAccessToken, accessCookieOptions);
-  successResponse.cookies.set("lm_admin_refresh_token", newRefreshToken, refreshCookieOptions);
-
+  const successResponse = NextResponse.redirect(new URL(nextPath, request.url));
+  attachRefreshedCookies(successResponse, outcome.accessToken, outcome.refreshToken);
   return successResponse;
+}
+
+/**
+ * POST /api/auth/refresh
+ *
+ * Silent background keepalive and fetch-on-401 refresh for active dashboard tabs.
+ */
+export async function POST(request: NextRequest) {
+  const outcome = await performRefresh(request);
+
+  if (outcome.kind === "unavailable") {
+    return NextResponse.json(
+      { message: "Authentication service temporarily unavailable." },
+      { status: 503, headers: { "Retry-After": "3", "Cache-Control": "no-store" } }
+    );
+  }
+
+  if (outcome.kind === "invalid") {
+    const res = NextResponse.json(
+      { message: "Session expired." },
+      { status: 401, headers: { "Cache-Control": "no-store" } }
+    );
+    clearAdminCookies(res);
+    return res;
+  }
+
+  const res = NextResponse.json({ ok: true }, { status: 200, headers: { "Cache-Control": "no-store" } });
+  attachRefreshedCookies(res, outcome.accessToken, outcome.refreshToken);
+  return res;
 }

@@ -82,7 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setNotice(null);
       applyStatus("signed-in");
     } catch (error) {
-      if (error instanceof ApiError && error.isNetworkError) {
+      if (error instanceof ApiError && (error.isNetworkError || error.status >= 500)) {
         applyStatus("offline");
       } else {
         await MobileApiClient.logout();

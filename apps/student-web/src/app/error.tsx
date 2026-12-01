@@ -12,6 +12,11 @@ export default function StudentError({
 }) {
   useEffect(() => {
     console.error("[StudentError]", error);
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+      void import("@sentry/nextjs")
+        .then((Sentry) => Sentry.captureException(error))
+        .catch(() => {});
+    }
   }, [error]);
 
   return (
@@ -24,6 +29,9 @@ export default function StudentError({
         <p className="text-text-muted text-sm mb-6">
           {error?.message?.includes("fetch") ? "Network error — check your connection." : "An unexpected error occurred."}
         </p>
+        {error.digest && (
+          <p className="text-text-muted text-xs mb-4 font-mono">Reference: {error.digest}</p>
+        )}
         <button onClick={reset} className="px-6 py-3 rounded-xl bg-navy text-white font-medium text-sm hover:bg-navy-2 transition-all">
           Try Again
         </button>

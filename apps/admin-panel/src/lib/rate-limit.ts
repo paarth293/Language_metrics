@@ -117,10 +117,10 @@ function getClient(): Redis | null {
   if (!_client) {
     _client = new Redis(url, {
       lazyConnect: true,
-      maxRetriesPerRequest: 0,
+      maxRetriesPerRequest: 1,
       enableReadyCheck: false,
       connectTimeout: 2000,
-      retryStrategy: () => null,
+      retryStrategy: (times) => Math.min(times * 200, 2000),
     });
     _client.on("error", (err) => {
       log.error("[rate-limit] Redis connection error", { error: err.message });
@@ -163,10 +163,10 @@ export async function rateLimit(
     }
     return { ok: true, retryAfterMs: 0 };
   } catch (err) {
-    log.error("[rate-limit] Redis error, failing open", { error: err });
-    // Fail open on Redis outages rather than locking every admin out — the
-    // LoginAttempt table still records every attempt for forensic review.
-    return { ok: true, retryAfterMs: 0 };
+    log.error("[rate-limit] Redis error, falling back to in-memory window", { error: err });
+    // Fall back to in-memory per-instance rate limiting rather than dropping
+    // all protection during a Redis outage, while still keeping admins unblocked.
+    return rateLimitInMemory(key, opts);
   }
 }
 

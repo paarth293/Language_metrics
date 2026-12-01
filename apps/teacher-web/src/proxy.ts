@@ -44,7 +44,7 @@ function checkRateLimit(key: string, max = 30, windowMs = 60_000): boolean {
 
 // ── Helpers ────────────────────────────────────────────────────────────
 async function getPublicKey() {
-  const pem = process.env.JWT_PUBLIC_KEY;
+  const pem = process.env.JWT_PUBLIC_KEY?.replace(/^["']|["']$/g, "");
   if (!pem) return null;
   try {
     return await importSPKI(pem.replace(/\\n/g, "\n"), "RS256");
@@ -73,6 +73,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const withRequestId = (res: NextResponse) => {
+    res.headers.set("X-Request-ID", requestId);
+    return res;
+  };
+
   // ── 2. Rate limiting on auth endpoints ───────────────────────────────
   if (
     pathname === "/api/auth/login" ||
@@ -80,9 +85,11 @@ export async function proxy(request: NextRequest) {
     pathname === "/api/auth/register/teacher"
   ) {
     if (checkRateLimit(`auth:${ip}`, 10, 60_000)) {
-      return NextResponse.json(
-        { message: "Too many requests. Please wait and try again." },
-        { status: 429 }
+      return withRequestId(
+        NextResponse.json(
+          { message: "Too many requests. Please wait and try again." },
+          { status: 429 }
+        )
       );
     }
   }
@@ -90,9 +97,11 @@ export async function proxy(request: NextRequest) {
   // General API rate limit
   if (pathname.startsWith("/api/")) {
     if (checkRateLimit(`api:${ip}`, 100, 60_000)) {
-      return NextResponse.json(
-        { message: "Rate limit exceeded. Please slow down." },
-        { status: 429 }
+      return withRequestId(
+        NextResponse.json(
+          { message: "Rate limit exceeded. Please slow down." },
+          { status: 429 }
+        )
       );
     }
   }
@@ -125,9 +134,11 @@ export async function proxy(request: NextRequest) {
       ];
       const isAllowed = originHost !== null && allowedOrigins.includes(originHost);
       if (!isAllowed) {
-        return NextResponse.json(
-          { message: "Cross-origin request rejected." },
-          { status: 403 }
+        return withRequestId(
+          NextResponse.json(
+            { message: "Cross-origin request rejected." },
+            { status: 403 }
+          )
         );
       }
     }
@@ -159,11 +170,11 @@ export async function proxy(request: NextRequest) {
     if (refreshToken) {
       const refreshUrl = new URL("/api/auth/silent-refresh", request.url);
       refreshUrl.searchParams.set("next", targetPath);
-      return NextResponse.redirect(refreshUrl);
+      return withRequestId(NextResponse.redirect(refreshUrl));
     }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", targetPath);
-    return NextResponse.redirect(loginUrl);
+    return withRequestId(NextResponse.redirect(loginUrl));
   }
 
   // Verify the access token
@@ -172,9 +183,9 @@ export async function proxy(request: NextRequest) {
   if (!publicKey) {
     if (process.env.NODE_ENV === "development") {
       console.warn("[Proxy] JWT_PUBLIC_KEY not set — allowing through in dev mode");
-      return NextResponse.next();
+      return withRequestId(NextResponse.next({ request: { headers: forwardedHeaders } }));
     }
-    return NextResponse.redirect(new URL("/login", request.url));
+    return withRequestId(NextResponse.redirect(new URL("/login", request.url)));
   }
 
   try {
@@ -189,15 +200,21 @@ export async function proxy(request: NextRequest) {
     if (!emailVerified && pathname !== "/verify-email") {
       const verifyUrl = new URL("/verify-email", request.url);
       verifyUrl.searchParams.set("next", targetPath);
-      return NextResponse.redirect(verifyUrl);
+      return withRequestId(NextResponse.redirect(verifyUrl));
     }
 
     if (pathname.startsWith("/teacher") && role !== "TEACHER") {
-      return NextResponse.redirect(new URL(role === "STUDENT" ? "/student/dashboard" : "/login", request.url));
+      return withRequestId(NextResponse.redirect(new URL(role === "STUDENT" ? "/student/dashboard" : "/login", request.url)));
     }
 
     if (pathname.startsWith("/student") && role !== "STUDENT") {
-      return NextResponse.redirect(new URL(role === "TEACHER" ? "/teacher/dashboard" : "/login", request.url));
+      return withRequestId(NextResponse.redirect(new URL(role === "TEACHER" ? "/teacher/dashboard" : "/login", request.url)));
+    }
+
+    if (pathname.startsWith("/admin") && role !== "ADMIN") {
+      const dest =
+        role === "TEACHER" ? "/teacher/dashboard" : role === "STUDENT" ? "/student/dashboard" : "/login";
+      return withRequestId(NextResponse.redirect(new URL(dest, request.url)));
     }
 
     // Token valid — pass identity to server components
@@ -205,21 +222,20 @@ export async function proxy(request: NextRequest) {
     forwardedHeaders.set("x-user-role", role ?? "");
 
     const res = NextResponse.next({ request: { headers: forwardedHeaders } });
-    res.headers.set("X-Request-ID", requestId);
-    return res;
+    return withRequestId(res);
   } catch {
     // Token invalid/expired
     if (refreshToken) {
       const refreshUrl = new URL("/api/auth/silent-refresh", request.url);
       refreshUrl.searchParams.set("next", targetPath);
-      return NextResponse.redirect(refreshUrl);
+      return withRequestId(NextResponse.redirect(refreshUrl));
     }
 
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", targetPath);
     const res = NextResponse.redirect(loginUrl);
     res.cookies.set("lm_teacher_access_token", "", { maxAge: 0, path: "/" });
-    return res;
+    return withRequestId(res);
   }
 }
 

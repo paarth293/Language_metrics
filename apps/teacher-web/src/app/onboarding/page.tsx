@@ -12,6 +12,7 @@ import { GraduationCap, BookOpen, ArrowRight, ArrowLeft, Check, Globe, Info } fr
 import { TEACHING_LANGUAGES } from "@/lib/languages";
 import { MIN_AGE, dateOfBirthSchema, latestBirthDate } from "@/features/auth/validators/auth";
 import { getLevelsForLanguage, type LanguageLevel } from "@/lib/languages";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 const EXPERIENCE_LEVELS = [
   { value: "FRESHER", label: "New Teacher", desc: "Just starting my teaching journey" },
@@ -34,6 +35,8 @@ export default function OnboardingPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -74,24 +77,53 @@ export default function OnboardingPage() {
   const [experienceFileName, setExperienceFileName] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then(({ user }) => {
-        if (!user) { router.replace("/login"); return; }
-        if (user.onboardingComplete) {
-          if (user.role === "STUDENT") {
+    let active = true;
+    fetchWithRefresh("/api/auth/me", { credentials: "include" })
+      .then(async (r) => {
+        if (!active) return;
+        if (r.status === 401 || r.status === 403) {
+          router.replace("/login");
+          return;
+        }
+        if (!r.ok) {
+          setLoadError("Unable to load your account right now. Please try again.");
+          setLoading(false);
+          return;
+        }
+        const { user: fetchedUser } = (await r.json()) as { user: UserData | null };
+        if (!active) return;
+        if (!fetchedUser) {
+          router.replace("/login");
+          return;
+        }
+        if (fetchedUser.onboardingComplete) {
+          if (fetchedUser.role === "STUDENT") {
             router.replace("/student/dashboard");
           } else {
             router.replace("/teacher/dashboard");
           }
           return;
         }
-        setUser(user);
-        setName(user.name ?? "");
+        setUser(fetchedUser);
+        setName(fetchedUser.name ?? "");
+        setLoadError(null);
         setLoading(false);
       })
-      .catch(() => router.replace("/login"));
-  }, [router]);
+      .catch(() => {
+        if (!active) return;
+        setLoadError("Network error while loading your account. Please try again.");
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [router, retryTick]);
+
+  const handleRetryLoad = () => {
+    setLoading(true);
+    setLoadError(null);
+    setRetryTick((n) => n + 1);
+  };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -144,6 +176,19 @@ export default function OnboardingPage() {
         <div className="flex flex-col items-center justify-center py-16 gap-4">
           <div className="w-10 h-10 rounded-full border-2 border-border border-t-brand animate-spin" />
           <p className="text-text-muted text-sm">Setting up your account…</p>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <AuthLayout>
+        <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
+          <p className="text-text text-sm font-medium">{loadError}</p>
+          <Button type="button" onClick={handleRetryLoad}>
+            Try Again
+          </Button>
         </div>
       </AuthLayout>
     );

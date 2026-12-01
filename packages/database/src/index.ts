@@ -1,8 +1,31 @@
 import { PrismaClient } from "@prisma/client";
 import { onPrismaError } from "./db-alerts";
 
+function getPooledDatasourceUrl(): string | undefined {
+  if (process.env.NODE_ENV !== "production") return undefined;
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    let changed = false;
+    if (!url.searchParams.has("connection_limit")) {
+      url.searchParams.set("connection_limit", "1");
+      changed = true;
+    }
+    if (!url.searchParams.has("pool_timeout")) {
+      url.searchParams.set("pool_timeout", "20");
+      changed = true;
+    }
+    return changed ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const prismaClientSingleton = () => {
+  const datasourceUrl = getPooledDatasourceUrl();
   const client = new PrismaClient({
+    ...(datasourceUrl ? { datasourceUrl } : {}),
     log: [
       // Errors go through @repo/logger (JSON, secrets masked) and raise an
       // ops alert when the database is down (#8e).
@@ -36,8 +59,54 @@ if (process.env.NODE_ENV !== "production") globalThis.prismaGlobal = db;
  */
 export function openDirectConnection(): PrismaClient {
   const url = process.env.DIRECT_URL || process.env.DATABASE_URL || "";
+  if (!url) {
+    throw new Error("DIRECT_URL or DATABASE_URL must be set.");
+  }
   const datasourceUrl = `${url}${url.includes("?") ? "&" : "?"}connection_limit=1`;
   return new PrismaClient({ datasourceUrl, log: ["error"] });
+}
+
+const TRANSIENT_PRISMA_CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
+
+export function isTransientDbError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error && typeof error.code === "string" ? error.code : "";
+  if (TRANSIENT_PRISMA_CODES.has(code)) return true;
+  const msg = "message" in error && typeof error.message === "string" ? error.message : "";
+  return (
+    msg.includes("Connection terminated unexpectedly") ||
+    msg.includes("Server has closed the connection") ||
+    msg.includes("Can't reach database server") ||
+    msg.includes("Timed out fetching a new connection") ||
+    msg.includes("ECONNRESET") ||
+    msg.includes("ECONNREFUSED") ||
+    msg.includes("ETIMEDOUT")
+  );
+}
+
+/**
+ * Retry an idempotent database operation once on transient connection/pooler errors.
+ * Never use for non-idempotent financial writes unless they are idempotent by design.
+ */
+export async function withDbRetry<T>(
+  fn: () => Promise<T>,
+  options: { retries?: number; delayMs?: number } = {}
+): Promise<T> {
+  const retries = options.retries ?? 1;
+  const delayMs = options.delayMs ?? 120;
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (attempt >= retries || !isTransientDbError(error)) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastError;
 }
 
 export type * from "@prisma/client";

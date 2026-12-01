@@ -111,16 +111,22 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      // Link the OAuth account to the existing user
+      // Link the OAuth account to the existing user and mark email verified since Google verified it
       userId = existingUser.id;
       userRole = existingUser.role as typeof userRole;
-      await db.oAuthAccount.create({
-        data: {
-          userId: existingUser.id,
-          provider: "google",
-          providerAccountId: googleUser.sub,
-        },
-      });
+      await Promise.all([
+        db.oAuthAccount.create({
+          data: {
+            userId: existingUser.id,
+            provider: "google",
+            providerAccountId: googleUser.sub,
+          },
+        }),
+        db.user.update({
+          where: { id: existingUser.id },
+          data: { emailVerified: true },
+        }),
+      ]);
       // Update avatar if not already set
       if (googleUser.picture) {
         if (userRole === "STUDENT") {
@@ -227,7 +233,7 @@ export async function GET(request: NextRequest) {
       destination = "/teacher/dashboard";
     } else if (userRole === "ADMIN") {
       const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || (process.env.NODE_ENV === "production" ? "https://language-metrics-admin-panel.vercel.app" : "http://localhost:3003");
-      destination = `${adminUrl}/dashboard`;
+      destination = new URL("/", adminUrl).href;
     } else {
       destination = "/coming-soon"; // fallback
     }

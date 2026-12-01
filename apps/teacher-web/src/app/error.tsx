@@ -11,8 +11,12 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log to error reporting service in production
     console.error("[GlobalError]", error);
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+      void import("@sentry/nextjs")
+        .then((Sentry) => Sentry.captureException(error))
+        .catch(() => {});
+    }
   }, [error]);
 
   return (
@@ -27,6 +31,9 @@ export default function GlobalError({
         <p className="text-text-muted text-sm mb-6">
           An unexpected error occurred. Please try again.
         </p>
+        {error.digest && (
+          <p className="text-text-subtle text-xs mb-4 font-mono">Reference: {error.digest}</p>
+        )}
         <button
           onClick={reset}
           className="px-6 py-3 rounded-xl bg-navy text-white font-medium text-sm hover:bg-navy-2 transition-all"

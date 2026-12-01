@@ -307,7 +307,8 @@ async function deleteFromSupabase(key: string): Promise<void> {
     process.env.SUPABASE_SERVICE_KEY ?? "",
     { global: { fetch: fetchWithTimeout } }
   );
-  await supabase.storage.from(BUCKET).remove([key]);
+  const { error } = await supabase.storage.from(BUCKET).remove([key]);
+  if (error) throw new Error(`Supabase delete failed: ${error.message}`);
 }
 
 // ─── Local Filesystem Implementation ─────────────────────────────────────

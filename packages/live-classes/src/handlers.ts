@@ -13,7 +13,8 @@
  * that were not LiveKit tokens at all. One handler, one contract.
  */
 
-import { db } from "@repo/database";
+import { db, isTransientDbError } from "@repo/database";
+import { log } from "@repo/logger";
 import {
   QUALITY_PROFILES,
   isLiveKitConfigured,
@@ -44,6 +45,27 @@ function isValidProfile(value: unknown): value is QualityProfileId {
   return typeof value === "string" && value in QUALITY_PROFILES;
 }
 
+async function safeHandler(
+  name: string,
+  fn: () => Promise<HandlerResponse>
+): Promise<HandlerResponse> {
+  try {
+    return await fn();
+  } catch (error) {
+    log.error(`[live-classes] ${name} failed`, { error });
+    if (isTransientDbError(error)) {
+      return {
+        status: 503,
+        body: { code: "SERVICE_UNAVAILABLE", message: "Service temporarily unavailable. Please try again." },
+      };
+    }
+    return {
+      status: 500,
+      body: { code: "INTERNAL_ERROR", message: "An unexpected error occurred. Please try again." },
+    };
+  }
+}
+
 /**
  * POST /api/live/token
  *
@@ -53,6 +75,7 @@ export async function handleTokenRequest(
   user: AuthedUser,
   input: { classSessionId?: unknown; profile?: unknown }
 ): Promise<HandlerResponse> {
+  return safeHandler("handleTokenRequest", async () => {
   if (typeof input.classSessionId !== "string" || input.classSessionId.length === 0) {
     return {
       status: 400,
@@ -140,6 +163,7 @@ export async function handleTokenRequest(
       recordingEnabled: decision.recordingRequested,
     },
   };
+  });
 }
 
 /**
@@ -153,6 +177,7 @@ export async function handleSessionStatus(
   user: AuthedUser,
   classSessionId: string
 ): Promise<HandlerResponse> {
+  return safeHandler("handleSessionStatus", async () => {
   const session = await db.classSession.findUnique({
     where: { id: classSessionId },
     include: {
@@ -183,6 +208,7 @@ export async function handleSessionStatus(
       recordingStatus: session.recordingStatus,
     },
   };
+  });
 }
 
 /**
@@ -198,6 +224,7 @@ export async function handleMeter(
   user: AuthedUser,
   classSessionId: string
 ): Promise<HandlerResponse> {
+  return safeHandler("handleMeter", async () => {
   const session = await db.classSession.findUnique({
     where: { id: classSessionId },
     include: { booking: true, billing: true, participants: true },
@@ -275,6 +302,7 @@ export async function handleMeter(
       settled: false,
     },
   };
+  });
 }
 
 /**
@@ -288,6 +316,7 @@ export async function handleEndClass(
   user: AuthedUser,
   classSessionId: string
 ): Promise<HandlerResponse> {
+  return safeHandler("handleEndClass", async () => {
   const session = await db.classSession.findUnique({
     where: { id: classSessionId },
     include: { booking: { select: { teacherId: true } } },
@@ -307,6 +336,7 @@ export async function handleEndClass(
   const outcome = await settleClassSession(classSessionId, { endedAt: new Date() });
 
   return { status: 200, body: outcome };
+  });
 }
 
 /** POST /api/live/[classSessionId]/recording */
@@ -315,6 +345,7 @@ export async function handleStartRecording(
   classSessionId: string,
   mode: "audio" | "video"
 ): Promise<HandlerResponse> {
+  return safeHandler("handleStartRecording", async () => {
   if (user.role === "STUDENT") {
     return { status: 403, body: { message: "Only the teacher can start a recording." } };
   }
@@ -328,6 +359,7 @@ export async function handleStartRecording(
     return { status: result.httpStatus, body: { code: result.code, message: result.message } };
   }
   return { status: 200, body: result };
+  });
 }
 
 /** DELETE /api/live/[classSessionId]/recording */
@@ -335,9 +367,11 @@ export async function handleStopRecording(
   user: AuthedUser,
   classSessionId: string
 ): Promise<HandlerResponse> {
+  return safeHandler("handleStopRecording", async () => {
   if (user.role === "STUDENT") {
     return { status: 403, body: { message: "Only the teacher can stop a recording." } };
   }
   await stopRecording(classSessionId);
   return { status: 200, body: { stopped: true } };
+  });
 }

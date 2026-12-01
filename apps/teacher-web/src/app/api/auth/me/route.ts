@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyAccessToken } from "@/lib/tokens";
-import { db } from "@/lib/db";
+import { db, withDbRetry } from "@/lib/db";
 import { withCache } from "@/lib/api-cache";
 import { requestLogger } from "@repo/logger";
 
@@ -41,14 +41,33 @@ type MeRow = {
 export async function GET(request: NextRequest) {
   try {
     const accessToken = request.cookies.get("lm_teacher_access_token")?.value;
+    const refreshToken = request.cookies.get("lm_teacher_refresh_token")?.value;
 
     if (!accessToken) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      if (refreshToken) {
+        return NextResponse.json(
+          { user: null, code: "TOKEN_EXPIRED" },
+          { status: 401, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+      return NextResponse.json(
+        { user: null },
+        { status: 200, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     const payload = await verifyAccessToken(accessToken);
     if (!payload?.sub) {
-      const res = NextResponse.json({ user: null }, { status: 200 });
+      if (refreshToken) {
+        return NextResponse.json(
+          { user: null, code: "TOKEN_EXPIRED" },
+          { status: 401, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+      const res = NextResponse.json(
+        { user: null },
+        { status: 200, headers: { "Cache-Control": "no-store" } }
+      );
       res.cookies.set("lm_teacher_access_token", "", { maxAge: 0, path: "/" });
       return res;
     }
@@ -57,7 +76,7 @@ export async function GET(request: NextRequest) {
     return await withCache(cacheKey, 30_000, async () => {
       // One round trip instead of three (user + each profile): every signed-in
       // page waits on this before it renders.
-      const [row] = await db.$queryRaw<MeRow[]>`
+      const [row] = await withDbRetry(() => db.$queryRaw<MeRow[]>`
         SELECT u.id, u.email, u.role::text AS role, u."emailVerified",
                CASE WHEN sp."userId" IS NULL THEN NULL ELSE json_build_object(
                  'name', sp.name, 'avatarUrl', sp."avatarUrl", 'languageToLearn', sp."languageToLearn",
@@ -72,7 +91,7 @@ export async function GET(request: NextRequest) {
           LEFT JOIN "StudentProfile" sp ON sp."userId" = u.id
           LEFT JOIN "TeacherProfile" tp ON tp."userId" = u.id
          WHERE u.id = ${payload.sub}::uuid
-      `;
+      `);
       const user = row ?? null;
 
       if (!user) {
@@ -119,6 +138,9 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     requestLogger(request).error("GET /api/auth/me error", { error: err });
-    return NextResponse.json({ user: null }, { status: 200 });
+    return NextResponse.json(
+      { message: "Temporary server error. Please retry." },
+      { status: 503, headers: { "Retry-After": "3", "Cache-Control": "no-store" } }
+    );
   }
 }
