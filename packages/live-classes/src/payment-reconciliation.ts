@@ -17,6 +17,7 @@ import { transitionOrder } from "./payment-order-status";
 import { completeRefund, refundIdFor } from "./payment-refunds";
 import { SWEEP_BUDGET_MS, sweepInBatches } from "./cron-lock";
 import { settleRecordingPayment } from "./recording-payments";
+import { ensureInvoiceForPayment, processPendingInvoices } from "./invoices";
 
 /** Leave orders this young alone: the student is probably still paying. */
 const MIN_AGE_MS = 10 * 60_000;
@@ -45,12 +46,13 @@ export interface PaymentReconciliationSummary {
   batches: number;
   /** True when the run stopped at its time budget with rows possibly left. */
   budgetExhausted: boolean;
+  invoices?: { createdOrChecked: number; retried: number; skipped: boolean };
 }
 
 /** Order ids are our receipts, so the prefix says which flow owns the payment. */
-export async function settleGatewayPayment(payment: GatewayPayment) {
-  if (payment.order_id.startsWith("rec_")) await settleRecordingPayment(payment);
-  else await settlePayment(payment);
+export async function settleGatewayPayment(payment: GatewayPayment): Promise<string | null> {
+  if (payment.order_id.startsWith("rec_")) return settleRecordingPayment(payment);
+  return settlePayment(payment);
 }
 
 export async function reconcilePaymentOrders(
@@ -89,8 +91,11 @@ export async function reconcilePaymentOrders(
         }
         if (payment) {
           try {
-            await settleGatewayPayment(payment);
+            const paymentId = await settleGatewayPayment(payment);
             summary.settled.push(order.orderId);
+            if (paymentId) {
+              await ensureInvoiceForPayment(paymentId);
+            }
           } catch (error) {
             if (!isPermanentPaymentError(error)) throw error;
             await flagPaymentForReview(payment, error.message);
@@ -149,6 +154,14 @@ export async function reconcilePaymentOrders(
     });
   summary.batches = unconfirmed.batches + refunds.batches;
   summary.budgetExhausted = unconfirmed.budgetExhausted || refunds.budgetExhausted;
+  if (!summary.budgetExhausted) {
+    try {
+      const remainingMs = Math.max(2_000, budgetMs - (Date.now() - started));
+      summary.invoices = await processPendingInvoices({ budgetMs: remainingMs });
+    } catch {
+      // Invoice recovery errors must not break payment reconciliation reporting.
+    }
+  }
   // One alert per run, so a backlog does not page someone once per order.
   if (newlyStuck.length) {
     await reportPaymentIncident({ kind: "stuck_orders", orderIds: newlyStuck, reason: `${newlyStuck.length} order(s) still open at Cashfree over an hour after checkout; check them in the Cashfree dashboard.` });

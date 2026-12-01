@@ -25,6 +25,26 @@ const FEATURES: { name: string; vars: string[][] }[] = [
   { name: "LiveKit", vars: [["LIVEKIT_API_KEY"], ["LIVEKIT_API_SECRET"], ["LIVEKIT_WS_URL", "LIVEKIT_URL"]] },
 ];
 
+/** Required when any INVOICE_* variable is set or INVOICE_ENABLED="true". */
+const INVOICE_VARS = [
+  "INVOICE_SELLER_NAME",
+  "INVOICE_SELLER_ADDRESS",
+  "INVOICE_SELLER_STATE",
+  "INVOICE_SAC_CODE",
+  "INVOICE_GST_RATE_PCT",
+  "INVOICE_PRICES_TAX_INCLUSIVE",
+  "INVOICE_DEFAULT_PLACE_OF_SUPPLY",
+  "INVOICE_EMAIL_FROM",
+  "INVOICE_STORAGE_BUCKET",
+  "RESEND_API_KEY",
+];
+
+const STORAGE = new Map<string, string[]>([
+  ["s3", ["STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"]],
+  ["supabase", ["SUPABASE_URL", "SUPABASE_SERVICE_KEY"]],
+  ["local", []],
+]);
+
 /** Shape of the values that are set. Messages never include the value. */
 const FORMATS = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// URL").optional(),
@@ -33,6 +53,13 @@ const FORMATS = z.object({
   CASHFREE_ENV: z.enum(["production", "sandbox"], { error: 'must be "production" or "sandbox"' }).optional(),
   LIVEKIT_WS_URL: z.string().regex(/^(wss?|https?):\/\//, "must be a ws(s):// or http(s):// URL").optional(),
   LIVEKIT_URL: z.string().regex(/^(wss?|https?):\/\//, "must be a ws(s):// or http(s):// URL").optional(),
+  STORAGE_PROVIDER: z.enum(["s3", "supabase", "local"], { error: 'must be "s3", "supabase" or "local"' }).optional(),
+  INVOICE_ENABLED: z.enum(["true", "false"], { error: 'must be "true" or "false"' }).optional(),
+  INVOICE_GST_RATE_PCT: z.string().regex(/^(100|[1-9]?\d)$/, "must be an integer from 0 to 100").optional(),
+  INVOICE_PRICES_TAX_INCLUSIVE: z.enum(["true", "false"], { error: 'must be "true" or "false"' }).optional(),
+  INVOICE_STORAGE_PROVIDER: z.enum(["s3", "supabase", "local"], { error: 'must be "s3", "supabase" or "local"' }).optional(),
+  INVOICE_SELLER_GSTIN: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "must be a valid 15-character GSTIN").optional(),
+  INVOICE_EMAIL_FROM: z.string().regex(/@/, "must include an email address").optional(),
   PAYMENT_ALERT_WEBHOOK_URL: z.url({ error: "must be a URL" }).optional(),
   OPS_ALERT_WEBHOOK_URL: z.url({ error: "must be a URL" }).optional(),
   SENTRY_DSN: z.url({ error: "must be a URL" }).optional(),
@@ -57,6 +84,23 @@ export function checkEnv(env: Env): string[] {
     if (missing.length > 0 && missing.length < feature.vars.length) {
       const names = missing.map(([name, ...aliases]) => (aliases.length ? `${name} (or ${aliases.join(", ")})` : name));
       problems.push(`${feature.name} is partly configured: ${names.join(", ")} ${missing.length > 1 ? "are" : "is"} missing`);
+    }
+  }
+
+  const invoicingActive =
+    (vars.get("INVOICE_ENABLED") ?? "").trim() === "true" ||
+    [...vars.keys()].some((k) => k.startsWith("INVOICE_") && k !== "INVOICE_ENABLED" && isSet(vars, k));
+  if (invoicingActive) {
+    const missingInv = INVOICE_VARS.filter((name) => !isSet(vars, name));
+    if (missingInv.length > 0) {
+      problems.push(`Invoicing is partly configured: ${missingInv.join(", ")} ${missingInv.length > 1 ? "are" : "is"} missing`);
+    }
+    const invProvider = ((vars.get("INVOICE_STORAGE_PROVIDER") ?? vars.get("STORAGE_PROVIDER") ?? "local").trim()) || "local";
+    if (vars.get("NODE_ENV") === "production" && invProvider === "local") {
+      problems.push('INVOICE_STORAGE_PROVIDER cannot be "local" in production');
+    }
+    for (const name of STORAGE.get(invProvider) ?? []) {
+      if (!isSet(vars, name)) problems.push(`INVOICE_STORAGE_PROVIDER=${invProvider} needs ${name}`);
     }
   }
 

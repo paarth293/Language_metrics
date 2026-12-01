@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/guards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { PaymentInvoiceCard } from "@/components/invoices/InvoiceActions";
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,8 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
   const paymentData = await db.payment.findUnique({
     where: { id },
     include: {
-      user: true,
+      user: { select: { email: true } },
+      invoice: { select: { id: true, invoiceNumber: true, status: true, emailStatus: true } },
       booking: {
         include: {
           teacher: true
@@ -127,6 +129,12 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
           </div>
         </section>
       </div>
+
+      <PaymentInvoiceCard
+        paymentId={payment.id}
+        paymentStatus={payment.status}
+        invoice={payment.invoice ?? null}
+      />
     </div>
   );
 }

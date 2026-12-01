@@ -1,15 +1,25 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { verifyRecordingPayment, RecordingPaymentError } from "@repo/live-classes";
+import { ensureInvoiceForPayment, verifyRecordingPayment, RecordingPaymentError } from "@repo/live-classes";
 import { requestLogger } from "@repo/logger";
 import { withServerErrorAlerts } from "@repo/logger/ops-alert";
+
+function enqueueInvoice(paymentId: string | null | undefined) {
+  if (!paymentId) return;
+  try {
+    after(() => void ensureInvoiceForPayment(paymentId));
+  } catch {
+    void ensureInvoiceForPayment(paymentId);
+  }
+}
 
 // 5xx answers are counted for the repeated-5xx ops alert (#8e).
 export const POST = withServerErrorAlerts("student-web students/payments/cashfree/verify", async (request: Request) => {
   try {
     const auth = await requireAuth(request, "STUDENT");
     if (auth.error) return auth.error;
-    await verifyRecordingPayment(auth.user.sub, await request.json());
+    const res = await verifyRecordingPayment(auth.user.sub, await request.json());
+    enqueueInvoice(res?.paymentId);
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof RecordingPaymentError) return NextResponse.json({ error: error.message }, { status: error.status });

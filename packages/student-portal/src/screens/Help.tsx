@@ -99,7 +99,7 @@ const FAQ: { id: string; label: string; icon: React.ElementType; items: Qa[] }[]
       qa("How do coins work?", "1 coin = ₹1 and coins never expire. Booking holds the class price; after the class you are charged only for the minutes taught and the rest is released back to your balance. Wallet shows both what you can spend and what is held."),
       qa("What payment methods are accepted?", "UPI, credit and debit cards, net banking and wallets, through Cashfree."),
       qa("My UPI payment is still processing. Should I pay again?", "No. UPI can take a few minutes to confirm. Your coins are added automatically once Cashfree confirms the payment."),
-      qa("How do I get an invoice?", "Raise a support request with the category Payment issue and the payment date, and the team will send it to you."),
+      qa("How do I get an invoice?", "A PDF GST invoice is emailed to your registered email automatically after every successful coin or recording payment. You can also download all your invoices anytime from Wallet under Invoices & Receipts."),
     ],
   },
   {

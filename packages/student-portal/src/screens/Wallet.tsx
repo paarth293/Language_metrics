@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   CalendarCheck2,
   Coins,
+  Download,
   Gift,
   Lock,
   Plus,
@@ -38,6 +39,18 @@ type Transaction = {
 
 type WalletData = { balance: number; heldBalance?: number; transactions: Transaction[] };
 
+type InvoiceItem = {
+  id: string;
+  invoiceNumber: string;
+  orderId: string;
+  currency: string;
+  totalAmount: number;
+  status: string;
+  emailStatus: string;
+  description: string;
+  createdAt: string;
+};
+
 type Filter = "all" | "added" | "classes";
 
 const TYPES: Record<string, { label: string; icon: React.ElementType; tone: string; group: Exclude<Filter, "all"> | "other" }> = {
@@ -58,6 +71,35 @@ export function WalletScreen() {
   // Balances are money, so the freshness window is short — but a revisit
   // paints the cached balance instead of a spinner.
   const { data, isLoading, isStale, updatedAt, refetch } = useJsonResource<WalletData>("/api/students/wallet", { staleMs: 10_000 });
+  const invoicesRes = useJsonResource<{ invoices: InvoiceItem[] }>("/api/invoices", { staleMs: 30_000 });
+  const invoices = invoicesRes.data?.invoices ?? [];
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadErr, setDownloadErr] = useState<string | null>(null);
+
+  async function handleDownloadInvoice(inv: InvoiceItem) {
+    setDownloadingId(inv.id);
+    setDownloadErr(null);
+    try {
+      const res = await fetch(`/api/invoices/${encodeURIComponent(inv.id)}/download`);
+      if (!res.ok) {
+        setDownloadErr("Could not download invoice PDF right now. Please try again.");
+        return;
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = `invoice-${inv.invoiceNumber.replaceAll("/", "-")}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5_000);
+    } catch {
+      setDownloadErr("Could not download invoice PDF right now.");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   const transactions = useMemo(() => data?.transactions ?? [], [data]);
   const shown = useMemo(
@@ -251,11 +293,62 @@ export function WalletScreen() {
         </Panel>
       </Rise>
 
+      <Rise>
+        <Panel>
+          <PanelHeader
+            title="Invoices & Receipts"
+            meta={invoices.length ? `${invoices.length} invoice${invoices.length === 1 ? "" : "s"}` : "GST tax invoices for payments"}
+          />
+          {downloadErr ? (
+            <p className="mx-5 mb-2 rounded-lg bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger" role="alert">
+              {downloadErr}
+            </p>
+          ) : null}
+          {invoices.length === 0 ? (
+            <div className="px-5 pb-5 text-[13px] text-text-subtle">
+              Invoices are generated automatically after coin purchases and recording unlocks.
+            </div>
+          ) : (
+            <ul className="divide-y divide-border/50 px-2 pb-3">
+              {invoices.map((inv) => (
+                <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-surface-inset/50">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-text">
+                      {inv.invoiceNumber} · {inv.description}
+                    </p>
+                    <p className="text-[12px] text-text-subtle">
+                      {dayLabel(new Date(inv.createdAt), now)} · INR {(inv.totalAmount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="rounded-md bg-surface-inset px-2 py-0.5 text-[11px] font-medium text-text-muted">
+                      {inv.emailStatus === "SENT" ? "Emailed" : inv.status}
+                    </span>
+                    <Button
+                      variant="outline"
+                      disabled={downloadingId === inv.id}
+                      onClick={() => void handleDownloadInvoice(inv)}
+                      className="h-8 px-2.5 text-[12px]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {downloadingId === inv.id ? "Preparing..." : "PDF"}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </Rise>
+
       <TopUpDialog
         open={topUp.open}
         initialChoice={topUp.choice}
         onClose={() => setTopUp({ open: false })}
-        onPaid={() => void refetch()}
+        onPaid={() => {
+          void refetch();
+          void invoicesRes.refetch();
+        }}
         fetchImpl={fetch}
       />
     </Stagger>

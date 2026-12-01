@@ -62,12 +62,12 @@ export async function createRecordingPaymentOrder(userId: string, recordingId: u
 }
 
 /** A signed webhook and a verified checkout share this transaction. */
-export async function settleRecordingPayment(payment: RecordingPayment, userId?: string) {
+export async function settleRecordingPayment(payment: RecordingPayment, userId?: string): Promise<string | null> {
   if (!payment || typeof payment.id !== "string" || !payment.id || typeof payment.order_id !== "string"
       || !payment.order_id || !Number.isSafeInteger(payment.amount) || payment.amount <= 0) {
     throw new RecordingPaymentError("Invalid payment details", 400);
   }
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const order = await tx.paymentOrder.findUnique({ where: { orderId: payment.order_id } });
     if (!order || (userId && userId !== order.userId)) throw new RecordingPaymentError("Order not found", 404);
     const sessionId = recordingIdFromReceipt(order.receipt);
@@ -78,13 +78,13 @@ export async function settleRecordingPayment(payment: RecordingPayment, userId?:
     if (!session) throw new RecordingPaymentError("Recording not found", 404);
     if (order.status === "PAID" || order.status === "DUPLICATE") {
       if (order.paymentId !== payment.id) throw new RecordingPaymentError("Order already paid", 409);
-      return;
+      return { paymentId: null, lookupExisting: order.status === "PAID" };
     }
     if (!sourcesOf("PAID").includes(order.status as PaymentOrderStatus)) {
       throw new RecordingPaymentError(`Order is ${order.status.toLowerCase().replace("_", " ")} and cannot be fulfilled.`, 409);
     }
     const claimed = await transitionOrder(tx, { id: order.id }, "PAID", { paymentId: payment.id });
-    if (!claimed) return;
+    if (!claimed) return { paymentId: null, lookupExisting: true };
     // Conditional, so two paid orders for one recording cannot both unlock it:
     // the loser keeps the money on record as DUPLICATE, owed back to the student.
     const unlocked = await tx.classSession.updateMany({ where: { id: session.id, isRecordingPaid: false }, data: { isRecordingPaid: true } });
@@ -94,13 +94,24 @@ export async function settleRecordingPayment(payment: RecordingPayment, userId?:
         kind: "duplicate_payment", orderId: order.orderId, paymentId: payment.id, amountPaise: payment.amount,
         reason: "Paid for a recording that was already unlocked by another order; refund it from the admin panel.",
       });
-      return;
+      return { paymentId: null, lookupExisting: false };
     }
-    await tx.payment.create({ data: { userId: order.userId, bookingId: session.bookingId, type: "RECORDING_FEE", amount: payment.amount, status: "SUCCESS", gatewayOrderId: order.orderId, gatewayPaymentId: payment.id } });
+    const created = await tx.payment.create({ data: { userId: order.userId, bookingId: session.bookingId, type: "RECORDING_FEE", amount: payment.amount, status: "SUCCESS", gatewayOrderId: order.orderId, gatewayPaymentId: payment.id } });
+    return { paymentId: (created as { id?: string } | undefined)?.id ?? null, lookupExisting: false };
   });
+
+  if (result.paymentId) return result.paymentId;
+  if (result.lookupExisting && db.payment?.findUnique) {
+    const existing = await db.payment.findUnique({
+      where: { gatewayOrderId: payment.order_id },
+      select: { id: true },
+    });
+    return existing?.id ?? null;
+  }
+  return null;
 }
 
-export async function verifyRecordingPayment(userId: string, body: unknown) {
+export async function verifyRecordingPayment(userId: string, body: unknown): Promise<{ paymentId: string | null }> {
   if (!body || typeof body !== "object") throw new RecordingPaymentError("Invalid payment details", 400);
   const orderId = (body as Record<string, unknown>).orderId;
   if (typeof orderId !== "string" || !orderId) throw new RecordingPaymentError("Invalid payment details", 400);
@@ -108,7 +119,8 @@ export async function verifyRecordingPayment(userId: string, body: unknown) {
   if (!order || order.userId !== userId || !recordingIdFromReceipt(order.receipt)) throw new RecordingPaymentError("Order not found", 404);
   const payment = await withProviderErrors(() => fetchSuccessfulPayment(order.orderId));
   if (!payment) throw new RecordingPaymentError("Payment is awaiting confirmation", 409);
-  await settleRecordingPayment(payment, userId);
+  const paymentId = await settleRecordingPayment(payment, userId);
+  return { paymentId };
 }
 
 async function withProviderErrors<T>(call: () => Promise<T>): Promise<T> {

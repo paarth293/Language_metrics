@@ -113,4 +113,40 @@ describe("student-web env check (#31)", () => {
     const { register } = await import("./instrumentation");
     await expect(register()).rejects.toThrow("CRON_SECRET is required");
   });
+
+  it("validates INVOICE_* completeness, GST rate/GSTIN shape, and non-local storage in production", async () => {
+    const { checkEnv } = await import("./env");
+    const incomplete = { ...full(), INVOICE_ENABLED: "true" };
+    const problems = checkEnv(incomplete);
+    expect(problems.some((p) => p.includes("Invoicing is partly configured"))).toBe(true);
+
+    const badFormat = {
+      ...full(),
+      INVOICE_ENABLED: "true",
+      INVOICE_SELLER_NAME: "Language Metrics Pvt Ltd",
+      INVOICE_SELLER_GSTIN: "BADGSTIN",
+      INVOICE_SELLER_ADDRESS: "123 Main Rd, Bengaluru",
+      INVOICE_SELLER_STATE: "Karnataka",
+      INVOICE_SAC_CODE: "999293",
+      INVOICE_GST_RATE_PCT: "180",
+      INVOICE_PRICES_TAX_INCLUSIVE: "true",
+      INVOICE_DEFAULT_PLACE_OF_SUPPLY: "Karnataka",
+      INVOICE_EMAIL_FROM: "invoices@languagemetrics.in",
+      INVOICE_STORAGE_BUCKET: "private-invoices",
+      INVOICE_STORAGE_PROVIDER: "local",
+      RESEND_API_KEY: "re_test_123",
+    };
+    const formatProblems = checkEnv(badFormat);
+    expect(formatProblems).toContain("INVOICE_GST_RATE_PCT must be an integer from 0 to 100");
+    expect(formatProblems).toContain("INVOICE_SELLER_GSTIN must be a valid 15-character GSTIN");
+    expect(formatProblems).toContain('INVOICE_STORAGE_PROVIDER cannot be "local" in production');
+
+    const valid = {
+      ...badFormat,
+      INVOICE_SELLER_GSTIN: "29ABCDE1234F1Z5",
+      INVOICE_GST_RATE_PCT: "18",
+      INVOICE_STORAGE_PROVIDER: "s3",
+    };
+    expect(checkEnv(valid)).toEqual([]);
+  });
 });
