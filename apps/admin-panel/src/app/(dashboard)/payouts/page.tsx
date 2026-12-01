@@ -5,9 +5,10 @@ import { CheckCircle } from "lucide-react";
 
 export const dynamic = 'force-dynamic';
 
-export default async function PayoutsPage({ searchParams }: { searchParams: { filter?: string } }) {
+export default async function PayoutsPage(props: { searchParams: Promise<{ filter?: string }> }) {
   await requireAdmin();
 
+  const searchParams = await props.searchParams;
   const filter = searchParams.filter || "pending";
   
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

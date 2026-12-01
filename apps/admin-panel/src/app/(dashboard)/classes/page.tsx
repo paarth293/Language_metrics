@@ -4,12 +4,11 @@ import Link from "next/link";
 
 export const dynamic = 'force-dynamic';
 
-export default async function ClassesPage({
-  searchParams,
-}: {
-  searchParams: { filter?: string };
+export default async function ClassesPage(props: {
+  searchParams: Promise<{ filter?: string }>;
 }) {
   await requireAdmin();
+  const searchParams = await props.searchParams;
   const filter = searchParams.filter || "upcoming";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
