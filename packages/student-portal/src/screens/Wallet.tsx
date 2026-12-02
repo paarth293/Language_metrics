@@ -89,7 +89,7 @@ export function WalletScreen() {
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = blobUrl;
-      a.download = `invoice-${inv.invoiceNumber.replaceAll("/", "-")}.pdf`;
+      a.download = `invoice-${inv.invoiceNumber.replace(/\//g, "-")}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
