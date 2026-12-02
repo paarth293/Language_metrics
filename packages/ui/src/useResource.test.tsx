@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { __resetCacheForTests, setCacheOwner } from "./resource-cache";
-import { useResource } from "./useResource";
+import {
+  __resetResourceFetchForTests,
+  getResourceFetch,
+  registerResourceFetch,
+  setResourceFetch,
+  useJsonResource,
+  useResource,
+} from "./useResource";
 
 /**
  * These cover the UX contract the application-wide flicker fix depends on:
@@ -43,12 +50,15 @@ const read = (id: string) => screen.getByTestId(id).textContent;
 
 beforeEach(() => {
   __resetCacheForTests();
+  __resetResourceFetchForTests();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   setVisibility("visible");
 });
 
 afterEach(() => {
   cleanup();
+  __resetResourceFetchForTests();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -216,5 +226,84 @@ describe("useResource", () => {
     // The previous user's payload is gone; the mounted hook refetches for the
     // new identity rather than showing what it already had.
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("useJsonResource falls back to global fetch and uses registered custom resource fetcher cleanly", async () => {
+    function JsonProbe({ path }: { path: string }) {
+      const r = useJsonResource<{ ok: string }>(path);
+      return <span data-testid="json">{r.data?.ok ?? "-"}</span>;
+    }
+
+    const globalFetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ok: "global" }),
+    }) as unknown as Response);
+    vi.stubGlobal("fetch", globalFetch);
+
+    render(<JsonProbe path="/api/fallback" />);
+    await settle();
+    expect(screen.getByTestId("json").textContent).toBe("global");
+    expect(globalFetch).toHaveBeenCalledTimes(1);
+
+    const customFetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ok: "custom" }),
+    }) as unknown as Response);
+    setResourceFetch(customFetch);
+    expect(getResourceFetch()).toBe(customFetch);
+
+    cleanup();
+    render(<JsonProbe path="/api/custom" />);
+    await settle();
+    expect(screen.getByTestId("json").textContent).toBe("custom");
+    expect(customFetch).toHaveBeenCalledTimes(1);
+    expect(globalFetch).toHaveBeenCalledTimes(1);
+
+    __resetResourceFetchForTests();
+    expect(getResourceFetch()).toBeNull();
+  });
+
+  it("registerResourceFetch enforces token ownership across overlapping registrations and stale cleanups", () => {
+    const fnA = vi.fn(async () => ({ ok: true }) as unknown as Response);
+    const fnB = vi.fn(async () => ({ ok: true }) as unknown as Response);
+
+    const releaseA = registerResourceFetch(fnA);
+    expect(getResourceFetch()).toBe(fnA);
+
+    const releaseB = registerResourceFetch(fnB);
+    expect(getResourceFetch()).toBe(fnB);
+
+    // Releasing an older provider's registration must NOT clear or overwrite fnB
+    releaseA();
+    expect(getResourceFetch()).toBe(fnB);
+
+    // Repeating an already-released cleanup must be an idempotent no-op
+    releaseA();
+    expect(getResourceFetch()).toBe(fnB);
+
+    // Releasing fnB with no remaining registrations falls back to null (native fetch)
+    releaseB();
+    expect(getResourceFetch()).toBeNull();
+  });
+
+  it("registerResourceFetch restores a previous registration on LIFO unmount and distinguishes identical function refs", () => {
+    const sharedFn = vi.fn(async () => ({ ok: true }) as unknown as Response);
+    const outerFn = vi.fn(async () => ({ ok: true }) as unknown as Response);
+
+    const releaseOuter = registerResourceFetch(outerFn);
+    const releaseFirst = registerResourceFetch(sharedFn);
+    const releaseSecond = registerResourceFetch(sharedFn);
+    expect(getResourceFetch()).toBe(sharedFn);
+
+    // Older mount using the identical function reference cannot disturb newer mount
+    releaseFirst();
+    expect(getResourceFetch()).toBe(sharedFn);
+
+    // Unmounting the newer mount restores outerFn instead of clearing to null
+    releaseSecond();
+    expect(getResourceFetch()).toBe(outerFn);
+
+    releaseOuter();
+    expect(getResourceFetch()).toBeNull();
   });
 });

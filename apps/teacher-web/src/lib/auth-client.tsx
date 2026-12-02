@@ -16,13 +16,15 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   useCallback,
+  useMemo,
   ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { clearCache, setCacheOwner } from "@repo/ui/resource-cache";
-import { setResourceFetch } from "@repo/ui/useResource";
+import { registerResourceFetch } from "@repo/ui/useResource";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import type { Role } from "@/types";
 
@@ -54,14 +56,20 @@ const AuthContext = createContext<AuthContextType>({
   refreshUser: async () => {},
 });
 
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    setResourceFetch(fetchWithRefresh);
+  // Register synchronously in the layout commit phase (before child passive
+  // effects run) without mutating module state during render or SSR.
+  // Ownership-scoped cleanup restores any previous registration or falls back
+  // to native fetch when the final provider unmounts.
+  useIsomorphicLayoutEffect(() => {
+    return registerResourceFetch(fetchWithRefresh);
   }, []);
 
   // Hydrate user state from the server cookie on mount
@@ -180,8 +188,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push("/");
   }, [router]);
 
+  const contextValue = useMemo<AuthContextType>(
+    () => ({ user, isLoading, authError, login, logout, refreshUser }),
+    [user, isLoading, authError, login, logout, refreshUser]
+  );
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, authError, login, logout, refreshUser }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

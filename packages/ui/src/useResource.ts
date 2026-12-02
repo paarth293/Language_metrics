@@ -215,14 +215,70 @@ export function useResource<T>(
 
 export type ResourceFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+interface ResourceFetchRegistration {
+  token: symbol;
+  fn: ResourceFetch;
+}
+
+const resourceFetchStack: ResourceFetchRegistration[] = [];
 let customResourceFetch: ResourceFetch | null = null;
 
+function syncCustomResourceFetch(): void {
+  const active = resourceFetchStack[resourceFetchStack.length - 1];
+  customResourceFetch = active ? active.fn : null;
+}
+
 /**
- * Register a session-aware fetch implementation (e.g. fetchWithRefresh) used by
- * all `useJsonResource` hooks across the mounted application.
+ * Return the currently registered custom resource fetcher, if any.
+ */
+export function getResourceFetch(): ResourceFetch | null {
+  return customResourceFetch;
+}
+
+/**
+ * Register a session-aware fetch implementation with an ownership token.
+ *
+ * Uses a LIFO registration stack so overlapping or nested providers behave
+ * safely across transitions and React StrictMode remounts:
+ * - Each call returns an idempotent release callback bound only to its own
+ *   registration token.
+ * - Releasing the active registration restores the previous active
+ *   registration on the stack, or clears to `null` (native `fetch` fallback)
+ *   when no registrations remain.
+ * - Releasing an older/stale registration removes only its own entry and
+ *   cannot clear or overwrite a newer registration, even when both share the
+ *   same `fn` reference.
+ */
+export function registerResourceFetch(fn: ResourceFetch): () => void {
+  const token = Symbol("resource-fetch");
+  resourceFetchStack.push({ token, fn });
+  syncCustomResourceFetch();
+
+  return () => {
+    const index = resourceFetchStack.findIndex((entry) => entry.token === token);
+    if (index === -1) return;
+    resourceFetchStack.splice(index, 1);
+    syncCustomResourceFetch();
+  };
+}
+
+/**
+ * Imperatively override or clear the active resource fetcher (useful for
+ * single-caller setups and tests). Prefer `registerResourceFetch` in React
+ * providers so unmounts are ownership-scoped.
  */
 export function setResourceFetch(fn: ResourceFetch | null): void {
-  customResourceFetch = fn;
+  resourceFetchStack.length = 0;
+  if (fn !== null) {
+    resourceFetchStack.push({ token: Symbol("manual-resource-fetch"), fn });
+  }
+  syncCustomResourceFetch();
+}
+
+/** Test-only helper to clear all registered resource fetchers between tests. */
+export function __resetResourceFetchForTests(): void {
+  resourceFetchStack.length = 0;
+  customResourceFetch = null;
 }
 
 /**

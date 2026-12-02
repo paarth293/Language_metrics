@@ -1,9 +1,21 @@
 import { NextRequest } from "next/server";
+import * as jose from "jose";
 import { exportSPKI, generateKeyPair, SignJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "./proxy";
 
-afterEach(() => vi.unstubAllEnvs());
+vi.mock("jose", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("jose")>();
+  return {
+    ...actual,
+    importSPKI: vi.fn(actual.importSPKI),
+  };
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
 
 describe("teacher-web proxy: auth, routing, and silent refresh", () => {
   it("passes through authenticated student accessing /student/discover", async () => {
@@ -91,5 +103,118 @@ describe("teacher-web proxy: auth, routing, and silent refresh", () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("https://www.languagemetrics.in/student/dashboard");
+  });
+
+  it("reuses the cached imported CryptoKey across repeated requests with the same PEM", async () => {
+    const { publicKey, privateKey } = await generateKeyPair("RS256");
+    vi.stubEnv("JWT_PUBLIC_KEY", await exportSPKI(publicKey));
+
+    const token = await new SignJWT({ role: "TEACHER", emailVerified: true })
+      .setProtectedHeader({ alg: "RS256" })
+      .setSubject("teacher-1")
+      .setIssuer("lm-auth")
+      .setAudience("lm-teacher-web")
+      .setExpirationTime("15m")
+      .sign(privateKey);
+
+    vi.mocked(jose.importSPKI).mockClear();
+
+    const first = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token}` },
+      })
+    );
+    const second = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/schedule", {
+        headers: { cookie: `lm_teacher_access_token=${token}` },
+      })
+    );
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(jose.importSPKI).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-imports when JWT_PUBLIC_KEY changes", async () => {
+    const pair1 = await generateKeyPair("RS256");
+    const pair2 = await generateKeyPair("RS256");
+
+    vi.stubEnv("JWT_PUBLIC_KEY", await exportSPKI(pair1.publicKey));
+    const token1 = await new SignJWT({ role: "TEACHER", emailVerified: true })
+      .setProtectedHeader({ alg: "RS256" })
+      .setSubject("teacher-1")
+      .setIssuer("lm-auth")
+      .setAudience("lm-teacher-web")
+      .setExpirationTime("15m")
+      .sign(pair1.privateKey);
+
+    vi.mocked(jose.importSPKI).mockClear();
+
+    const res1 = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token1}` },
+      })
+    );
+    expect(res1.status).toBe(200);
+    expect(jose.importSPKI).toHaveBeenCalledTimes(1);
+
+    vi.stubEnv("JWT_PUBLIC_KEY", await exportSPKI(pair2.publicKey));
+    const token2 = await new SignJWT({ role: "TEACHER", emailVerified: true })
+      .setProtectedHeader({ alg: "RS256" })
+      .setSubject("teacher-2")
+      .setIssuer("lm-auth")
+      .setAudience("lm-teacher-web")
+      .setExpirationTime("15m")
+      .sign(pair2.privateKey);
+
+    const res2 = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token2}` },
+      })
+    );
+    expect(res2.status).toBe(200);
+    expect(res2.headers.get("x-middleware-request-x-user-id")).toBe("teacher-2");
+    expect(jose.importSPKI).toHaveBeenCalledTimes(2);
+
+    // Old token signed with previous key must now fail verification
+    const staleRes = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token1}` },
+      })
+    );
+    expect(staleRes.status).toBe(307);
+    expect(staleRes.headers.get("location")).toContain("/login");
+  });
+
+  it("clears a failed importSPKI promise so a later request can retry and succeed", async () => {
+    const { publicKey, privateKey } = await generateKeyPair("RS256");
+    vi.stubEnv("JWT_PUBLIC_KEY", await exportSPKI(publicKey));
+    const token = await new SignJWT({ role: "TEACHER", emailVerified: true })
+      .setProtectedHeader({ alg: "RS256" })
+      .setSubject("teacher-retry")
+      .setIssuer("lm-auth")
+      .setAudience("lm-teacher-web")
+      .setExpirationTime("15m")
+      .sign(privateKey);
+
+    vi.mocked(jose.importSPKI).mockClear();
+    vi.mocked(jose.importSPKI).mockRejectedValueOnce(new Error("transient SPKI error"));
+
+    const failed = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token}` },
+      })
+    );
+    expect(failed.status).toBe(307);
+    expect(failed.headers.get("location")).toContain("/login");
+
+    const retried = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token}` },
+      })
+    );
+    expect(retried.status).toBe(200);
+    expect(retried.headers.get("x-middleware-request-x-user-id")).toBe("teacher-retry");
+    expect(jose.importSPKI).toHaveBeenCalledTimes(2);
   });
 });

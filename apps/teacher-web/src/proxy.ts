@@ -43,12 +43,29 @@ function checkRateLimit(key: string, max = 30, windowMs = 60_000): boolean {
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────
+let cachedPublicKey: { pem: string; key: Promise<CryptoKey> } | null = null;
+
 async function getPublicKey() {
-  const pem = process.env.JWT_PUBLIC_KEY?.replace(/^["']|["']$/g, "");
-  if (!pem) return null;
+  const raw = process.env.JWT_PUBLIC_KEY?.replace(/^["']|["']$/g, "");
+  if (!raw) {
+    cachedPublicKey = null;
+    return null;
+  }
+
+  const normalizedPem = raw.replace(/\\n/g, "\n");
+  let entry = cachedPublicKey;
+  if (!entry || entry.pem !== normalizedPem) {
+    entry = { pem: normalizedPem, key: importSPKI(normalizedPem, "RS256") };
+    cachedPublicKey = entry;
+  }
+
   try {
-    return await importSPKI(pem.replace(/\\n/g, "\n"), "RS256");
+    return await entry.key;
   } catch {
+    // Clear only this failed entry so a later request can retry cleanly.
+    if (cachedPublicKey === entry) {
+      cachedPublicKey = null;
+    }
     return null;
   }
 }
