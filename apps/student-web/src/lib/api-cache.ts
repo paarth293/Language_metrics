@@ -50,10 +50,13 @@ export async function withCache(
 
   // 1. Check Redis if connected
   if (redis) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const cachedStr = await Promise.race([
         redis.get(redisKey),
-        new Promise<null>((_, reject) => setTimeout(() => reject(new Error("Redis timeout")), 250)),
+        new Promise<null>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Redis timeout")), 250);
+        }),
       ]);
       if (cachedStr) {
         const cached = JSON.parse(cachedStr) as { body: string; status: number; headers: Record<string, string> };
@@ -67,6 +70,8 @@ export async function withCache(
       }
     } catch {
       // Degrade to memory cache
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -101,10 +106,15 @@ export async function withCache(
 
       // Save to Redis
       if (redis) {
+        let writeTimer: ReturnType<typeof setTimeout> | undefined;
         void Promise.race([
           redis.set(redisKey, JSON.stringify({ body, status: response.status, headers }), "EX", ttlSeconds),
-          new Promise<void>((_, reject) => setTimeout(() => reject(new Error("Redis timeout")), 500)),
-        ]).catch(() => {});
+          new Promise<void>((_, reject) => {
+            writeTimer = setTimeout(() => reject(new Error("Redis timeout")), 500);
+          }),
+        ])
+          .catch(() => {})
+          .finally(() => clearTimeout(writeTimer));
       }
 
       return new Response(body, {

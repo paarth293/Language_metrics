@@ -79,6 +79,7 @@ export async function refundPaymentOrder(input: { orderId: string; amountInr?: n
     throw error;
   }
 
+  let reversalFailed = false;
   try {
     await db.$transaction(async (tx) => {
       if (coinsToRemove > 0) {
@@ -96,14 +97,16 @@ export async function refundPaymentOrder(input: { orderId: string; amountInr?: n
       } });
     });
   } catch (error) {
+    reversalFailed = true;
     await reportPaymentIncident({
       kind: "refund_reversal_failed", orderId: order.orderId, refundId, amountInr, requestedBy: input.requestedBy,
       reason: `Cashfree accepted the refund but reversing the purchase failed: ${error instanceof Error ? error.message : String(error)}`,
     });
   }
 
-  if (refundStatus === "SUCCESS") await completeRefund(order.orderId, refundId);
-  return { orderId: order.orderId, refundId, amountInr, status: refundStatus === "SUCCESS" ? "REFUNDED" : "REFUND_PENDING" };
+  const finalStatus = !reversalFailed && refundStatus === "SUCCESS" ? "REFUNDED" : "REFUND_PENDING";
+  if (finalStatus === "REFUNDED") await completeRefund(order.orderId, refundId);
+  return { orderId: order.orderId, refundId, amountInr, status: finalStatus };
 }
 
 /** Cashfree confirmed one of our refunds (webhook or reconciliation). */

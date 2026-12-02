@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { db } from "@repo/database";
+import { db, withDbRetry } from "@repo/database";
 import { readSession } from "./session";
 import { permissionsForRole } from "./permissions";
 import type { SessionUser } from "./rbac";
@@ -19,19 +19,21 @@ export const requireAdmin = cache(async (): Promise<SessionUser> => {
   const session = await readSession();
   if (!session) redirect("/login");
 
-  const admin = await db.adminUser.findUnique({
-    where: { userId: session.sub },
-    select: {
-      userId: true,
-      name: true,
-      email: true,
-      roleKey: true,
-      isSuperAdmin: true,
-      permissions: true,
-      status: true,
-      mustChangePassword: true,
-    },
-  });
+  const admin = await withDbRetry(() =>
+    db.adminUser.findUnique({
+      where: { userId: session.sub },
+      select: {
+        userId: true,
+        name: true,
+        email: true,
+        roleKey: true,
+        isSuperAdmin: true,
+        permissions: true,
+        status: true,
+        mustChangePassword: true,
+      },
+    })
+  );
 
   if (!admin || admin.status !== "ACTIVE") redirect("/login");
 

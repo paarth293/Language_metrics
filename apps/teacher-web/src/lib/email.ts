@@ -7,7 +7,7 @@ import { VerificationEmail, PasswordResetEmail } from "./templates";
 import { sendMail } from "./zoho-mailer";
 import { log } from "@repo/logger";
 
-let _resend: Resend | null = null;
+let _resend: { key: string; client: Resend } | null = null;
 
 /**
  * Resend's SDK has no timeout option, but it passes request options through to
@@ -19,16 +19,16 @@ const RESEND_TIMEOUT_MS = 10_000;
 const resendTimeout = () => ({ signal: AbortSignal.timeout(RESEND_TIMEOUT_MS) }) as CreateEmailRequestOptions;
 
 function getResend(): Resend {
-  if (!_resend) {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      // In dev without keys, log a warning and skip sending
-      log.warn("RESEND_API_KEY is not configured. Emails will not be sent.");
-      throw new Error("RESEND_API_KEY is not set.");
-    }
-    _resend = new Resend(apiKey);
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    // In dev without keys, log a warning and skip sending
+    log.warn("RESEND_API_KEY is not configured. Emails will not be sent.");
+    throw new Error("RESEND_API_KEY is not set.");
   }
-  return _resend;
+  if (!_resend || _resend.key !== apiKey) {
+    _resend = { key: apiKey, client: new Resend(apiKey) };
+  }
+  return _resend.client;
 }
 
 const FROM = process.env.EMAIL_FROM ?? "Language Metrics <noreply@languagemetrics.com>";
@@ -75,12 +75,15 @@ export async function sendVerificationEmail(
   token: string
 ): Promise<void> {
   const link = `${APP_URL}/verify-email?token=${encodeURIComponent(token)}`;
-  await getResend().emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM,
     to,
     subject: "Verify your Language Metrics account",
     react: VerificationEmail({ name, link }),
   }, resendTimeout());
+  if (error) {
+    log.error("[Resend] Verification email failed", { to, detail: error });
+  }
 }
 
 /**
@@ -92,12 +95,15 @@ export async function sendPasswordResetEmail(
   token: string
 ): Promise<void> {
   const link = `${APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
-  await getResend().emails.send({
+  const { error } = await getResend().emails.send({
     from: FROM,
     to,
     subject: "Reset your Language Metrics password",
     react: PasswordResetEmail({ name, link }),
   }, resendTimeout());
+  if (error) {
+    log.error("[Resend] Password reset email failed", { to, detail: error });
+  }
 }
 
 /**

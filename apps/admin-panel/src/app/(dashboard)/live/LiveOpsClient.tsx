@@ -12,6 +12,7 @@
 import { CircleDot } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import CostChart, { type DailyCost } from "./CostChart";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 interface LiveRoom {
   classSessionId: string;
@@ -79,7 +80,7 @@ export default function LiveOpsClient() {
 
   const loadRooms = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/live/rooms", { credentials: "include" });
+      const res = await fetchWithRefresh("/api/admin/live/rooms", { credentials: "include" });
       if (!res.ok) return;
       const data = await res.json();
       setRooms(data.rooms ?? []);
@@ -133,8 +134,8 @@ export default function LiveOpsClient() {
   useEffect(() => {
     void (async () => {
       const [c, r] = await Promise.all([
-        fetch("/api/admin/live/costs", { credentials: "include" }).then((x) => (x.ok ? x.json() : null)),
-        fetch("/api/admin/live/review", { credentials: "include" }).then((x) => (x.ok ? x.json() : null)),
+        fetchWithRefresh("/api/admin/live/costs", { credentials: "include" }).then((x) => (x.ok ? x.json() : null)),
+        fetchWithRefresh("/api/admin/live/review", { credentials: "include" }).then((x) => (x.ok ? x.json() : null)),
       ]);
       if (c) setCost(c);
       if (r) setReview(r.items ?? []);
@@ -147,7 +148,7 @@ export default function LiveOpsClient() {
       setEndError(null);
       setBusy(sessionId);
       try {
-        const res = await fetch(`/api/admin/live/rooms/${sessionId}/end`, {
+        const res = await fetchWithRefresh(`/api/admin/live/rooms/${sessionId}/end`, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },

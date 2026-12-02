@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isTransientDbError } from "@repo/database";
 import {
   signAccessToken,
   signRefreshToken,
@@ -107,6 +108,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(validated, { status: 200 });
   } catch (error) {
     requestLogger(request).error("[Mobile Auth] Refresh error", { error: error });
+    if (
+      (error instanceof Error && error.name === "SessionStoreUnavailableError") ||
+      isTransientDbError(error)
+    ) {
+      return NextResponse.json(
+        { message: "Authentication service temporarily unavailable. Please try again." },
+        { status: 503, headers: { "Retry-After": "3" } }
+      );
+    }
     return NextResponse.json({ message: "Internal server error during token refresh." }, { status: 500 });
   }
 }

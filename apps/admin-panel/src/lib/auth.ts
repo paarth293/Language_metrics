@@ -31,16 +31,29 @@ export interface RefreshTokenPayload extends JWTPayload {
   sid: string;
 }
 
+const CLOCK_TOLERANCE_SECONDS = 5;
+
+let cachedPrivateKey: { pem: string; key: Promise<CryptoKey> } | null = null;
+let cachedPublicKey: { pem: string; key: Promise<CryptoKey> } | null = null;
+
 async function getPrivateKey() {
-  const pem = process.env.JWT_PRIVATE_KEY;
+  let pem = process.env.JWT_PRIVATE_KEY;
   if (!pem) throw new Error("JWT_PRIVATE_KEY is not set. Refusing to start.");
-  return importPKCS8(pem.replace(/\\n/g, "\n"), "RS256");
+  pem = pem.replace(/^["']|["']$/g, "");
+  if (!cachedPrivateKey || cachedPrivateKey.pem !== pem) {
+    cachedPrivateKey = { pem, key: importPKCS8(pem.replace(/\\n/g, "\n"), "RS256") };
+  }
+  return cachedPrivateKey.key;
 }
 
 async function getPublicKey() {
-  const pem = process.env.JWT_PUBLIC_KEY;
+  let pem = process.env.JWT_PUBLIC_KEY;
   if (!pem) throw new Error("JWT_PUBLIC_KEY is not set. Refusing to start.");
-  return importSPKI(pem.replace(/\\n/g, "\n"), "RS256");
+  pem = pem.replace(/^["']|["']$/g, "");
+  if (!cachedPublicKey || cachedPublicKey.pem !== pem) {
+    cachedPublicKey = { pem, key: importSPKI(pem.replace(/\\n/g, "\n"), "RS256") };
+  }
+  return cachedPublicKey.key;
 }
 
 // ── Access token ─────────────────────────────────────────────────────────────
@@ -69,7 +82,11 @@ export async function signSession(payload: {
 export async function verifySession(token: string): Promise<AdminSessionToken | null> {
   try {
     const key = await getPublicKey();
-    const { payload } = await jwtVerify(token, key, { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
     return payload as AdminSessionToken;
   } catch {
     return null;
@@ -93,7 +110,11 @@ export async function signRefreshToken(userId: string, sessionId: string): Promi
 export async function verifyRefreshToken(token: string): Promise<RefreshTokenPayload | null> {
   try {
     const key = await getPublicKey();
-    const { payload } = await jwtVerify(token, key, { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
     return payload as RefreshTokenPayload;
   } catch {
     return null;
@@ -119,7 +140,11 @@ export async function signTrustedDeviceToken(userId: string): Promise<string> {
 export async function verifyTrustedDeviceToken(token: string): Promise<string | null> {
   try {
     const key = await getPublicKey();
-    const { payload } = await jwtVerify(token, key, { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
     if (payload.purpose !== "trusted_device") return null;
     return payload.sub ?? null;
   } catch {

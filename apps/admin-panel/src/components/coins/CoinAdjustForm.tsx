@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import { Coins, Minus, Plus, ShieldCheck } from "lucide-react";
 
 type Direction = "CREDIT" | "DEBIT";
@@ -61,7 +62,7 @@ export function CoinAdjustForm({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/users/${userId}/coins`, {
+      const res = await fetchWithRefresh(`/api/admin/users/${userId}/coins`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",

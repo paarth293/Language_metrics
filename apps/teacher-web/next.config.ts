@@ -41,6 +41,16 @@ const cashfreeFrameSrc = [
 // form-action must allow the same hosts or the popup stays blank.
 const cashfreeFormAction = cashfreeFrameSrc;
 
+const sentryConnectSrc = (() => {
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
+  if (!dsn) return "";
+  try {
+    return new URL(dsn).origin;
+  } catch {
+    return "";
+  }
+})();
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -154,7 +164,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: https://lh3.googleusercontent.com https://i.pravatar.cc https://avatars.githubusercontent.com https://flagcdn.com",
-              `connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com ${liveKitConnectSrc} ${cashfreeConnectSrc}`,
+              `connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com ${liveKitConnectSrc} ${cashfreeConnectSrc} ${sentryConnectSrc}`.trim(),
               `frame-src https://accounts.google.com ${cashfreeFrameSrc}`,
               `form-action 'self' ${cashfreeFormAction}`,
               "base-uri 'self'",

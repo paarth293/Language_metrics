@@ -28,6 +28,7 @@ export const SMTP_TIMEOUTS = { connectionTimeout: 10_000, greetingTimeout: 10_00
 const RESEND_TIMEOUT_MS = 10_000;
 
 let _transporter: Transporter | null = null;
+let _resend: { key: string; client: Resend } | null = null;
 
 function getTransporter(): Transporter | null {
   if (_transporter) return _transporter;
@@ -42,6 +43,8 @@ function getTransporter(): Transporter | null {
   }
 
   _transporter = nodemailer.createTransport({
+    pool: true,
+    maxConnections: 3,
     host,
     port,
     secure: port === 465, // true for 465 (SSL), false for 587 (STARTTLS)
@@ -91,9 +94,11 @@ export async function sendMail({
   const resendApiKey = process.env.RESEND_API_KEY;
   if (resendApiKey) {
     try {
-      const resend = new Resend(resendApiKey);
+      if (!_resend || _resend.key !== resendApiKey) {
+        _resend = { key: resendApiKey, client: new Resend(resendApiKey) };
+      }
       const resendFrom = process.env.EMAIL_FROM || "Language Metrics <onboarding@resend.dev>";
-      const result = await resend.emails.send({
+      const result = await _resend.client.emails.send({
         from: resendFrom,
         to,
         subject,

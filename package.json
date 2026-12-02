@@ -61,7 +61,7 @@
     "livekit-client": "^2.22.0",
     "livekit-server-sdk": "^2.19.0",
     "lucide-react": "^1.31.0",
-    "next": "^16.3.8",
+    "next": "^16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "resend": "^6.22.1",
@@ -101,7 +101,8 @@
     "prisma@5.22.0": true
   },
   "overrides": {
-    "follow-redirects": "^1.16.1",
+    "cross-spawn": "^7.1.2",
+    "follow-redirects": "^1.16.3",
     "vite": "^8.3.5"
   }
 }
