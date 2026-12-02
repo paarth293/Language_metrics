@@ -62,6 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         invoiceNumber: result.invoiceNumber,
         invoiceStatus: result.invoiceStatus,
         emailStatus: result.emailStatus,
+        ...(result.emailError ? { emailError: result.emailError } : {}),
       },
     );
 

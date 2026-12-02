@@ -61,6 +61,15 @@ export default async function InvoicesPage() {
                     <span style={{ color: inv.emailStatus === "SENT" ? "var(--lm-ok)" : inv.emailStatus === "FAILED_EMAIL" ? "var(--lm-err)" : "var(--lm-text-muted)" }} className="text-[11px] font-medium">
                       {inv.emailStatus}
                     </span>
+                    {inv.emailStatus === "FAILED_EMAIL" && inv.lastError && (
+                      <p
+                        title={inv.lastError}
+                        style={{ color: "var(--lm-err)" }}
+                        className="text-[11px] mt-0.5 max-w-[240px] truncate"
+                      >
+                        {inv.lastError}
+                      </p>
+                    )}
                   </td>
                   <td className="py-3.5 px-5">
                     <InvoiceRowActions invoiceId={inv.id} hasEmail={Boolean(inv.payerEmail)} />

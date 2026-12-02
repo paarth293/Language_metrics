@@ -15,7 +15,7 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
     where: { id },
     include: {
       user: { select: { email: true } },
-      invoice: { select: { id: true, invoiceNumber: true, status: true, emailStatus: true } },
+      invoice: { select: { id: true, invoiceNumber: true, status: true, emailStatus: true, lastError: true } },
       booking: {
         include: {
           teacher: true

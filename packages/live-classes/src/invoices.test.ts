@@ -845,8 +845,17 @@ describe("Failure resilience, cron recovery, and access control", () => {
       invoiceStatus: "ISSUED",
       emailStatus: "FAILED_EMAIL",
       emailSentNow: false,
+      emailError: "Resend temporary 503",
     });
     expect(state.payments.get(pay.id)?.status).toBe("SUCCESS");
+
+    const failedRetry = await retryInvoiceById((first as { invoiceId: string }).invoiceId, { forceResendEmail: true });
+    expect(failedRetry).toMatchObject({
+      status: "ready",
+      emailStatus: "FAILED_EMAIL",
+      emailSentNow: false,
+      emailError: "Resend temporary 503",
+    });
 
     // Second payment has SUCCESS but missed invoice completely + refund payment must be ignored.
     const missedPay = await mockDb.payment.create({

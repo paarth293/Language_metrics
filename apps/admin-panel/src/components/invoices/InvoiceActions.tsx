@@ -71,12 +71,18 @@ export function InvoiceRowActions({
       const res = await fetch(`/api/admin/invoices/${encodeURIComponent(invoiceId)}/resend`, {
         method: "POST",
       });
-      const body = (await res.json().catch(() => null)) as { emailStatus?: string; message?: string } | null;
+      const body = (await res.json().catch(() => null)) as { emailStatus?: string; emailError?: string; message?: string } | null;
       if (!res.ok) {
         setStatusMsg(body?.message || "Resend failed");
         return;
       }
-      setStatusMsg(body?.emailStatus === "SENT" ? "Sent" : body?.emailStatus ?? "Done");
+      if (body?.emailStatus === "SENT") {
+        setStatusMsg("Sent");
+      } else if (body?.emailStatus === "FAILED_EMAIL" && body?.emailError) {
+        setStatusMsg(`Failed: ${body.emailError}`);
+      } else {
+        setStatusMsg(body?.emailStatus ?? "Done");
+      }
       router.refresh();
     } catch {
       setStatusMsg("Resend failed");
@@ -128,6 +134,7 @@ export function PaymentInvoiceCard({
     invoiceNumber: string;
     status: string;
     emailStatus: string;
+    lastError?: string | null;
   } | null;
 }) {
   const router = useRouter();
@@ -163,12 +170,18 @@ export function PaymentInvoiceCard({
       const res = await fetch(`/api/admin/invoices/${encodeURIComponent(invoice.id)}/resend`, {
         method: "POST",
       });
-      const body = (await res.json().catch(() => null)) as { emailStatus?: string; message?: string } | null;
+      const body = (await res.json().catch(() => null)) as { emailStatus?: string; emailError?: string; message?: string } | null;
       if (!res.ok) {
         setMsg(body?.message || "Resend failed");
         return;
       }
-      setMsg(body?.emailStatus === "SENT" ? "Invoice emailed" : `Email status: ${body?.emailStatus}`);
+      if (body?.emailStatus === "SENT") {
+        setMsg("Invoice emailed");
+      } else if (body?.emailStatus === "FAILED_EMAIL" && body?.emailError) {
+        setMsg(`Email failed: ${body.emailError}`);
+      } else {
+        setMsg(`Email status: ${body?.emailStatus}`);
+      }
       router.refresh();
     } catch {
       setMsg("Resend failed");
@@ -193,6 +206,9 @@ export function PaymentInvoiceCard({
             <p className="text-[13px] font-semibold text-[var(--lm-ink)]">
               Status: {invoice.status} · Email: {invoice.emailStatus}
             </p>
+            {invoice.emailStatus === "FAILED_EMAIL" && invoice.lastError && !msg && (
+              <p className="text-[12px] text-[var(--lm-err)]">Last error: {invoice.lastError}</p>
+            )}
             {msg && <p className="text-[12px] text-[var(--lm-muted)]">{msg}</p>}
           </div>
         ) : (

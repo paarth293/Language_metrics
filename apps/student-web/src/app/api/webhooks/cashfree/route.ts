@@ -9,7 +9,7 @@ export const maxDuration = 60;
 function enqueueInvoice(paymentId: string | null | undefined) {
   if (!paymentId) return;
   try {
-    after(() => void ensureInvoiceForPayment(paymentId));
+    after(() => ensureInvoiceForPayment(paymentId));
   } catch {
     void ensureInvoiceForPayment(paymentId);
   }

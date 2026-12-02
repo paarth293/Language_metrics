@@ -13,7 +13,19 @@ const mocks = vi.hoisted(() => ({
   verifyCashfreeWebhook: vi.fn(),
   webhookTimestampFresh: vi.fn(),
   ensureInvoiceForPayment: vi.fn(),
+  afterCallbacks: [] as Array<() => unknown>,
 }));
+
+vi.mock("next/server", async (importActual) => {
+  const actual = await importActual<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (cb: () => unknown) => {
+      mocks.afterCallbacks.push(cb);
+      return cb();
+    },
+  };
+});
 
 vi.mock("@/lib/auth", () => ({ requireAuth: mocks.requireAuth }));
 vi.mock("@/lib/auth-mobile", () => ({ requireMobileAuth: mocks.requireMobileAuth }));
@@ -35,6 +47,7 @@ const VALID_ID = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.afterCallbacks.length = 0;
   mocks.rateLimitRedis.mockResolvedValue(false);
   mocks.ensureInvoiceForPayment.mockResolvedValue({ status: "skipped", reason: "invoicing_disabled" });
 });
@@ -143,5 +156,9 @@ describe("student-web & mobile v1 invoice API routes", () => {
     );
     expect(verRes.status).toBe(200);
     expect(mocks.ensureInvoiceForPayment).toHaveBeenCalledWith("pay-456");
+    expect(mocks.afterCallbacks.length).toBeGreaterThanOrEqual(2);
+    for (const cb of mocks.afterCallbacks) {
+      expect(cb()).toBeInstanceOf(Promise);
+    }
   });
 });

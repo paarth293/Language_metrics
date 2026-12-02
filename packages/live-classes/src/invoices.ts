@@ -67,6 +67,7 @@ export type EnsureInvoiceResult =
       emailStatus: InvoiceEmailStatus;
       pdfGenerated: boolean;
       emailSentNow: boolean;
+      emailError?: string;
     }
   | {
       status: "skipped";
@@ -615,6 +616,7 @@ export async function ensureInvoiceForPayment(
         emailStatus: emailRes.emailStatus,
         pdfGenerated: pdfRes.generatedNow,
         emailSentNow: false,
+        emailError: emailRes.error,
       };
     }
 
@@ -626,6 +628,7 @@ export async function ensureInvoiceForPayment(
       emailStatus: emailRes.emailStatus,
       pdfGenerated: pdfRes.generatedNow,
       emailSentNow: emailRes.sentNow,
+      ...(emailRes.error ? { emailError: emailRes.error } : {}),
     };
   } catch (err) {
     const error = safeErrorMessage(err);
@@ -699,6 +702,7 @@ export async function retryInvoiceById(
       emailStatus: emailRes.emailStatus,
       pdfGenerated: pdfRes.generatedNow,
       emailSentNow: emailRes.sentNow,
+      ...(emailRes.error ? { emailError: emailRes.error } : {}),
     };
   } catch (err) {
     const error = safeErrorMessage(err);
