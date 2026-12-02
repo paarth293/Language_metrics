@@ -1,7 +1,7 @@
 # Final Verification Report — Automated GST Invoice Generation
 
-**Branch:** `feat/invoice-generation`  
-**Date:** 2026-12-01  
+**Branch:** `feat/invoice-generation`
+**Date:** 2026-12-01
 **Migration:** [20261201000000_add_invoice_generation/migration.sql](file:///c:/Users/PRIYANSHU/Language_metrics/packages/database/prisma/migrations/20261201000000_add_invoice_generation/migration.sql) (additive only; **not executed on any database**)
 
 ---
