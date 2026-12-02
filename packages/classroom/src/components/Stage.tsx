@@ -2,9 +2,25 @@
 
 import { VideoTrack, useTracks, type TrackReferenceOrPlaceholder } from "@livekit/components-react";
 import { Track } from "livekit-client";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Minimize2, Scan } from "lucide-react";
 
-export function Stage({ otherPartyName }: { otherPartyName: string }) {
+export function Stage({
+  otherPartyName,
+  videoFit = "contain",
+  compact = false,
+  collapsed = false,
+  onToggleCollapsed,
+  onToggleVideoFit,
+  onToggleFullscreen,
+}: {
+  otherPartyName: string;
+  videoFit?: "contain" | "cover";
+  compact?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  onToggleVideoFit?: () => void;
+  onToggleFullscreen?: () => void;
+}) {
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -24,12 +40,78 @@ export function Stage({ otherPartyName }: { otherPartyName: string }) {
   // Screen share takes the stage when present — in a language class it is
   // almost always the material being taught from.
   const main = screenShare ?? remoteCameras[0];
+  const hasMainVideo = Boolean(main?.publication?.track);
+
+  if (compact) {
+    if (collapsed) {
+      return (
+        <div className="flex items-center justify-center p-1.5 bg-[#0f0c29] border-t lg:border-t-0 lg:border-l border-white/10 shrink-0">
+          {onToggleCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label="Show class video"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span className="lg:hidden">Show video</span>
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <aside
+        aria-label="Class participants video"
+        className="relative flex lg:flex-col gap-2 p-2 h-28 sm:h-32 lg:h-auto lg:w-64 xl:w-72 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0f0c29] shrink-0"
+      >
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label="Hide class video"
+            title="Minimize video strip"
+            className="absolute top-3 right-3 z-20 p-1 rounded-md bg-black/60 hover:bg-black/80 text-white/85 transition-colors"
+          >
+            <EyeOff className="w-3.5 h-3.5" />
+          </button>
+        )}
+
+        <div className="flex-1 min-w-0 min-h-0 rounded-xl overflow-hidden border border-white/10 bg-black/40">
+          {main ? (
+            <Tile trackRef={main} className="w-full h-full" fit="contain" />
+          ) : (
+            <div className="w-full h-full grid place-items-center px-3 text-center">
+              <p className="text-[11px] text-white/55">Waiting for {otherPartyName}…</p>
+            </div>
+          )}
+        </div>
+
+        <div className="w-28 sm:w-36 lg:w-full lg:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset relative shrink-0">
+          {localCamera && localCamera.publication ? (
+            <VideoTrack trackRef={localCamera} className="absolute inset-0 w-full h-full object-contain -scale-x-100" />
+          ) : (
+            <div className="w-full h-full grid place-items-center">
+              <span className="text-[11px] text-white/50">Camera off</span>
+            </div>
+          )}
+          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/50 text-[10px] text-white/90">
+            You
+          </span>
+        </div>
+      </aside>
+    );
+  }
 
   return (
-    <div className="flex-1 relative bg-[#0f0c29] min-w-0 min-h-0">
+    <div
+      className="flex-1 relative bg-[#0f0c29] min-w-0 min-h-0"
+      onDoubleClick={onToggleFullscreen}
+    >
       {main ? (
         <div className="absolute inset-0">
-          <Tile trackRef={main} className="w-full h-full" />
+          <Tile trackRef={main} className="w-full h-full" fit={videoFit} />
         </div>
       ) : (
         <div className="w-full h-full grid place-items-center">
@@ -43,9 +125,25 @@ export function Stage({ otherPartyName }: { otherPartyName: string }) {
         </div>
       )}
 
+      {hasMainVideo && onToggleVideoFit && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleVideoFit();
+          }}
+          aria-label={videoFit === "cover" ? "Fit video to frame" : "Fill screen with video"}
+          aria-pressed={videoFit === "cover"}
+          className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/50 hover:bg-black/70 text-xs font-medium text-white/90 transition-colors"
+        >
+          {videoFit === "cover" ? <Minimize2 className="w-3.5 h-3.5" /> : <Scan className="w-3.5 h-3.5" />}
+          <span>{videoFit === "cover" ? "Fit frame" : "Fill frame"}</span>
+        </button>
+      )}
+
       {/* Remaining remote cameras, when a screen share is on stage. */}
       {screenShare && remoteCameras.length > 0 && (
-        <div className="absolute top-4 right-4 flex flex-col gap-2">
+        <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
           {remoteCameras.map((t) => (
             <Tile
               key={t.participant.identity + t.source}
@@ -57,7 +155,7 @@ export function Stage({ otherPartyName }: { otherPartyName: string }) {
       )}
 
       {/* Self view. Mirrored, because an unmirrored self view is disorienting. */}
-      <div className="absolute bottom-4 right-4 w-32 h-24 sm:w-48 sm:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset shadow-lg">
+      <div className="absolute bottom-4 right-4 z-10 w-32 h-24 sm:w-48 sm:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset shadow-lg">
         {localCamera && localCamera.publication ? (
           <VideoTrack trackRef={localCamera} className="absolute inset-0 w-full h-full object-contain -scale-x-100" />
         ) : (
@@ -70,13 +168,15 @@ export function Stage({ otherPartyName }: { otherPartyName: string }) {
   );
 }
 
-// Preserve the entire camera/share frame even when the tile has a different aspect ratio.
+// Preserve the entire camera/share frame by default, or fill the stage when toggled.
 function Tile({
   trackRef,
   className,
+  fit = "contain",
 }: {
   trackRef: TrackReferenceOrPlaceholder;
   className?: string;
+  fit?: "contain" | "cover";
 }) {
   const hasVideo = Boolean(trackRef.publication?.track);
   return (
@@ -84,7 +184,7 @@ function Tile({
       {hasVideo ? (
         <VideoTrack
           trackRef={trackRef as import("@livekit/components-react").TrackReference}
-          className="absolute inset-0 w-full h-full object-contain"
+          className={`absolute inset-0 w-full h-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
         />
       ) : (
         <div className="w-full h-full grid place-items-center">

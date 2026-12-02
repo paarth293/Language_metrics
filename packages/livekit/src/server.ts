@@ -121,7 +121,7 @@ export async function mintClassToken(opts: MintTokenOptions): Promise<MintedToke
     canPublish: !isAdmin,
     canPublishData: true,
     canPublishSources: sources,
-    canUpdateOwnMetadata: true,
+    canUpdateOwnMetadata: isTeacher || isAdmin,
     // Teachers moderate (mute, remove). Admins observe without appearing.
     roomAdmin: isTeacher || isAdmin,
     roomRecord: isTeacher || isAdmin,

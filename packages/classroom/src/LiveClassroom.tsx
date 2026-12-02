@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react";
 import { QUALITY_PROFILES, buildConnectOptions, buildRoomOptions, type QualityProfileId } from "@repo/livekit/client";
 import type { LiveClassroomProps, TokenResponse, TokenError } from "./types";
 import { Prejoin } from "./components/Prejoin";
 import { ClassroomShell } from "./components/ClassroomShell";
 import { FullscreenSpinner, JoinBlocked } from "./components/States";
+import { useFullscreen } from "./hooks/useFullscreen";
 
 export type { LiveClassroomProps } from "./types";
 
@@ -14,12 +15,15 @@ export default function LiveClassroom({
   classSessionId,
   exitHref,
   autoJoin = false,
+  embedded = true,
 }: LiveClassroomProps) {
   const [grant, setGrant] = useState<TokenResponse | null>(null);
   const [error, setError] = useState<TokenError | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [joined, setJoined] = useState(false);
   const [profile, setProfile] = useState<QualityProfileId>("low");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { isFullscreen, exitFullscreen, toggleFullscreen } = useFullscreen(containerRef);
 
   const requestToken = useCallback(
     async (requested: QualityProfileId) => {
@@ -83,22 +87,39 @@ export default function LiveClassroom({
 
   if (!grant) return <FullscreenSpinner label="Preparing your classroom…" />;
 
+  const containerClassName = isFullscreen
+    ? "fixed inset-0 z-[100] flex flex-col w-screen h-dvh bg-bg"
+    : embedded
+      ? "flex flex-col h-[calc(100dvh-72px)] bg-bg"
+      : "flex flex-col h-dvh bg-bg";
+
   return (
-    <LiveKitRoom
-      token={grant.token}
-      serverUrl={grant.serverUrl}
-      connect
-      audio
-      video={QUALITY_PROFILES[grant.profile].audioOnly ? false : true}
-      options={buildRoomOptions(grant.profile)}
-      connectOptions={buildConnectOptions()}
-      onDisconnected={() => setJoined(false)}
-      onError={(e) => setError({ code: "ROOM", message: e.message })}
-      className="flex flex-col h-[calc(100dvh-72px)] bg-bg"
-    >
-      <ClassroomShell grant={grant} exitHref={exitHref} classSessionId={classSessionId} />
-      {/* Renders every remote audio track. Without this, nobody hears anyone. */}
-      <RoomAudioRenderer />
-    </LiveKitRoom>
+    <div ref={containerRef} data-testid="live-classroom-container" className={containerClassName}>
+      <LiveKitRoom
+        token={grant.token}
+        serverUrl={grant.serverUrl}
+        connect
+        audio
+        video={QUALITY_PROFILES[grant.profile].audioOnly ? false : true}
+        options={buildRoomOptions(grant.profile)}
+        connectOptions={buildConnectOptions()}
+        onDisconnected={() => {
+          exitFullscreen();
+          setJoined(false);
+        }}
+        onError={(e) => setError({ code: "ROOM", message: e.message })}
+        className="flex flex-col flex-1 min-h-0 h-full bg-bg"
+      >
+        <ClassroomShell
+          grant={grant}
+          exitHref={exitHref}
+          classSessionId={classSessionId}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+        />
+        {/* Renders every remote audio track. Without this, nobody hears anyone. */}
+        <RoomAudioRenderer />
+      </LiveKitRoom>
+    </div>
   );
 }

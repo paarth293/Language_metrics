@@ -2,7 +2,20 @@
 
 import { useCallback, useState } from "react";
 import { useLocalParticipant, useParticipants } from "@livekit/components-react";
-import { Circle, MessageSquare, Mic, MicOff, MonitorUp, Phone, Settings2, Video, VideoOff } from "lucide-react";
+import {
+  Circle,
+  Maximize2,
+  MessageSquare,
+  Mic,
+  MicOff,
+  Minimize2,
+  MonitorUp,
+  PenTool,
+  Phone,
+  Settings2,
+  Video,
+  VideoOff,
+} from "lucide-react";
 import { QUALITY_PROFILES } from "@repo/livekit/client";
 import type { TokenResponse } from "../types";
 
@@ -12,6 +25,11 @@ export function Controls({
   chatOpen,
   unread,
   onToggleChat,
+  whiteboardOpen = false,
+  whiteboardActive = false,
+  onToggleWhiteboard,
+  isFullscreen = false,
+  onToggleFullscreen,
   onLeave,
 }: {
   grant: TokenResponse;
@@ -19,6 +37,11 @@ export function Controls({
   chatOpen: boolean;
   unread: number;
   onToggleChat: () => void;
+  whiteboardOpen?: boolean;
+  whiteboardActive?: boolean;
+  onToggleWhiteboard?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onLeave: () => void;
 }) {
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } =
@@ -114,6 +137,32 @@ export function Controls({
         </button>
       )}
 
+      {onToggleWhiteboard && (
+        <button
+          type="button"
+          onClick={onToggleWhiteboard}
+          aria-label={whiteboardOpen ? "Close whiteboard" : "Open whiteboard"}
+          aria-pressed={whiteboardOpen}
+          title={
+            whiteboardOpen
+              ? "Close whiteboard"
+              : isTeacher
+                ? "Open whiteboard for class"
+                : whiteboardActive
+                  ? "Teacher is sharing whiteboard — click to open"
+                  : "Open whiteboard (view only)"
+          }
+          className={`relative p-3 rounded-xl transition-all ${
+            whiteboardOpen ? "bg-brand/10 text-brand" : "bg-surface-inset text-text hover:bg-border"
+          }`}
+        >
+          <PenTool className="w-5 h-5" />
+          {!isTeacher && whiteboardActive && !whiteboardOpen && (
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface animate-pulse" />
+          )}
+        </button>
+      )}
+
       <button
         type="button"
         onClick={onToggleChat}
@@ -144,6 +193,21 @@ export function Controls({
           }`}
         >
           <Circle className={`w-5 h-5 ${recording ? "fill-current" : ""}`} />
+        </button>
+      )}
+
+      {onToggleFullscreen && (
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          aria-pressed={isFullscreen}
+          title={isFullscreen ? "Exit fullscreen" : "Expand to full screen"}
+          className={`p-3 rounded-xl transition-all ${
+            isFullscreen ? "bg-brand/10 text-brand" : "bg-surface-inset text-text hover:bg-border"
+          }`}
+        >
+          {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
         </button>
       )}
 
