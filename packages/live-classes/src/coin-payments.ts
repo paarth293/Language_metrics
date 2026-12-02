@@ -15,12 +15,12 @@ export class PaymentError extends Error {
 }
 
 /** Both checkout verification and signed webhooks use the same atomic settlement. */
-export async function settlePayment(payment: GatewayPayment, userId?: string) {
+export async function settlePayment(payment: GatewayPayment, userId?: string): Promise<string | null> {
   if (!payment || typeof payment.id !== "string" || typeof payment.order_id !== "string"
       || !Number.isSafeInteger(payment.amount) || payment.amount <= 0) {
     throw new PaymentError("Invalid payment details", 400);
   }
-  return db.$transaction(async (tx) => {
+  const createdPaymentId = await db.$transaction(async (tx) => {
     const order = await tx.paymentOrder.findUnique({ where: { orderId: payment.order_id } });
     if (!order) throw new PaymentError("Order not found", 404);
     if (userId && order.userId !== userId) throw new PaymentError("Order not found", 404);
@@ -30,7 +30,7 @@ export async function settlePayment(payment: GatewayPayment, userId?: string) {
     }
     if (order.status === "PAID") {
       if (order.paymentId !== payment.id) throw new PaymentError("Order was paid using another payment", 409);
-      return;
+      return null;
     }
     // Refunded, duplicate and parked orders stay where they are: Cashfree
     // keeps listing a refunded payment as SUCCESS, so this check is what stops
@@ -50,10 +50,10 @@ export async function settlePayment(payment: GatewayPayment, userId?: string) {
     // This conditional UPDATE serializes simultaneous webhook/checkout retries.
     // The wallet mutation commits with the order or both roll back on failure.
     const claimed = await transitionOrder(tx, { id: order.id }, "PAID", { paymentId: payment.id });
-    if (!claimed) return;
+    if (!claimed) return null;
     // The money record admin, analytics and refunds read; amount in paise like
     // every other Payment row.
-    await tx.payment.create({ data: {
+    const created = await tx.payment.create({ data: {
       userId: order.userId, type: "COIN_PURCHASE", amount: payment.amount, status: "SUCCESS",
       gatewayOrderId: order.orderId, gatewayPaymentId: payment.id,
     } });
@@ -61,7 +61,18 @@ export async function settlePayment(payment: GatewayPayment, userId?: string) {
       userId: order.userId, amount: coins, type: "PURCHASE",
       description: "Coin purchase via Cashfree", idempotencyKey: `cashfree:${order.orderId}`,
     }, tx);
+    return (created as { id?: string } | undefined)?.id ?? null;
   });
+
+  if (createdPaymentId) return createdPaymentId;
+  if (db.payment?.findUnique) {
+    const existing = await db.payment.findUnique({
+      where: { gatewayOrderId: payment.order_id },
+      select: { id: true },
+    });
+    return existing?.id ?? null;
+  }
+  return null;
 }
 
 /**
@@ -109,11 +120,12 @@ async function reuseOpenCoinOrder(userId: string, prefix: string) {
  * Confirm a coin order with Cashfree and credit it. The browser only names
  * the order; whether it was paid, and for how much, comes from Cashfree.
  */
-export async function verifyCoinPayment(userId: string, orderId: unknown) {
+export async function verifyCoinPayment(userId: string, orderId: unknown): Promise<{ paymentId: string | null }> {
   if (typeof orderId !== "string" || !orderId) throw new PaymentError("Missing payment details", 400);
   const order = await db.paymentOrder.findUnique({ where: { orderId } });
   if (!order || order.userId !== userId) throw new PaymentError("Order not found", 404);
   const payment = await fetchSuccessfulPayment(order.orderId);
   if (!payment) throw new PaymentError("Payment is awaiting confirmation. Your wallet will update once confirmed.", 409);
-  await settlePayment(payment, userId);
+  const paymentId = await settlePayment(payment, userId);
+  return { paymentId };
 }

@@ -13,13 +13,14 @@ import { transitionOrder } from "./payment-order-status";
 import { completeRefund } from "./payment-refunds";
 import { settleGatewayPayment } from "./payment-reconciliation";
 
-export async function handleCashfreeWebhook(payload: unknown): Promise<{ flagged?: boolean }> {
+export async function handleCashfreeWebhook(payload: unknown): Promise<{ flagged?: boolean; paymentId?: string | null }> {
   const event = parseCashfreeWebhook(payload);
 
   switch (event.kind) {
     case "payment_success": {
       try {
-        await settleGatewayPayment(event.payment);
+        const paymentId = await settleGatewayPayment(event.payment);
+        return { paymentId };
       } catch (error) {
         // Cashfree has the money; bouncing a permanent failure would make it
         // give up and the payment would vanish. Keep it for a human instead.
@@ -27,7 +28,6 @@ export async function handleCashfreeWebhook(payload: unknown): Promise<{ flagged
         await flagPaymentForReview(event.payment, error.message);
         return { flagged: true };
       }
-      return {};
     }
 
     case "payment_failed": {

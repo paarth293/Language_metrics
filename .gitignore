@@ -78,6 +78,7 @@ npm-debug.log*
 
 # ── Runtime uploads & scratch work ────────────────────────────────────────────
 **/public/uploads/
+.data/
 scratch/
 
 # ── Misc ──────────────────────────────────────────────────────────────────────

@@ -141,6 +141,7 @@ export {
   CouponScope,
   BillingType,
   InvoiceStatus,
+  InvoiceEmailStatus,
   ComplaintCategory,
   ComplaintStatus,
   NotificationChannel

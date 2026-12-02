@@ -11,6 +11,8 @@ import {
   Calendar,
   Coins,
   CheckCircle2,
+  Download,
+  FileText,
   XCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -60,6 +62,16 @@ type WalletData = {
   }>;
 };
 
+type TeacherInvoiceItem = {
+  id: string;
+  invoiceNumber: string;
+  totalAmount: number;
+  status: string;
+  emailStatus: string;
+  description: string;
+  createdAt: string;
+};
+
 function formatCurrency(amount: number): string {
   return `₹${Math.round(amount / 100).toLocaleString("en-IN")}`;
 }
@@ -81,13 +93,43 @@ export default function TeacherEarnings() {
   // or refresh on its own without taking the earnings panels down with it.
   const earningsResource = useJsonResource<EarningsData>("/api/teachers/earnings", { staleMs: 30_000 });
   const walletResource = useJsonResource<WalletData>("/api/teachers/wallet", { staleMs: 30_000 });
+  const invoicesResource = useJsonResource<{ invoices: TeacherInvoiceItem[] }>("/api/invoices", { staleMs: 30_000 });
   const earnings = earningsResource.data;
   const wallet = walletResource.data;
+  const invoices = invoicesResource.data?.invoices ?? [];
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<string | null>(null);
+  const [invoiceDownloadError, setInvoiceDownloadError] = React.useState<string | null>(null);
   const isStale = earningsResource.isStale || walletResource.isStale;
   const retry = () => {
     void earningsResource.refetch();
     void walletResource.refetch();
+    void invoicesResource.refetch();
   };
+
+  async function handleDownloadInvoice(inv: TeacherInvoiceItem) {
+    setDownloadingInvoiceId(inv.id);
+    setInvoiceDownloadError(null);
+    try {
+      const res = await fetch(`/api/invoices/${encodeURIComponent(inv.id)}/download`);
+      if (!res.ok) {
+        setInvoiceDownloadError("Could not download invoice PDF right now.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `invoice-${inv.invoiceNumber.replaceAll("/", "-")}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5_000);
+    } catch {
+      setInvoiceDownloadError("Could not download invoice PDF right now.");
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  }
 
   // A skeleton only on a first visit with nothing cached.
   if (earningsResource.isLoading) {
@@ -345,6 +387,56 @@ export default function TeacherEarnings() {
                           </div>
                         );
                       })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Invoices & Receipts */}
+              <Card className="border border-border/50 shadow-sm">
+                <CardHeader className="pb-4 border-b border-border/40">
+                  <CardTitle className="text-[18px] font-display font-bold text-text flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-brand opacity-80" /> Invoices &amp; Receipts
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4">
+                  {invoiceDownloadError && (
+                    <div className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger" role="alert">
+                      {invoiceDownloadError}
+                    </div>
+                  )}
+                  {invoices.length === 0 ? (
+                    <p className="py-8 text-center text-[13px] text-text-muted">
+                      No invoices yet. Invoices are automatically emailed and listed here when you complete a payment.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {invoices.map((inv) => (
+                        <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-inset/50 border border-border/40">
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-[14px] text-text truncate">
+                              {inv.invoiceNumber} · {inv.description}
+                            </div>
+                            <div className="text-[12px] text-text-muted font-medium">
+                              {new Date(inv.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })} · INR {(inv.totalAmount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={inv.emailStatus === "SENT" ? "success" : "info"}>
+                              {inv.emailStatus === "SENT" ? "Emailed" : inv.status}
+                            </Badge>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={downloadingInvoiceId === inv.id}
+                              onClick={() => void handleDownloadInvoice(inv)}
+                            >
+                              <Download className="w-3.5 h-3.5 mr-1.5" />
+                              {downloadingInvoiceId === inv.id ? "Preparing..." : "PDF"}
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </CardContent>

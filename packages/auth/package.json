@@ -4,6 +4,10 @@
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./invoice-email": "./src/invoice-email.ts"
+  },
   "dependencies": {
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.1.0",
@@ -11,6 +15,10 @@
     "bcryptjs": "*",
     "ioredis": "*",
     "jose": "*",
+    "nodemailer": "*",
     "resend": "*"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "*"
   }
 }

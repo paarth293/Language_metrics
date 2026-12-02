@@ -47,6 +47,7 @@ model User {
   paymentOrders                PaymentOrder[]
   coinAccount                  CoinAccount?
   liveSessions                 LiveParticipantSession[]
+  invoices                     Invoice[]
 
   @@index([createdAt])
   @@index([emailVerificationToken])
@@ -70,6 +71,7 @@ model StudentProfile {
   reviews            Review[]
   sessionBillings    SessionBilling[]
   preferredCurrency  String        @default("INR")
+  billingState       String?
   user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -96,6 +98,7 @@ model TeacherProfile {
   /// "Asia/Kolkata"). Saved with the availability; null for teachers who have
   /// not re-saved since it was added, who fall back to the platform default.
   timeZone           String?
+  billingState       String?
   availability       AvailabilitySlot[]
   bookings           Booking[]
   interviews         Interview[]
@@ -406,6 +409,7 @@ model Payment {
   updatedAt         DateTime      @updatedAt
   booking           Booking?      @relation(fields: [bookingId], references: [id])
   user              User          @relation(fields: [userId], references: [id])
+  invoice           Invoice?
 
   @@index([status])
 }
@@ -612,23 +616,53 @@ model Coupon {
 }
 
 model Invoice {
-  id               String        @id @default(uuid()) @db.Uuid
-  invoiceNumber    String        @unique
-  orderId          String        @unique
-  userId           String        @db.Uuid
-  billingType      BillingType   @default(B2C)
-  customerGstin    String?
-  grossAmount      Int
-  cgstPct          Int
-  sgstPct          Int
-  igstPct          Int
-  taxAmount        Int
-  totalAmount      Int
-  status           InvoiceStatus @default(ISSUED)
-  pdfUrl           String?
-  creditNoteNumber String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id                  String             @id @default(uuid()) @db.Uuid
+  invoiceNumber       String             @unique
+  orderId             String             @unique
+  paymentId           String?            @unique @db.Uuid
+  userId              String             @db.Uuid
+  billingType         BillingType        @default(B2C)
+  customerGstin       String?
+  currency            String             @default("INR")
+  payerName           String?
+  payerEmail          String?
+  payerRole           UserRole?
+  payerState          String?
+  placeOfSupply       String?
+  placeOfSupplySource String?
+  sacCode             String?
+  gstRatePct          Int                @default(0)
+  lineItems           Json?
+  grossAmount         Int
+  cgstPct             Int
+  sgstPct             Int
+  igstPct             Int
+  taxAmount           Int
+  totalAmount         Int
+  status              InvoiceStatus      @default(ISSUED)
+  pdfUrl              String?
+  pdfStoragePath      String?
+  pdfGeneratedAt      DateTime?
+  emailStatus         InvoiceEmailStatus @default(PENDING)
+  emailSentAt         DateTime?
+  attempts            Int                @default(0)
+  lastError           String?
+  creditNoteNumber    String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  payment             Payment?           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  user                User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([emailStatus])
+}
+
+/// Concurrency-safe sequential invoice counter per Indian financial year (e.g. "2026-27").
+model InvoiceSequence {
+  fiscalYear String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
 }
 
 model Complaint {
@@ -884,10 +918,19 @@ enum CouponScope {
 
 enum InvoiceStatus {
   DRAFT
+  PDF_FAILED
   ISSUED
   PAID
   CANCELLED
   CREDIT_NOTE
+}
+
+enum InvoiceEmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED_EMAIL
+  SKIPPED
 }
 
 enum BillingType {

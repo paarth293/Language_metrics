@@ -24,6 +24,19 @@ const FEATURES: { name: string; vars: string[][] }[] = [
   { name: "LiveKit", vars: [["LIVEKIT_API_KEY"], ["LIVEKIT_API_SECRET"], ["LIVEKIT_WS_URL", "LIVEKIT_URL"]] },
 ];
 
+/** Required when any INVOICE_* variable is set or INVOICE_ENABLED="true". */
+const INVOICE_VARS = [
+  "INVOICE_SELLER_NAME",
+  "INVOICE_SELLER_ADDRESS",
+  "INVOICE_SELLER_STATE",
+  "INVOICE_SAC_CODE",
+  "INVOICE_GST_RATE_PCT",
+  "INVOICE_PRICES_TAX_INCLUSIVE",
+  "INVOICE_DEFAULT_PLACE_OF_SUPPLY",
+  "INVOICE_EMAIL_FROM",
+  "INVOICE_STORAGE_BUCKET",
+];
+
 /** Credentials each STORAGE_PROVIDER needs (see lib/storage.ts). */
 const STORAGE = new Map<string, string[]>([
   ["s3", ["STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"]],
@@ -40,6 +53,12 @@ const FORMATS = z.object({
   LIVEKIT_WS_URL: z.string().regex(/^(wss?|https?):\/\//, "must be a ws(s):// or http(s):// URL").optional(),
   LIVEKIT_URL: z.string().regex(/^(wss?|https?):\/\//, "must be a ws(s):// or http(s):// URL").optional(),
   STORAGE_PROVIDER: z.enum(["s3", "supabase", "local"], { error: 'must be "s3", "supabase" or "local"' }).optional(),
+  INVOICE_ENABLED: z.enum(["true", "false"], { error: 'must be "true" or "false"' }).optional(),
+  INVOICE_GST_RATE_PCT: z.string().regex(/^(100|[1-9]?\d)$/, "must be an integer from 0 to 100").optional(),
+  INVOICE_PRICES_TAX_INCLUSIVE: z.enum(["true", "false"], { error: 'must be "true" or "false"' }).optional(),
+  INVOICE_STORAGE_PROVIDER: z.enum(["s3", "supabase", "local"], { error: 'must be "s3", "supabase" or "local"' }).optional(),
+  INVOICE_SELLER_GSTIN: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "must be a valid 15-character GSTIN").optional(),
+  INVOICE_EMAIL_FROM: z.string().regex(/@/, "must include an email address").optional(),
   PAYMENT_ALERT_WEBHOOK_URL: z.url({ error: "must be a URL" }).optional(),
   OPS_ALERT_WEBHOOK_URL: z.url({ error: "must be a URL" }).optional(),
   SENTRY_DSN: z.url({ error: "must be a URL" }).optional(),
@@ -70,6 +89,30 @@ export function checkEnv(env: Env): string[] {
   const provider = (vars.get("STORAGE_PROVIDER") ?? "local").trim() || "local";
   for (const name of STORAGE.get(provider) ?? []) {
     if (!isSet(vars, name)) problems.push(`STORAGE_PROVIDER=${provider} needs ${name}`);
+  }
+
+  const enabledFlag = (vars.get("INVOICE_ENABLED") ?? "").trim().toLowerCase();
+  const invoicingActive =
+    enabledFlag === "true" ||
+    (enabledFlag !== "false" && [...vars.keys()].some((k) => k.startsWith("INVOICE_") && k !== "INVOICE_ENABLED" && isSet(vars, k)));
+  if (invoicingActive) {
+    const missingInv = INVOICE_VARS.filter((name) => !isSet(vars, name));
+    if (missingInv.length > 0) {
+      problems.push(`Invoicing is partly configured: ${missingInv.join(", ")} ${missingInv.length > 1 ? "are" : "is"} missing`);
+    }
+    const hasEmailTransport =
+      isSet(vars, "RESEND_API_KEY") ||
+      (isSet(vars, "ZOHO_SMTP_HOST") && isSet(vars, "ZOHO_EMAIL") && isSet(vars, "ZOHO_APP_PASSWORD"));
+    if (!hasEmailTransport) {
+      problems.push("Invoicing needs RESEND_API_KEY or Zoho SMTP (ZOHO_SMTP_HOST, ZOHO_EMAIL, ZOHO_APP_PASSWORD)");
+    }
+    const invProvider = ((vars.get("INVOICE_STORAGE_PROVIDER") ?? vars.get("STORAGE_PROVIDER") ?? "local").trim()) || "local";
+    if (vars.get("NODE_ENV") === "production" && invProvider === "local") {
+      problems.push('INVOICE_STORAGE_PROVIDER cannot be "local" in production');
+    }
+    for (const name of STORAGE.get(invProvider) ?? []) {
+      if (!isSet(vars, name)) problems.push(`INVOICE_STORAGE_PROVIDER=${invProvider} needs ${name}`);
+    }
   }
 
   return problems;
