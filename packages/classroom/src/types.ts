@@ -46,4 +46,6 @@ export interface LiveClassroomProps {
   exitHref: string;
   /** Optional: skip the prejoin screen (used by the admin observer view). */
   autoJoin?: boolean;
+  /** True when rendered inside AppShell (reserves topbar space); false fills 100dvh. */
+  embedded?: boolean;
 }

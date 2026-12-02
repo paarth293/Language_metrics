@@ -3,25 +3,34 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRoomContext, useConnectionState } from "@livekit/components-react";
 import { ConnectionState } from "livekit-client";
-import { ArrowLeft, WifiOff } from "lucide-react";
+import { ArrowLeft, Maximize2, Minimize2, WifiOff } from "lucide-react";
 import type { TokenResponse, Meter } from "../types";
 import { Stage } from "./Stage";
 import { ChatPanel } from "./ChatPanel";
 import { Controls } from "./Controls";
+import { WhiteboardPanel } from "./WhiteboardPanel";
+import { useWhiteboard } from "../hooks/useWhiteboard";
 
 export function ClassroomShell({
   grant,
   exitHref,
   classSessionId,
+  isFullscreen = false,
+  onToggleFullscreen,
 }: {
   grant: TokenResponse;
   exitHref: string;
   classSessionId: string;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }) {
   const room = useRoomContext();
   const connectionState = useConnectionState();
   const [chatOpen, setChatOpen] = useState(false);
+  const [videoFit, setVideoFit] = useState<"contain" | "cover">("contain");
+  const [videoDockCollapsed, setVideoDockCollapsed] = useState(false);
   const [unread, setUnread] = useState(0);
+  const whiteboard = useWhiteboard(grant.role);
   const markRead = useCallback(() => setUnread(0), []);
   const receiveMessage = useCallback(() => {
     if (!chatOpen) setUnread((count) => count + 1);
@@ -41,10 +50,30 @@ export function ClassroomShell({
         connectionState={connectionState}
         classSessionId={classSessionId}
         exitHref={exitHref}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={onToggleFullscreen}
       />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <Stage otherPartyName={grant.otherPartyName} />
+        {whiteboard.boardOpen ? (
+          <div className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden bg-[#0f0c29]">
+            <WhiteboardPanel controller={whiteboard} />
+            <Stage
+              otherPartyName={grant.otherPartyName}
+              compact
+              collapsed={videoDockCollapsed}
+              onToggleCollapsed={() => setVideoDockCollapsed((v) => !v)}
+              onToggleFullscreen={onToggleFullscreen}
+            />
+          </div>
+        ) : (
+          <Stage
+            otherPartyName={grant.otherPartyName}
+            videoFit={videoFit}
+            onToggleVideoFit={() => setVideoFit((v) => (v === "contain" ? "cover" : "contain"))}
+            onToggleFullscreen={onToggleFullscreen}
+          />
+        )}
         <ChatPanel
           selfName={grant.participantName}
           open={chatOpen}
@@ -62,6 +91,11 @@ export function ClassroomShell({
           setChatOpen((v) => !v);
           setUnread(0);
         }}
+        whiteboardOpen={whiteboard.boardOpen}
+        whiteboardActive={whiteboard.teacherBoardActive}
+        onToggleWhiteboard={whiteboard.toggleBoard}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={onToggleFullscreen}
         onLeave={leave}
       />
     </>
@@ -73,18 +107,22 @@ function TopBar({
   connectionState,
   classSessionId,
   exitHref,
+  isFullscreen = false,
+  onToggleFullscreen,
 }: {
   grant: TokenResponse;
   connectionState: ConnectionState;
   classSessionId: string;
   exitHref: string;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }) {
   const reconnecting =
     connectionState === ConnectionState.Reconnecting ||
     connectionState === ConnectionState.SignalReconnecting;
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border bg-surface">
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-border bg-surface shrink-0">
       <div className="flex items-center gap-3 min-w-0">
         <a href={exitHref} className="text-text-muted hover:text-text transition-colors shrink-0">
           <ArrowLeft className="w-5 h-5" />
@@ -97,7 +135,7 @@ function TopBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
         {grant.role === "STUDENT" && (
           <BillingMeter classSessionId={classSessionId} coinsPerMinute={grant.coinsPerMinute} />
         )}
@@ -114,6 +152,22 @@ function TopBar({
           </span>
         ) : (
           <span className="text-xs font-medium text-text-muted">Connecting…</span>
+        )}
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? "Close fullscreen window" : "Open fullscreen window"}
+            aria-pressed={isFullscreen}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              isFullscreen
+                ? "bg-brand text-white hover:bg-brand-hover"
+                : "bg-surface-inset text-text hover:bg-border"
+            }`}
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{isFullscreen ? "Close full view" : "Full view"}</span>
+          </button>
         )}
       </div>
     </div>

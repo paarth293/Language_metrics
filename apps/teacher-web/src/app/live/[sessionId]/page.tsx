@@ -16,5 +16,5 @@ export default async function LivePage({
   params: Promise<{ sessionId: string }>;
 }) {
   const { sessionId } = await params;
-  return <LiveClassroom classSessionId={sessionId} exitHref="/teacher/sessions" />;
+  return <LiveClassroom classSessionId={sessionId} exitHref="/teacher/sessions" embedded={false} />;
 }
