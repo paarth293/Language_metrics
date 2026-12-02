@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import type { TrendPoint } from "./types";
+
+const emptySubscribe = () => () => {};
 
 interface PlatformPulseChartProps {
   data: TrendPoint[];
@@ -35,7 +37,9 @@ function chartPath(values: number[], maxValue: number, close = false): string {
 
 export function PlatformPulseChart({ data, preview = false, totalRevenue }: PlatformPulseChartProps) {
   const [activeIndex, setActiveIndex] = useState(data.length - 1);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const reduceMotion = useReducedMotion();
+  const skipAnimation = mounted && Boolean(reduceMotion);
   const maxValue = useMemo(() => Math.max(...data.flatMap((point) => [point.current, point.previous]), 1) * 1.12, [data]);
   const currentPath = useMemo(() => chartPath(data.map((point) => point.current), maxValue), [data, maxValue]);
   const currentArea = useMemo(() => chartPath(data.map((point) => point.current), maxValue, true), [data, maxValue]);
@@ -84,9 +88,9 @@ export function PlatformPulseChart({ data, preview = false, totalRevenue }: Plat
             const y = PADDING.top + innerHeight - fraction * innerHeight + 4;
             return <text key={fraction} x={2} y={y} className="lm-chart-label">₹{value}k</text>;
           })}
-          <motion.path d={currentArea} fill="url(#lmPulseFill)" stroke="none" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
-          <motion.path d={previousPath} fill="none" stroke="#b8c9c8" strokeWidth="1.5" strokeDasharray="5 5" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: "easeOut" }} />
-          <motion.path d={currentPath} fill="none" stroke="var(--lm-teal)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: "easeOut" }} />
+          <motion.path d={currentArea} fill="url(#lmPulseFill)" stroke="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: skipAnimation ? 0 : 0.5 }} />
+          <motion.path d={previousPath} fill="none" stroke="#b8c9c8" strokeWidth="1.5" strokeDasharray="5 5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: skipAnimation ? 0 : 0.9, ease: "easeOut" }} />
+          <motion.path d={currentPath} fill="none" stroke="var(--lm-teal)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: skipAnimation ? 0 : 1.1, ease: "easeOut" }} />
           {data.map((point, index) => {
             const x = PADDING.left + (index / Math.max(data.length - 1, 1)) * innerWidth;
             const y = PADDING.top + innerHeight - (point.current / maxValue) * innerHeight;

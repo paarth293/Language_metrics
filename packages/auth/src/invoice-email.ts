@@ -192,6 +192,7 @@ export async function sendInvoiceEmail(
     },
   ];
 
+  let zohoError: string | null = null;
   let lastError = "No email provider configured (set ZOHO_SMTP_HOST/ZOHO_EMAIL/ZOHO_APP_PASSWORD or RESEND_API_KEY)";
 
   // 1. Try Zoho Mail SMTP when configured or injected in tests (unless resend-only dep passed)
@@ -214,11 +215,12 @@ export async function sendInvoiceEmail(
       });
       return { ok: true, provider: "zoho", messageId: info.messageId };
     } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
+      zohoError = err instanceof Error ? err.message : String(err);
+      lastError = `Zoho SMTP: ${zohoError}`;
       log.error("Zoho SMTP invoice email failed", {
         invoiceNumber: input.invoiceNumber,
         orderId: input.orderId,
-        error: lastError,
+        error: zohoError,
       });
     }
   }
@@ -242,12 +244,13 @@ export async function sendInvoiceEmail(
 
       if (result.error) {
         const msg = result.error.message || "Resend returned an error";
+        const combinedError = zohoError ? `Zoho SMTP: ${zohoError} | Resend: ${msg}` : msg;
         log.error("Resend invoice email failed", {
           invoiceNumber: input.invoiceNumber,
           orderId: input.orderId,
-          error: msg,
+          error: combinedError,
         });
-        return { ok: false, error: msg };
+        return { ok: false, error: combinedError };
       }
 
       log.info("Invoice email sent via Resend", {
@@ -258,12 +261,13 @@ export async function sendInvoiceEmail(
       return { ok: true, provider: "resend", messageId: result.data?.id };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      const combinedError = zohoError ? `Zoho SMTP: ${zohoError} | Resend: ${msg}` : msg;
       log.error("Resend invoice email exception", {
         invoiceNumber: input.invoiceNumber,
         orderId: input.orderId,
-        error: msg,
+        error: combinedError,
       });
-      return { ok: false, error: msg };
+      return { ok: false, error: combinedError };
     }
   }
 

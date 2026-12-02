@@ -89,5 +89,18 @@ describe("shared @repo/auth/invoice-email (Zoho SMTP + Resend)", () => {
     });
     expect(apiFail).toEqual({ ok: false, error: "rate limited" });
     expect(JSON.stringify(errSpy.mock.calls)).not.toContain("secret-student@example.test");
+
+    const bothFail = await sendInvoiceEmail(baseInput, {
+      smtp: { sendMail: vi.fn().mockRejectedValue(new Error("553 Relaying disallowed")) },
+      resend: {
+        emails: {
+          send: vi.fn().mockResolvedValue({ data: null, error: { message: "domain not verified" } }),
+        },
+      },
+    });
+    expect(bothFail).toEqual({
+      ok: false,
+      error: "Zoho SMTP: 553 Relaying disallowed | Resend: domain not verified",
+    });
   });
 });
