@@ -39,13 +39,46 @@ describe("teacher-web proxy: auth, routing, and silent refresh", () => {
     expect(res.headers.get("x-middleware-request-x-user-role")).toBe("STUDENT");
   });
 
-  it("redirects unauthenticated visitor to /login with target path preserved", async () => {
+  it("redirects an unauthenticated student visitor to the student login with target path preserved", async () => {
     const req = new NextRequest("https://www.languagemetrics.in/student/discover?language=Spanish");
     const res = await proxy(req);
 
     expect(res.status).toBe(307);
     const location = res.headers.get("location");
-    expect(location).toContain("/login?next=%2Fstudent%2Fdiscover%3Flanguage%3DSpanish");
+    expect(location).toContain("/login/student?next=%2Fstudent%2Fdiscover%3Flanguage%3DSpanish");
+  });
+
+  it("redirects an unauthenticated teacher visitor to the teacher login with target path preserved", async () => {
+    const res = await proxy(new NextRequest("https://www.languagemetrics.in/teacher/dashboard"));
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "https://www.languagemetrics.in/login/teacher?next=%2Fteacher%2Fdashboard"
+    );
+  });
+
+  it("lets a guest reach the /teacher/login and /student/login entry points", async () => {
+    for (const path of ["/teacher/login", "/student/login"]) {
+      const res = await proxy(new NextRequest(`https://www.languagemetrics.in${path}`));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    }
+  });
+
+  it("requires a session for the shared classroom routes and sends guests to the generic login", async () => {
+    for (const path of ["/live/abc-123", "/session/booking-1"]) {
+      const res = await proxy(new NextRequest(`https://www.languagemetrics.in${path}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(
+        `https://www.languagemetrics.in/login?next=${encodeURIComponent(path)}`
+      );
+    }
+  });
+
+  it("does not treat look-alike paths such as /teachers as protected", async () => {
+    const res = await proxy(new NextRequest("https://www.languagemetrics.in/teachers"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
   });
 
   it("redirects to /api/auth/silent-refresh when access token is missing but refresh token exists", async () => {
