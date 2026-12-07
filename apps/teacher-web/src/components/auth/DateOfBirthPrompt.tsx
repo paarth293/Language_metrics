@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MIN_AGE, dateOfBirthSchema, latestBirthDate } from "@/features/auth/validators/auth";
 import type { Role } from "@/types";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 /**
  * Blocking one-time prompt for accounts created before date of birth was
@@ -28,7 +29,7 @@ export function DateOfBirthPrompt({ role, onSaved }: { role: Role; onSaved: () =
     setError(null);
     setSaving(true);
     try {
-      const res = await fetch("/api/auth/date-of-birth", {
+      const res = await fetchWithRefresh("/api/auth/date-of-birth", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
