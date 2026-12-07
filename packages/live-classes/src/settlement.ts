@@ -166,6 +166,25 @@ export interface SettlementOutcome {
 }
 
 /**
+ * Take the class session's row lock for the rest of the transaction.
+ *
+ * Settlement and a cancel's hold release both decide "is this hold still
+ * HELD?" from a plain read, and under READ COMMITTED two of them can both see
+ * HELD at once. Their ledger keys differ (`settle:` versus `refund:`), so the
+ * unique index does not stop the pair: each takes the full hold off
+ * `heldBalance`, and the second only fails if the student has no other coins
+ * held. With a second class held it succeeds, and the student gets a hold
+ * back that belonged to a different class. Taking this lock first makes the
+ * second caller wait, then re-read the finished state and stand down.
+ *
+ * It is the session row, not the billing row, because a legacy booking has no
+ * billing row to lock and still needs the same protection.
+ */
+export async function lockClassSession(tx: Tx, classSessionId: string): Promise<void> {
+  await tx.$queryRaw`SELECT 1 FROM "ClassSession" WHERE "id" = ${classSessionId}::uuid FOR UPDATE`;
+}
+
+/**
  * Settle one class.
  *
  * The whole thing runs in a single transaction. Partial settlement — coins
@@ -180,6 +199,7 @@ export async function settleClassSession(
   const config = getLiveKitConfig();
 
   return db.$transaction(async (tx) => {
+    await lockClassSession(tx, classSessionId);
     const session = await tx.classSession.findUnique({
       where: { id: classSessionId },
       include: { booking: true, billing: true, participants: true },
@@ -467,6 +487,7 @@ export async function refundSessionHold(
   client?: Tx
 ): Promise<void> {
   await inTransaction(client, async (tx) => {
+    await lockClassSession(tx, classSessionId);
     const billing = await tx.sessionBilling.findUnique({ where: { classSessionId } });
     if (!billing || billing.status !== "HELD") return;
 
