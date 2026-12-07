@@ -138,6 +138,32 @@ describe("teacher-web proxy: auth, routing, and silent refresh", () => {
     expect(res.headers.get("location")).toBe("https://www.languagemetrics.in/student/dashboard");
   });
 
+  it("re-checks a token that says the email is unverified through silent-refresh instead of looping to /verify-email", async () => {
+    const { publicKey, privateKey } = await generateKeyPair("RS256");
+    vi.stubEnv("JWT_PUBLIC_KEY", await exportSPKI(publicKey));
+    const token = await new SignJWT({ role: "TEACHER", emailVerified: false })
+      .setProtectedHeader({ alg: "RS256" })
+      .setSubject("teacher-1")
+      .setIssuer("lm-auth")
+      .setAudience("lm-teacher-web")
+      .setExpirationTime("15m")
+      .sign(privateKey);
+
+    const withRefresh = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token}; lm_teacher_refresh_token=refresh` },
+      })
+    );
+    expect(withRefresh.headers.get("location")).toContain("/api/auth/silent-refresh?next=%2Fteacher%2Fdashboard");
+
+    const withoutRefresh = await proxy(
+      new NextRequest("https://www.languagemetrics.in/teacher/dashboard", {
+        headers: { cookie: `lm_teacher_access_token=${token}` },
+      })
+    );
+    expect(withoutRefresh.headers.get("location")).toContain("/verify-email?next=%2Fteacher%2Fdashboard");
+  });
+
   it("reuses the cached imported CryptoKey across repeated requests with the same PEM", async () => {
     const { publicKey, privateKey } = await generateKeyPair("RS256");
     vi.stubEnv("JWT_PUBLIC_KEY", await exportSPKI(publicKey));
