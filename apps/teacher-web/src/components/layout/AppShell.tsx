@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Sidebar, isNavActive } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useAuth } from "@/lib/auth-client";
+import { dashboardPathFor, loginPathForRole } from "@/lib/auth-routes";
 import type { Role } from "@/types";
 
 const DateOfBirthPrompt = dynamic(
@@ -32,30 +33,23 @@ interface AppShellProps {
   requiredRole: Role;
 }
 
-function dashboardPathFor(role: Role): string {
-  switch (role) {
-    case "STUDENT":
-      return "/student/dashboard";
-    case "TEACHER":
-      return "/teacher/dashboard";
-    case "ADMIN":
-      return "/admin/dashboard";
-    default:
-      return "/login";
-  }
-}
-
 export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, isLoading, authError, refreshUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const current = navItems.find((item) => isNavActive(pathname, item.href));
+  // Whether this shell ever held a signed-in user: a user who disappears was
+  // signed out mid-session, which the login page explains.
+  const hadUser = useRef(false);
 
   useEffect(() => {
     if (isLoading || authError) return;
+    if (user) hadUser.current = true;
     if (!user) {
-      router.replace("/login");
+      const params = new URLSearchParams({ next: `${window.location.pathname}${window.location.search}` });
+      if (hadUser.current) params.set("reason", "session_expired");
+      router.replace(`${loginPathForRole(requiredRole)}?${params.toString()}`);
     } else if (user.role !== requiredRole) {
       router.replace(dashboardPathFor(user.role));
     }
