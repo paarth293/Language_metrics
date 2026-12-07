@@ -49,6 +49,7 @@ export async function withCache(
   const ttlSeconds = Math.max(1, Math.ceil(ttlMs / 1000));
 
   // 1. Check Redis if connected
+  let redisAnswered = false;
   if (redis) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -58,6 +59,7 @@ export async function withCache(
           timer = setTimeout(() => reject(new Error("Redis timeout")), 250);
         }),
       ]);
+      redisAnswered = true;
       if (cachedStr) {
         const cached = JSON.parse(cachedStr) as { body: string; status: number; headers: Record<string, string> };
         return new Response(cached.body, {
@@ -75,9 +77,11 @@ export async function withCache(
     }
   }
 
-  // 2. Check in-memory fallback
+  // 2. Check in-memory fallback — only when Redis could not answer. While it
+  // answers, it is the single source of truth: a per-instance copy would
+  // outlive an invalidation made on another instance.
   maybePrune();
-  const entry = memoryCache.get(key);
+  const entry = redisAnswered ? undefined : memoryCache.get(key);
   if (entry && Date.now() < entry.expiresAt) {
     const cached = entry.data as { body: string; status: number; headers: Record<string, string> };
     return new Response(cached.body, {
@@ -130,6 +134,32 @@ export async function withCache(
   }
 
   return response;
+}
+
+/**
+ * Remove one exact entry from memory and Redis, and wait for Redis to confirm,
+ * so a request made right after a mutation cannot be served the old value.
+ * If Redis is unreachable the entry simply expires on its TTL.
+ */
+export async function deleteCacheKey(key: string): Promise<void> {
+  memoryCache.delete(key);
+
+  const redis = getRedisClient();
+  if (!redis) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      redis.del(`cache:api:v1:${key}`),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Redis timeout")), 500);
+      }),
+    ]);
+  } catch {
+    // Degrade gracefully: the entry expires on its own TTL.
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
