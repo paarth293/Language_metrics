@@ -4,6 +4,7 @@ import { verifyRefreshToken, signSession, signRefreshToken, accessCookieOptions,
 import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions } from "@/lib/redis-session";
 import { db, withDbRetry, isTransientDbError } from "@repo/database";
 import { requestLogger } from "@repo/logger";
+import { authFailureHeaders, authFailurePage, classifyAuthFailure, type AuthFailure } from "@/lib/auth-unavailable";
 
 function sanitizeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
@@ -26,7 +27,7 @@ function clearAdminCookies(res: NextResponse) {
 type RefreshOutcome =
   | { kind: "ok"; accessToken: string; refreshToken: string }
   | { kind: "invalid" }
-  | { kind: "unavailable" };
+  | { kind: "failed"; failure: AuthFailure };
 
 async function performRefresh(request: NextRequest): Promise<RefreshOutcome> {
   const refreshToken = request.cookies.get("lm_admin_refresh_token")?.value;
@@ -78,12 +79,16 @@ async function performRefresh(request: NextRequest): Promise<RefreshOutcome> {
 
     return { kind: "ok", accessToken, refreshToken: newRefreshToken };
   } catch (error) {
-    log.error("[Auth] Refresh temporarily unavailable", {
+    // A dependency being down (503, try again) is not our own bug (500), and
+    // neither signs the admin out: the cookies are left as they are.
+    const failure = classifyAuthFailure(error);
+    log.error("[Auth] Could not refresh the session", {
       userId: payload.sub,
+      status: failure.status,
       transientDb: isTransientDbError(error),
       error,
     });
-    return { kind: "unavailable" };
+    return { kind: "failed", failure };
   }
 }
 
@@ -104,11 +109,21 @@ export async function GET(request: NextRequest) {
   const nextPath = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
   const outcome = await performRefresh(request);
 
-  if (outcome.kind === "unavailable") {
-    return new NextResponse("Authentication service temporarily unavailable. Please retry.", {
-      status: 503,
-      headers: { "Content-Type": "text/plain", "Retry-After": "3", "Cache-Control": "no-store" },
-    });
+  if (outcome.kind === "failed") {
+    const headers = authFailureHeaders(outcome.failure);
+    // The proxy sends a browser here as a navigation, so it gets a page with
+    // one "Try again" button. Nothing retries by itself, so an outage cannot
+    // become a redirect loop, and no cookie is cleared. Anything else gets JSON.
+    if (request.headers.get("accept")?.includes("text/html")) {
+      return new NextResponse(authFailurePage(outcome.failure, nextPath), {
+        status: outcome.failure.status,
+        headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+    return NextResponse.json(
+      { code: outcome.failure.code, message: outcome.failure.message },
+      { status: outcome.failure.status, headers }
+    );
   }
 
   if (outcome.kind === "invalid") {
@@ -133,10 +148,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const outcome = await performRefresh(request);
 
-  if (outcome.kind === "unavailable") {
+  if (outcome.kind === "failed") {
     return NextResponse.json(
-      { message: "Authentication service temporarily unavailable." },
-      { status: 503, headers: { "Retry-After": "3", "Cache-Control": "no-store" } }
+      { code: outcome.failure.code, message: outcome.failure.message },
+      { status: outcome.failure.status, headers: authFailureHeaders(outcome.failure) }
     );
   }
 
