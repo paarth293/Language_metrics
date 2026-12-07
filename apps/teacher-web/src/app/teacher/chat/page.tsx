@@ -16,6 +16,7 @@ import {
 } from "@/lib/chat-polling";
 import { getEntry, mutateResource } from "@repo/ui/resource-cache";
 import { useStickyState } from "@repo/ui/useStickyState";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 interface ChatThread {
   studentId: string;
@@ -100,7 +101,7 @@ export default function ChatPage() {
     const request = ++threadRequest.current.version;
     try {
       if (showLoading) setLoading(true);
-      const res = await fetch("/api/teachers/chat");
+      const res = await fetchWithRefresh("/api/teachers/chat");
       if (!res.ok) throw new Error("Failed to load chats");
       const data = await res.json();
       if (request !== threadRequest.current.version) return;
@@ -132,7 +133,7 @@ export default function ChatPage() {
       }
       const base = `/api/teachers/chat/${studentId}`;
       const current = messagesRef.current;
-      const res = await fetch(showLoading ? base : newerMessagesUrl(base, current[current.length - 1]));
+      const res = await fetchWithRefresh(showLoading ? base : newerMessagesUrl(base, current[current.length - 1]));
       if (!res.ok) throw new Error("Failed to load messages");
       const data = await res.json();
       if (request !== messageRequest.current.version) return;
@@ -172,7 +173,7 @@ export default function ChatPage() {
     if (!studentId || !oldest || loadingOlder) return;
     setLoadingOlder(true);
     try {
-      const res = await fetch(olderMessagesUrl(`/api/teachers/chat/${studentId}`, oldest));
+      const res = await fetchWithRefresh(olderMessagesUrl(`/api/teachers/chat/${studentId}`, oldest));
       if (!res.ok) throw new Error("Failed to load older messages");
       const data = await res.json();
       if (selectedStudentRef.current !== studentId) return;
@@ -275,7 +276,7 @@ export default function ChatPage() {
     setSending(true);
     setSendError(null);
     try {
-      const res = await fetch(`/api/teachers/chat/${selectedStudent}`, {
+      const res = await fetchWithRefresh(`/api/teachers/chat/${selectedStudent}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: newMessage }),
@@ -308,7 +309,7 @@ export default function ChatPage() {
     formData.append("content", file.name);
 
     try {
-      const res = await fetch(`/api/teachers/chat/${selectedStudent}`, {
+      const res = await fetchWithRefresh(`/api/teachers/chat/${selectedStudent}`, {
         method: "POST",
         body: formData,
       });

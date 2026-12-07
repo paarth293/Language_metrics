@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Sidebar, isNavActive } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useAuth } from "@/lib/auth-client";
+import { dashboardPathFor, loginPathForRole } from "@/lib/auth-routes";
 import type { Role } from "@/types";
 
 const DateOfBirthPrompt = dynamic(
@@ -32,34 +33,35 @@ interface AppShellProps {
   requiredRole: Role;
 }
 
-function dashboardPathFor(role: Role): string {
-  switch (role) {
-    case "STUDENT":
-      return "/student/dashboard";
-    case "TEACHER":
-      return "/teacher/dashboard";
-    case "ADMIN":
-      return "/admin/dashboard";
-    default:
-      return "/login";
-  }
-}
-
 export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, isLoading, authError, refreshUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const current = navItems.find((item) => isNavActive(pathname, item.href));
+  // Whether this shell ever held a signed-in user: a user who disappears was
+  // signed out mid-session, which the login page explains.
+  const hadUser = useRef(false);
+  // A teacher who signed up with Google but never finished onboarding has an
+  // empty profile and no documents for review. /api/auth/me reports this from
+  // the database; only teachers still awaiting review are held here, so an
+  // approved teacher is never sent back through onboarding.
+  const needsOnboarding =
+    user?.role === "TEACHER" && user.onboardingComplete === false && user.profile?.status === "PENDING";
 
   useEffect(() => {
     if (isLoading || authError) return;
+    if (user) hadUser.current = true;
     if (!user) {
-      router.replace("/login");
+      const params = new URLSearchParams({ next: `${window.location.pathname}${window.location.search}` });
+      if (hadUser.current) params.set("reason", "session_expired");
+      router.replace(`${loginPathForRole(requiredRole)}?${params.toString()}`);
     } else if (user.role !== requiredRole) {
       router.replace(dashboardPathFor(user.role));
+    } else if (needsOnboarding) {
+      router.replace("/onboarding");
     }
-  }, [user, isLoading, authError, requiredRole, router]);
+  }, [user, isLoading, authError, requiredRole, needsOnboarding, router]);
 
   if (!isLoading && authError && !user) {
     return (
@@ -79,13 +81,17 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   }
 
   // If auth has resolved and user is unauthenticated or has the wrong role, redirect
-  if (!isLoading && (!user || user.role !== requiredRole)) {
+  if (!isLoading && (!user || user.role !== requiredRole || needsOnboarding)) {
     return (
       <div className="flex h-screen items-center justify-center bg-bg">
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-gold border-t-transparent" />
           <span className="text-sm text-text-muted font-medium">
-            {!user ? "Redirecting to login..." : "Redirecting to your dashboard..."}
+            {!user
+              ? "Redirecting to login..."
+              : user.role !== requiredRole
+                ? "Redirecting to your dashboard..."
+                : "Finishing your account setup..."}
           </span>
         </div>
       </div>

@@ -10,8 +10,18 @@ import {
 import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions } from "@/lib/redis-session";
 import { db, withDbRetry } from "@/lib/db";
 import { requestLogger } from "@repo/logger";
+import { loginPathForPath } from "@/lib/auth-routes";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+
+/** Login page of the portal the user was heading to, keeping their destination and why they were sent back. */
+function loginRedirectUrl(origin: string, safeNext: string, reason?: string): URL {
+  const path = safeNext.split(/[?#]/)[0] ?? "/";
+  const url = new URL(loginPathForPath(path), origin);
+  if (safeNext !== "/") url.searchParams.set("next", safeNext);
+  if (reason) url.searchParams.set("reason", reason);
+  return url;
+}
 
 function appendLegacyRefreshClear(res: NextResponse) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
@@ -39,18 +49,13 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin || APP_URL;
 
   if (!refreshToken) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("next", safeNext);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(loginRedirectUrl(origin, safeNext));
   }
 
   // 1. Verify refresh token
   const payload = await verifyRefreshToken(refreshToken);
   if (!payload?.sub || !payload?.sid) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("next", safeNext);
-    loginUrl.searchParams.set("reason", "session_expired");
-    const res = NextResponse.redirect(loginUrl);
+    const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "session_expired"));
     clearTeacherCookies(res);
     return res;
   }
@@ -70,6 +75,7 @@ export async function GET(request: NextRequest) {
         where: { id: userId },
         select: {
           id: true,
+          email: true,
           role: true,
           emailVerified: true,
           studentProfile: { select: { status: true } },
@@ -79,8 +85,7 @@ export async function GET(request: NextRequest) {
 
     if (!user) {
       await revokeAllRefreshSessions(userId).catch(() => {});
-      const loginUrl = new URL("/login", origin);
-      const res = NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "session_expired"));
       clearTeacherCookies(res);
       return res;
     }
@@ -90,9 +95,7 @@ export async function GET(request: NextRequest) {
       (user.studentProfile?.status === "SUSPENDED" || user.studentProfile?.status === "BLOCKED")
     ) {
       await revokeAllRefreshSessions(userId).catch(() => {});
-      const loginUrl = new URL("/login", origin);
-      loginUrl.searchParams.set("reason", "suspended");
-      const res = NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "suspended"));
       clearTeacherCookies(res);
       return res;
     }
@@ -106,9 +109,7 @@ export async function GET(request: NextRequest) {
     if (rotation.status === "reused") {
       await revokeAllRefreshSessions(userId).catch(() => {});
       log.error("[SilentRefresh] Rotation failed. Possible token theft. All sessions revoked.", { userId });
-      const loginUrl = new URL("/login", origin);
-      loginUrl.searchParams.set("reason", "security");
-      const res = NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "security"));
       clearTeacherCookies(res);
       return res;
     }
@@ -119,8 +120,14 @@ export async function GET(request: NextRequest) {
       signRefreshToken(user.id, rotation.sessionId),
     ]);
 
-    // 5. Redirect to original destination with new cookies
-    const destination = new URL(safeNext, origin);
+    // 5. Redirect to original destination with new cookies. An account that
+    // is still unverified cannot use the protected pages (the proxy would send
+    // it straight back here), so it goes to the code-entry page instead.
+    let destination = new URL(safeNext, origin);
+    if (!user.emailVerified) {
+      destination = new URL("/verify-email", origin);
+      destination.searchParams.set("email", user.email);
+    }
     const res = NextResponse.redirect(destination);
     res.cookies.set("lm_teacher_access_token", newAccessToken, accessCookieOptions);
     res.cookies.set("lm_teacher_refresh_token", newRefreshToken, refreshCookieOptions);

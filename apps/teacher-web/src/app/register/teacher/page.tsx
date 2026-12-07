@@ -490,7 +490,7 @@ export default function TeacherRegisterPage() {
           setStep(1);
         }
         setServerError((data.message as string) || "Registration failed");
-      } else if (data.verificationRequired) {
+      } else if (data.requiresVerification) {
         router.push(`/verify-email?email=${encodeURIComponent(email)}`);
       } else {
         setSuccess(true);

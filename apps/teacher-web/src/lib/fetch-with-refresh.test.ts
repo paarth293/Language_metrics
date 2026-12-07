@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchWithRefresh } from "./fetch-with-refresh";
+import { fetchWithRefresh, SESSION_EXPIRED_EVENT } from "./fetch-with-refresh";
 
 const reply = (status: number) => new Response("{}", { status });
 
@@ -31,10 +32,53 @@ describe("fetchWithRefresh", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it("returns the 401 when the refresh fails", async () => {
+  it("returns the 401 when the refresh is denied", async () => {
     const fetchMock = mockFetch(() => reply(401));
     expect((await fetchWithRefresh("/api/payments/create-order")).status).toBe(401);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("announces the end of the session when the refresh is denied", async () => {
+    mockFetch(() => reply(401));
+    const onExpired = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    try {
+      await fetchWithRefresh("/api/teachers/dashboard");
+      expect(onExpired).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    }
+  });
+
+  it("reports a temporary refresh failure as 503 without announcing a sign-out", async () => {
+    mockFetch((url) => reply(url === "/api/auth/refresh" ? 503 : 401));
+    const onExpired = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    try {
+      const res = await fetchWithRefresh("/api/teachers/dashboard");
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBe("3");
+      expect(onExpired).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    }
+  });
+
+  it("treats an unreachable refresh endpoint as unavailable, not as a sign-out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        String(input) === "/api/auth/refresh" ? Promise.reject(new TypeError("network")) : Promise.resolve(reply(401))
+      )
+    );
+    const onExpired = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    try {
+      expect((await fetchWithRefresh("/api/teachers/dashboard")).status).toBe(503);
+      expect(onExpired).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    }
   });
 
   it("sends one refresh for parallel 401s, since a reused refresh token signs the user out", async () => {

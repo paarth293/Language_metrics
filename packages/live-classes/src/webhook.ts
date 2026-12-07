@@ -407,8 +407,12 @@ async function onEgressProgress(event: WebhookEvent): Promise<WebhookResult> {
   const classSessionId = sessionIdFromRoomName(info.roomName ?? "");
   if (!classSessionId) return { handled: false, duplicate: false, event: event.event };
 
+  // Events arrive unordered and at least once, and egress_updated keeps firing
+  // while an egress winds down. Only a class that is not yet recording, or is
+  // still recording, may be moved to RECORDING; a late update must not drag a
+  // PROCESSING, AVAILABLE or FAILED recording back.
   await db.classSession.updateMany({
-    where: { id: classSessionId },
+    where: { id: classSessionId, recordingStatus: { in: ["NONE", "REQUESTED", "RECORDING"] } },
     data: { lkEgressId: info.egressId, recordingStatus: "RECORDING" },
   });
 

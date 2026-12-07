@@ -371,6 +371,16 @@ export async function handleStopRecording(
   if (user.role === "STUDENT") {
     return { status: 403, body: { message: "Only the teacher can stop a recording." } };
   }
+  // The route admits every TEACHER, so without this any teacher could stop the
+  // recording of a class that is not theirs. Same rule as startRecording.
+  const session = await db.classSession.findUnique({
+    where: { id: classSessionId },
+    select: { booking: { select: { teacherId: true } } },
+  });
+  if (!session) return { status: 404, body: { message: "Class not found." } };
+  if (user.role !== "ADMIN" && session.booking.teacherId !== user.userId) {
+    return { status: 403, body: { message: "Only the teacher of this class can stop its recording." } };
+  }
   await stopRecording(classSessionId);
   return { status: 200, body: { stopped: true } };
   });

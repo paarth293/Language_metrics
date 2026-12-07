@@ -12,6 +12,7 @@ import {
   formatDuration,
   timeToMinutes,
 } from "./schedule-utils";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 type DraftSlot = AvailabilitySlot & { uid: number };
 
@@ -223,7 +224,7 @@ export function AvailabilityEditor({ open, availability, onClose, onSaved }: Pro
     setError(null);
     const payload = draft.map(({ dayOfWeek, startTime, endTime }) => ({ dayOfWeek, startTime, endTime }));
     try {
-      const res = await fetch("/api/teachers/settings", {
+      const res = await fetchWithRefresh("/api/teachers/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify, importSPKI } from "jose";
 import { requestIdFrom } from "@repo/logger";
+import { loginPathForPath, matchesPrefix } from "@/lib/auth-routes";
 
 /**
  * teacher-web Edge Proxy (Next.js 16.3)
@@ -14,10 +15,22 @@ import { requestIdFrom } from "@repo/logger";
  */
 
 // ── Auth config ────────────────────────────────────────────────────────
-const PROTECTED_PREFIXES = ["/student", "/teacher", "/admin", "/onboarding", "/profile"];
+const PROTECTED_PREFIXES = [
+  "/student",
+  "/teacher",
+  "/admin",
+  "/onboarding",
+  "/profile",
+  "/live",
+  "/session",
+];
+// next.config.ts rewrites these to /login/<role>. They sit under a protected
+// prefix but are the login entry points, so a guest must be able to reach them.
+const PUBLIC_PATHS = ["/teacher/login", "/student/login"];
 const EXCLUDED_PREFIXES = ["/_next/", "/favicon"];
 const ISSUER = "lm-auth";
 const AUDIENCE = "lm-teacher-web";
+const CLOCK_TOLERANCE_SECONDS = 5;
 
 // ── Rate limiter (in-memory, per-isolate) ──────────────────────────────
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -71,7 +84,8 @@ async function getPublicKey() {
 }
 
 function isProtected(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  if (PUBLIC_PATHS.includes(pathname)) return false;
+  return PROTECTED_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
 }
 
 // ── Main proxy handler ─────────────────────────────────────────────────
@@ -183,15 +197,21 @@ export async function proxy(request: NextRequest) {
 
   const targetPath = request.nextUrl.search ? `${pathname}${request.nextUrl.search}` : pathname;
 
+  // A guest is sent to the login page of the portal they asked for, with the
+  // original destination preserved for after sign-in.
+  const loginUrlFor = () => {
+    const url = new URL(loginPathForPath(pathname), request.url);
+    url.searchParams.set("next", targetPath);
+    return url;
+  };
+
   if (!accessToken) {
     if (refreshToken) {
       const refreshUrl = new URL("/api/auth/silent-refresh", request.url);
       refreshUrl.searchParams.set("next", targetPath);
       return withRequestId(NextResponse.redirect(refreshUrl));
     }
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", targetPath);
-    return withRequestId(NextResponse.redirect(loginUrl));
+    return withRequestId(NextResponse.redirect(loginUrlFor()));
   }
 
   // Verify the access token
@@ -209,26 +229,36 @@ export async function proxy(request: NextRequest) {
     const { payload } = await jwtVerify(accessToken, publicKey, {
       issuer: ISSUER,
       audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
     });
 
     const role = typeof payload.role === "string" ? payload.role : "";
     const emailVerified = payload.emailVerified;
 
     if (!emailVerified && pathname !== "/verify-email") {
+      // The token can be stale: the account may have been verified since it
+      // was issued. silent-refresh re-reads the database and either continues
+      // to the page with a fresh token or sends a genuinely unverified account
+      // to /verify-email, so it settles this without a redirect loop.
+      if (refreshToken) {
+        const refreshUrl = new URL("/api/auth/silent-refresh", request.url);
+        refreshUrl.searchParams.set("next", targetPath);
+        return withRequestId(NextResponse.redirect(refreshUrl));
+      }
       const verifyUrl = new URL("/verify-email", request.url);
       verifyUrl.searchParams.set("next", targetPath);
       return withRequestId(NextResponse.redirect(verifyUrl));
     }
 
-    if (pathname.startsWith("/teacher") && role !== "TEACHER") {
+    if (matchesPrefix(pathname, "/teacher") && role !== "TEACHER") {
       return withRequestId(NextResponse.redirect(new URL(role === "STUDENT" ? "/student/dashboard" : "/login", request.url)));
     }
 
-    if (pathname.startsWith("/student") && role !== "STUDENT") {
+    if (matchesPrefix(pathname, "/student") && role !== "STUDENT") {
       return withRequestId(NextResponse.redirect(new URL(role === "TEACHER" ? "/teacher/dashboard" : "/login", request.url)));
     }
 
-    if (pathname.startsWith("/admin") && role !== "ADMIN") {
+    if (matchesPrefix(pathname, "/admin") && role !== "ADMIN") {
       const dest =
         role === "TEACHER" ? "/teacher/dashboard" : role === "STUDENT" ? "/student/dashboard" : "/login";
       return withRequestId(NextResponse.redirect(new URL(dest, request.url)));
@@ -248,9 +278,7 @@ export async function proxy(request: NextRequest) {
       return withRequestId(NextResponse.redirect(refreshUrl));
     }
 
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", targetPath);
-    const res = NextResponse.redirect(loginUrl);
+    const res = NextResponse.redirect(loginUrlFor());
     res.cookies.set("lm_teacher_access_token", "", { maxAge: 0, path: "/" });
     return withRequestId(res);
   }

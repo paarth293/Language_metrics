@@ -10,6 +10,8 @@ interface StudentProfileUpdate {
   preferredCurrency?: string;
 }
 import { requireAuth } from "@/lib/auth";
+import { invalidateMe } from "@/lib/auth-cache";
+import { invalidateStudentCurrency } from "@/lib/student-currency";
 import { db } from "@/lib/db";
 
 /**
@@ -100,6 +102,10 @@ export async function PUT(request: Request) {
       where: { userId: auth.user.sub },
       data: updateData,
     });
+    await invalidateMe(auth.user.sub);
+    if (updateData.preferredCurrency !== undefined) {
+      await invalidateStudentCurrency(auth.user.sub);
+    }
 
     return NextResponse.json({ profile }, { status: 200 });
   } catch (err) {

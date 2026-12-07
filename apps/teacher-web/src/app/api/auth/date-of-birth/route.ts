@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { invalidateMe } from "@/lib/auth-cache";
 import { MIN_AGE, dateOfBirthSchema, parseDateOfBirth } from "@/features/auth/validators/auth";
 
 /**
@@ -38,5 +39,6 @@ export async function POST(request: Request) {
   if (count === 0) {
     return NextResponse.json({ message: "Date of birth is already set." }, { status: 409 });
   }
+  await invalidateMe(userId);
   return NextResponse.json({ success: true }, { status: 200 });
 }

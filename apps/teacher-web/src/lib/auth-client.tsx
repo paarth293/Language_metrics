@@ -25,7 +25,8 @@ import {
 import { useRouter } from "next/navigation";
 import { clearCache, setCacheOwner } from "@repo/ui/resource-cache";
 import { registerResourceFetch } from "@repo/ui/useResource";
-import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
+import { fetchWithRefresh, SESSION_EXPIRED_EVENT } from "@/lib/fetch-with-refresh";
+import { postLoginPath } from "@/lib/auth-routes";
 import type { Role } from "@/types";
 
 export interface AuthUser {
@@ -36,6 +37,10 @@ export interface AuthUser {
   emailVerified: boolean;
   /** True for student/teacher accounts created before DOB was collected. */
   needsDateOfBirth?: boolean;
+  /** Reported by /api/auth/me from the profile row. */
+  onboardingComplete?: boolean;
+  /** Role-specific profile fields from /api/auth/me; only the review status is read client-side. */
+  profile?: { status?: string };
 }
 
 interface AuthContextType {
@@ -104,6 +109,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     init();
   }, [refreshUser]);
 
+  // fetchWithRefresh announces when the refresh token itself was rejected.
+  // Drop the signed-in state so the app shell sends the visitor to login,
+  // instead of leaving them on a page whose requests can no longer succeed.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setUser(null);
+      setAuthError(null);
+      setCacheOwner(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, []);
+
   const login = useCallback(
     async (
       email: string,
@@ -144,19 +162,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (data.user) {
-          setUser(data.user);
+          // Teachers and students are not navigated here: every login page runs
+          // useRedirectIfSignedIn, which sends the now-signed-in user to the
+          // page they asked for (or their dashboard) from this one place.
+          // The login route only issues a session to a verified account, but
+          // its response body does not repeat that, so state it here.
+          setUser({ ...data.user, emailVerified: true });
           setAuthError(null);
           setCacheOwner(data.user.id);
-          // Redirect based on role
-          if (data.user.role === "STUDENT") {
-            router.push("/student/dashboard");
-          }
-          else if (data.user.role === "TEACHER") router.push("/teacher/dashboard");
-          else if (data.user.role === "ADMIN") {
-            const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || (process.env.NODE_ENV === "production" ? "https://language-metrics-admin-panel.vercel.app" : "http://localhost:3003");
-            // admin-panel is a separate app (different origin/port) — a full
-            // navigation is required here. Next's router.push/replace is for
-            // in-app client-side routing only and won't leave this app.
+          if (data.user.role === "ADMIN") {
+            const adminUrl =
+              process.env.NEXT_PUBLIC_ADMIN_URL ||
+              (process.env.NODE_ENV === "production"
+                ? "https://language-metrics-admin-panel.vercel.app"
+                : "http://localhost:3003");
+            // admin-panel is a separate app (different origin/port), so this
+            // needs a full navigation; router.replace only routes inside this app.
             window.location.assign(new URL("/", adminUrl).href);
           }
         }
@@ -167,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, message: "Network error. Please check your connection and try again." };
       }
     },
-    [router]
+    []
   );
 
   const logout = useCallback(async () => {
@@ -201,4 +222,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
+
+/**
+ * For login pages: once a session is confirmed (by /api/auth/me on arrival, or
+ * by a login that just succeeded), leave for the page the visitor originally
+ * asked for via `?next=` — validated against their role — or their dashboard.
+ * Returns true while that navigation is under way so the page can hide its form.
+ */
+export function useRedirectIfSignedIn(): boolean {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  // Only a verified teacher or student is sent on. An unverified account has to
+  // go through email verification (the protected pages would only bounce it
+  // back), and admins live in a separate app that a plain visit to a login
+  // page must not navigate into — login() does that for an explicit sign-in.
+  const redirecting = !isLoading && !!user && user.emailVerified && user.role !== "ADMIN";
+
+  useEffect(() => {
+    if (!redirecting || !user) return;
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.replace(postLoginPath(user.role, next));
+  }, [redirecting, user, router]);
+
+  return redirecting;
+}
+
 export default AuthContext;

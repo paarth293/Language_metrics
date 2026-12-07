@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
+import { invalidateMe } from "@/lib/auth-cache";
 import { TeacherService } from "@/features/teacher/services/teacher-service";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export async function PUT(request: Request) {
     }
 
     const profile = await TeacherService.updateProfile(auth.user.sub, updateData);
+    await invalidateMe(auth.user.sub);
     return NextResponse.json({ profile }, { status: 200 });
   } catch (err) {
     console.error("PUT /api/teachers/profile error:", err);

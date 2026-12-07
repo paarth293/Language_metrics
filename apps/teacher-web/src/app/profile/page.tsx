@@ -138,7 +138,7 @@ export default function ProfilePage() {
         : { name, role: "TEACHER", language, bio, gender, experienceLevel };
 
     try {
-      const res = await fetch("/api/auth/profile", {
+      const res = await fetchWithRefresh("/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

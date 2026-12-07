@@ -3,6 +3,7 @@ import { DEMO_CLASS_COINS } from "@repo/live-classes";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withCache } from "@/lib/api-cache";
+import { getStudentCurrency } from "@/lib/student-currency";
 import { getLanguageAliases, getLanguageDisplayName } from "@/lib/languages";
 import { convertBudgetRangeToAllCurrencies, convertMinorUnitsSafe, getCurrencyInfo } from "@repo/currency";
 
@@ -35,11 +36,7 @@ export async function GET(request: Request) {
   // so the cache key must vary by it too — otherwise the first student's
   // conversion would be served, unconverted assumptions and all, to the
   // next student who prefers a different currency.
-  const student = await db.studentProfile.findUnique({
-    where: { userId: auth.user.sub },
-    select: { preferredCurrency: true },
-  });
-  const studentCurrency = student?.preferredCurrency || "INR";
+  const studentCurrency = await getStudentCurrency(auth.user.sub);
 
   const url = new URL(request.url);
   const cacheKey = `discover:${url.searchParams.toString()}:cur=${studentCurrency}`;
@@ -115,32 +112,41 @@ export async function GET(request: Request) {
       where.AND = and;
     }
 
+    // No `user` include (the email was never in the response) and no `reviews`
+    // include: that loaded every review row of every teacher on the page just
+    // to average them. One grouped query returns an average and a count per
+    // teacher instead, served by the (teacherId, rating) index.
     const teachers = await db.teacherProfile.findMany({
       where,
       include: {
-        user: {
-          select: { email: true },
-        },
         rates: {
           select: { type: true, amount: true, currency: true },
         },
         availability: {
           select: { dayOfWeek: true, startTime: true, endTime: true },
         },
-        reviews: {
-          select: { rating: true },
-        },
       },
       orderBy: { createdAt: "desc" },
       take: limit,
     });
 
-    // Calculate ratings and format response
+    const ratingRows =
+      teachers.length > 0
+        ? await db.review.groupBy({
+            by: ["teacherId"],
+            where: { teacherId: { in: teachers.map((t) => t.userId) } },
+            _avg: { rating: true },
+            _count: { rating: true },
+          })
+        : [];
+    // A teacher with no reviews has no row here; they show 0 and 0, as before.
+    const ratingByTeacher = new Map(
+      ratingRows.map((r) => [r.teacherId, { avg: r._avg.rating ?? 0, count: r._count.rating }])
+    );
+
+    // Format response
     const formattedTeachers = await Promise.all(teachers.map(async (t) => {
-      const avgRating =
-        t.reviews.length > 0
-          ? t.reviews.reduce((acc, r) => acc + r.rating, 0) / t.reviews.length
-          : 0;
+      const { avg: avgRating, count: reviewCount } = ratingByTeacher.get(t.userId) ?? { avg: 0, count: 0 };
 
       // Stored in the teacher's own currency, minor units; converted to
       // whatever the viewing student prefers before it's ever shown.
@@ -191,7 +197,7 @@ export async function GET(request: Request) {
           new Set([t.language, ...(t.languages || [])].filter((l): l is string => !!l).map(getLanguageDisplayName))
         ),
         rating: Math.round(avgRating * 10) / 10,
-        reviews: t.reviews.length,
+        reviews: reviewCount,
         hourlyRate,
         currency: shownCurrency,
         demoRate,

@@ -13,6 +13,7 @@ import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { CURRENCIES, getCurrencyInfo } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 // Matches the 20% actually applied server-side (see api/students/*/book routes).
@@ -134,7 +135,7 @@ export default function TeacherProfileSettings() {
     setError(null);
     setSuccessMsg(null);
     try {
-      const res = await fetch("/api/teachers/profile", {
+      const res = await fetchWithRefresh("/api/teachers/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -143,7 +144,7 @@ export default function TeacherProfileSettings() {
       if (!res.ok) throw new Error("Failed to save profile");
 
       // also save settings so there's one save action for user simplicity here
-      await fetch("/api/teachers/settings", {
+      await fetchWithRefresh("/api/teachers/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

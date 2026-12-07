@@ -41,6 +41,9 @@ export interface RecordingStarted {
   estimatedCostUsdPerHour: number;
 }
 
+/** How long a REQUESTED claim is trusted before a retry may take it over. */
+export const RECORDING_CLAIM_STALE_MS = 2 * 60_000;
+
 export async function startRecording(params: {
   classSessionId: string;
   requestedBy: string;
@@ -90,6 +93,32 @@ export async function startRecording(params: {
 
   const mode = params.mode ?? "audio";
 
+  // The checks above read, so two requests arriving together (a double click, a
+  // retry) both pass them, and each would start its own egress. Egress is billed
+  // per minute, and the second write overwrites `lkEgressId`, leaving the first
+  // egress running with nothing that can stop it. Taking REQUESTED with a
+  // conditional update lets exactly one of them through.
+  const claimed = await db.classSession.updateMany({
+    where: {
+      id: params.classSessionId,
+      lkEgressId: null,
+      OR: [
+        { recordingStatus: { in: ["NONE", "FAILED"] } },
+        // A claim whose request died before it could record anything.
+        { recordingStatus: "REQUESTED", updatedAt: { lt: new Date(Date.now() - RECORDING_CLAIM_STALE_MS) } },
+      ],
+    },
+    data: { recordingStatus: "REQUESTED", recordingError: null },
+  });
+  if (claimed.count === 0) {
+    return {
+      ok: false,
+      code: "ALREADY_RECORDING",
+      message: "This class is already being recorded.",
+      httpStatus: 409,
+    };
+  }
+
   try {
     const { egressId } = await startClassRecording({
       classSessionId: params.classSessionId,
@@ -116,6 +145,12 @@ export async function startRecording(params: {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (/not configured/i.test(message)) {
+      // Nothing was started, so give the claim back rather than leave the class
+      // looking as if a recording is on its way.
+      await db.classSession.updateMany({
+        where: { id: params.classSessionId, recordingStatus: "REQUESTED", lkEgressId: null },
+        data: { recordingStatus: "NONE" },
+      });
       return {
         ok: false,
         code: "STORAGE_NOT_CONFIGURED",

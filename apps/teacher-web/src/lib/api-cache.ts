@@ -49,6 +49,7 @@ export async function withCache(
   const ttlSeconds = Math.max(1, Math.ceil(ttlMs / 1000));
 
   // 1. Check Redis if connected
+  let redisAnswered = false;
   if (redis) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -58,6 +59,7 @@ export async function withCache(
           timer = setTimeout(() => reject(new Error("Redis timeout")), 250);
         }),
       ]);
+      redisAnswered = true;
       if (cachedStr) {
         const cached = JSON.parse(cachedStr) as { body: string; status: number; headers: Record<string, string> };
         return new Response(cached.body, {
@@ -75,9 +77,11 @@ export async function withCache(
     }
   }
 
-  // 2. Check in-memory fallback
+  // 2. Check in-memory fallback — only when Redis could not answer. While it
+  // answers, it is the single source of truth: a per-instance copy would
+  // outlive an invalidation made on another instance.
   maybePrune();
-  const entry = memoryCache.get(key);
+  const entry = redisAnswered ? undefined : memoryCache.get(key);
   if (entry && Date.now() < entry.expiresAt) {
     const cached = entry.data as { body: string; status: number; headers: Record<string, string> };
     return new Response(cached.body, {
@@ -89,15 +93,32 @@ export async function withCache(
     });
   }
 
-  // 3. Compute fresh response
-  const response = await fn();
+  // 3. Compute fresh response — once per key at a time on this instance.
+  // Without this, N requests arriving on a cold or just-expired key each ran
+  // the full query set (a stampede on the one hot endpoint, discover), when
+  // one run's answer serves them all.
+  const running = inFlight.get(key);
+  if (running) {
+    const shared = await running;
+    // A response that sets cookies belongs to the caller that earned it.
+    if (shared.shareable) return toResponse(shared, "COALESCED");
+  }
 
-  // 4. Cache successful responses
-  if (response.ok && response.headers.get("x-skip-cache") !== "1") {
-    try {
-      const body = await response.text();
-      const headers = Object.fromEntries(response.headers.entries());
+  const compute = async (): Promise<Computed> => {
+    const response = await fn();
+    const body = await response.text();
+    const headers = Object.fromEntries(response.headers.entries());
+    const computed: Computed = {
+      body,
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+      cacheable: response.ok && response.headers.get("x-skip-cache") !== "1",
+      shareable: !response.headers.has("set-cookie"),
+    };
 
+    // 4. Cache successful responses
+    if (computed.cacheable) {
       // Save to memory cache
       memoryCache.set(key, {
         data: { body, status: response.status, headers },
@@ -116,20 +137,68 @@ export async function withCache(
           .catch(() => {})
           .finally(() => clearTimeout(writeTimer));
       }
-
-      return new Response(body, {
-        status: response.status,
-        headers: {
-          ...headers,
-          "X-Cache": "MISS",
-        },
-      });
-    } catch {
-      return response;
     }
-  }
+    return computed;
+  };
 
-  return response;
+  // A caller that was refused the shared answer computes its own and does not
+  // register, so it cannot hand its response to anyone else.
+  if (running) return toResponse(await compute(), undefined);
+
+  const pending = compute().finally(() => {
+    if (inFlight.get(key) === pending) inFlight.delete(key);
+  });
+  inFlight.set(key, pending);
+  const computed = await pending;
+  return toResponse(computed, computed.cacheable ? "MISS" : undefined);
+}
+
+interface Computed {
+  body: string;
+  status: number;
+  statusText: string;
+  headers: Record<string, string>;
+  cacheable: boolean;
+  shareable: boolean;
+}
+
+/** Computations under way on this instance, by cache key. */
+const inFlight = new Map<string, Promise<Computed>>();
+
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
+function toResponse(computed: Computed, xCache: "MISS" | "COALESCED" | undefined): Response {
+  return new Response(NULL_BODY_STATUSES.has(computed.status) ? null : computed.body, {
+    status: computed.status,
+    statusText: computed.statusText,
+    headers: xCache ? { ...computed.headers, "X-Cache": xCache } : computed.headers,
+  });
+}
+
+/**
+ * Remove one exact entry from memory and Redis, and wait for Redis to confirm,
+ * so a request made right after a mutation cannot be served the old value.
+ * If Redis is unreachable the entry simply expires on its TTL.
+ */
+export async function deleteCacheKey(key: string): Promise<void> {
+  memoryCache.delete(key);
+
+  const redis = getRedisClient();
+  if (!redis) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      redis.del(`cache:api:v1:${key}`),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Redis timeout")), 500);
+      }),
+    ]);
+  } catch {
+    // Degrade gracefully: the entry expires on its own TTL.
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

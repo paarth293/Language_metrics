@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { GraduationCap, ArrowLeft } from "lucide-react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { OAuthErrorAlert } from "@/components/auth/OAuthErrorAlert";
+import { SessionNoticeAlert } from "@/components/auth/SessionNoticeAlert";
+import { SignedInRedirect } from "@/components/auth/SignedInRedirect";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 import { loginSchema } from "@/features/auth/validators/auth";
-import { useAuth } from "@/lib/auth-client";
+import { useAuth, useRedirectIfSignedIn } from "@/lib/auth-client";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
@@ -28,6 +30,7 @@ function GoogleIcon() {
 export default function StudentLoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const redirecting = useRedirectIfSignedIn();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -65,6 +68,8 @@ export default function StudentLoginPage() {
     }
     setIsLoading(false);
   };
+
+  if (redirecting) return <SignedInRedirect />;
 
   return (
     <AuthLayout>
@@ -111,6 +116,7 @@ export default function StudentLoginPage() {
       )}
 
       <React.Suspense fallback={null}>
+        <SessionNoticeAlert />
         <OAuthErrorAlert />
       </React.Suspense>
 
