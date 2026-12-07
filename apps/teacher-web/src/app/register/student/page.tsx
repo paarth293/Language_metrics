@@ -341,7 +341,7 @@ export default function StudentRegisterPage() {
           }));
         }
         setServerError(data.message || "Registration failed");
-      } else if (data.verificationRequired) {
+      } else if (data.requiresVerification) {
         router.replace(`/verify-email?email=${encodeURIComponent(email)}`);
       } else {
         setSuccess(true);
