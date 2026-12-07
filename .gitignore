@@ -94,3 +94,6 @@ scratch/
 !packages/database/prisma/migrations/**/migration.sql
 !packages/database/prisma/migrations/**/rollback.sql
 !tests/payment-security/payment-integrity.sql
+
+# Playwright signed-in session written by tests/e2e/teacher-journey.spec.ts: holds session cookies
+.teacher-auth.json
