@@ -7,6 +7,7 @@ import { CornerDownLeft, Loader2, Search, SearchX, ArrowUp, ArrowDown } from "lu
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/Avatar";
 import type { NavItem } from "./AppShell";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 type Student = { id: string; name: string; level: string; avatar: string | null };
 
@@ -69,7 +70,7 @@ export function CommandPalette({ open, onClose, navItems, canSearchStudents }: P
   // Students load lazily, once, the first time the palette opens.
   useEffect(() => {
     if (!open || !canSearchStudents || students !== null) return;
-    fetch("/api/teachers/students", { credentials: "include" })
+    fetchWithRefresh("/api/teachers/students", { credentials: "include" })
       .then((r) => (r.ok ? r.json() : { students: [] }))
       .then((d) =>
         setStudents(
