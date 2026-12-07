@@ -154,7 +154,20 @@ export default function LoginForm({ csrfToken }: { csrfToken: string }) {
           </div>
 
           {/* Form */}
-          <form action={formAction} className="space-y-4">
+          {/*
+            React resets a form when its action finishes. That emptied the email
+            and password fields after the password step, so the two-factor step
+            was submitted with an empty email and password and always failed.
+            This form never needs a reset, and the event is cancelable, so the
+            typed values stay and keep posting natively (a submit before
+            hydration still goes out as a POST, not a GET with the password in
+            the URL).
+          */}
+          <form
+            action={formAction}
+            onReset={(event) => event.preventDefault()}
+            className="space-y-4"
+          >
             <input type="hidden" name="csrf_token" value={csrfToken} />
 
             {/*
