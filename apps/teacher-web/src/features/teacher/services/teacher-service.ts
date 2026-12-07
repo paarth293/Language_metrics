@@ -38,6 +38,19 @@ type DashboardRow = {
   }>;
 };
 
+type EarningsTotalsRow = {
+  totalEarnings: number;
+  totalCommission: number;
+  totalStudentPayments: number;
+  totalClasses: number;
+  monthEarnings: number;
+  monthClasses: number;
+  weekEarnings: number;
+  weekClasses: number;
+  todayEarnings: number;
+  todayClasses: number;
+};
+
 export class TeacherService {
   // ── Profile ──────────────────────────────────────────────────────────────
 
@@ -228,12 +241,20 @@ export class TeacherService {
 
   static async getStudents(teacherId: string) {
     const now = new Date();
+    // Only the columns the loop below reads. This used to be `include` of the
+    // whole student row, every column of every session (room names, egress
+    // ids, recording URLs) and the whole review, for every booking the
+    // teacher ever had. Session order does not matter here: the loop only
+    // counts and takes a min/max. Booking order does: the last review seen
+    // wins, so `updatedAt desc` is kept as it was.
     const bookings = await db.booking.findMany({
       where: { teacherId, status: { in: ["CONFIRMED", "COMPLETED"] } },
-      include: {
-        student: true,
-        sessions: { orderBy: { scheduledStart: "desc" } },
-        review: true,
+      select: {
+        studentId: true,
+        teacherEarnings: true,
+        student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true } },
+        sessions: { select: { status: true, scheduledStart: true } },
+        review: { select: { rating: true, comment: true } },
       },
       orderBy: { updatedAt: "desc" },
     });
@@ -295,68 +316,62 @@ export class TeacherService {
     weekStart.setDate(weekStart.getDate() - weekStart.getDay());
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const [allEarnings, monthlyPayouts, thisMonthEarnings, todayEarnings, recentTransactions] =
-      await Promise.all([
-        // Total lifetime earnings
-        db.booking.aggregate({
-          where: { teacherId, status: "COMPLETED" },
-          _sum: { teacherEarnings: true, commissionAmount: true, amountPaid: true },
-          _count: { _all: true },
-        }),
+    // Three round trips instead of six. The database is reached through one
+    // pooled connection per instance, so every query runs after the last: the
+    // four booking aggregates (lifetime, month, week, today) used to be four
+    // statements over the same rows and are now one scan with FILTER clauses.
+    // Sums are cast to float8, not int: a lifetime total in paise passes 2^31
+    // (about ₹21M) long before it nears the 2^53 a JS number holds exactly.
+    // Bounds are compared as UTC wall time, as in getDashboardData.
+    const [[totals], monthlyPayouts, recentTransactions] = await Promise.all([
+      db.$queryRaw<EarningsTotalsRow[]>`
+        SELECT
+          COALESCE(SUM("teacherEarnings"), 0)::float8   AS "totalEarnings",
+          COALESCE(SUM("commissionAmount"), 0)::float8  AS "totalCommission",
+          COALESCE(SUM("amountPaid"), 0)::float8        AS "totalStudentPayments",
+          COUNT(*)::int                                 AS "totalClasses",
+          COALESCE(SUM("teacherEarnings") FILTER (WHERE "createdAt" >= (${monthStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 AS "monthEarnings",
+          (COUNT(*) FILTER (WHERE "createdAt" >= (${monthStart}::timestamptz AT TIME ZONE 'UTC')))::int                              AS "monthClasses",
+          COALESCE(SUM("teacherEarnings") FILTER (WHERE "createdAt" >= (${weekStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8  AS "weekEarnings",
+          (COUNT(*) FILTER (WHERE "createdAt" >= (${weekStart}::timestamptz AT TIME ZONE 'UTC')))::int                               AS "weekClasses",
+          COALESCE(SUM("teacherEarnings") FILTER (WHERE "createdAt" >= (${todayStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 AS "todayEarnings",
+          (COUNT(*) FILTER (WHERE "createdAt" >= (${todayStart}::timestamptz AT TIME ZONE 'UTC')))::int                              AS "todayClasses"
+        FROM "Booking"
+        WHERE "teacherId" = ${teacherId}::uuid AND status = 'COMPLETED'
+      `,
 
-        // Payout history
-        db.payout.findMany({
-          where: { teacherId },
-          orderBy: { createdAt: "desc" },
-          take: 12,
-        }),
+      // Payout history
+      db.payout.findMany({
+        where: { teacherId },
+        orderBy: { createdAt: "desc" },
+        take: 12,
+      }),
 
-        // This month's earnings
-        db.booking.aggregate({
-          where: { teacherId, status: "COMPLETED", createdAt: { gte: monthStart } },
-          _sum: { teacherEarnings: true },
-          _count: { _all: true },
-        }),
-
-        // Today's earnings
-        db.booking.aggregate({
-          where: { teacherId, status: "COMPLETED", createdAt: { gte: todayStart } },
-          _sum: { teacherEarnings: true },
-          _count: { _all: true },
-        }),
-
-        // Recent coin transactions
-        db.coinTransaction.findMany({
-          where: { userId: teacherId },
-          orderBy: { createdAt: "desc" },
-          take: 20,
-        }),
-      ]);
-
-    // Calculate weekly breakdown
-    const weekEarnings = await db.booking.aggregate({
-      where: { teacherId, status: "COMPLETED", createdAt: { gte: weekStart } },
-      _sum: { teacherEarnings: true },
-      _count: { _all: true },
-    });
+      // Recent coin transactions
+      db.coinTransaction.findMany({
+        where: { userId: teacherId },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    ]);
 
     return {
       summary: {
-        totalEarnings: allEarnings._sum.teacherEarnings || 0,
-        totalCommission: allEarnings._sum.commissionAmount || 0,
-        totalStudentPayments: allEarnings._sum.amountPaid || 0,
-        totalClasses: allEarnings._count._all,
+        totalEarnings: totals.totalEarnings,
+        totalCommission: totals.totalCommission,
+        totalStudentPayments: totals.totalStudentPayments,
+        totalClasses: totals.totalClasses,
         thisMonth: {
-          earnings: thisMonthEarnings._sum.teacherEarnings || 0,
-          classes: thisMonthEarnings._count._all,
+          earnings: totals.monthEarnings,
+          classes: totals.monthClasses,
         },
         thisWeek: {
-          earnings: weekEarnings._sum.teacherEarnings || 0,
-          classes: weekEarnings._count._all,
+          earnings: totals.weekEarnings,
+          classes: totals.weekClasses,
         },
         today: {
-          earnings: todayEarnings._sum.teacherEarnings || 0,
-          classes: todayEarnings._count._all,
+          earnings: totals.todayEarnings,
+          classes: totals.todayClasses,
         },
       },
       payouts: monthlyPayouts.map((p) => ({
