@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getCoinBalance } from "@repo/database";
 import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
 
 /**
@@ -8,7 +9,7 @@ import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
  * Returns comprehensive dashboard data for the authenticated student.
  */
 export async function GET(request: Request) {
-  const auth = await requireAuth(request);
+  const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
 
   try {
@@ -85,10 +86,10 @@ export async function GET(request: Request) {
         },
         orderBy: { createdAt: "desc" },
       }),
-      db.coinTransaction.aggregate({
-        where: { userId },
-        _sum: { amount: true },
-      }),
+      // The balance is read from CoinAccount by primary key, as the wallet does.
+      // Summing the whole ledger here made every dashboard load slower as a
+      // student's history grew; auditCoinAccounts() keeps the two equal.
+      getCoinBalance(userId),
     ]);
 
     // If no profile yet, return empty defaults so the dashboard still renders
@@ -264,7 +265,7 @@ export async function GET(request: Request) {
         totalClasses,
         totalHours,
         uniqueTeachers,
-        coinBalance: coinBalance._sum.amount || 0,
+        coinBalance: coinBalance.balance,
         monthlyClasses: classesThisMonth, // Map monthlyClasses to classesThisMonth for backwards compatibility
         classesThisMonth,
         classesLastMonth,
@@ -296,46 +297,14 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     console.error("GET /api/students/dashboard error:", err);
-    // Return empty dashboard on error instead of 500
-    const now = new Date();
-    const defaultPracticeSeries = [];
-    for (let i = 7; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - (i * 7));
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - d.getDay() + 1); // Monday start
-      defaultPracticeSeries.push({
-        weekStart: d.toISOString(),
-        hours: 0,
-        classes: 0,
-      });
-    }
-
-    return NextResponse.json({
-      profile: {
-        name: "Student",
-        languageToLearn: "",
-        proficiencyLevel: "",
-        avatarUrl: null,
-      },
-      stats: {
-        totalClasses: 0,
-        totalHours: 0,
-        uniqueTeachers: 0,
-        coinBalance: 0,
-        monthlyClasses: 0,
-        streak: 0,
-        hoursThisWeek: 0,
-        hoursLastWeek: 0,
-        classesThisMonth: 0,
-        classesLastMonth: 0,
-        bestStreak: 0,
-        streakDays: [false, false, false, false, false, false, false],
-      },
-      practiceSeries: defaultPracticeSeries,
-      teachers: [],
-      upcomingClasses: [],
-      recentActivity: [],
-    });
+    // A failure is reported as one, exactly as student-web's copy of this route
+    // does. This used to answer 200 with an empty dashboard, so a database
+    // outage looked like "0 coins, no classes booked": the screen's error state
+    // and retry never showed, the zeros were cached as fresh data, and a student
+    // with a class booked was told they had none.
+    return NextResponse.json(
+      { message: "Failed to load dashboard data. Please try again." },
+      { status: 503, headers: { "Retry-After": "3", "Cache-Control": "no-store" } }
+    );
   }
 }
