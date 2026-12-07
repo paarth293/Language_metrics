@@ -16,6 +16,10 @@ vi.mock("@/lib/tokens", () => ({
 vi.mock("@/lib/redis-session", () => ({
   rotateRefreshSessionWithGrace: (...args: unknown[]) => rotate(...args),
   revokeAllRefreshSessions: (...args: unknown[]) => revokeAll(...args),
+  SessionStoreUnavailableError: class SessionStoreUnavailableError extends Error {},
+}));
+vi.mock("@repo/database", () => ({
+  isTransientDbError: (error: unknown) => (error as { code?: string } | null)?.code === "P1001",
 }));
 vi.mock("@/lib/db", () => ({
   db: { user: { findUnique: (...args: unknown[]) => findUnique(...args) } },
@@ -23,13 +27,17 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { GET } from "./route";
+import { SessionStoreUnavailableError } from "@/lib/redis-session";
 
 const ORIGIN = "https://www.languagemetrics.in";
 
-function get(next: string, { refresh = true }: { refresh?: boolean } = {}) {
+function get(next: string, { refresh = true, accept }: { refresh?: boolean; accept?: string } = {}) {
   return GET(
     new NextRequest(`${ORIGIN}/api/auth/silent-refresh?next=${encodeURIComponent(next)}`, {
-      headers: refresh ? { cookie: "lm_teacher_refresh_token=rt" } : {},
+      headers: {
+        ...(refresh ? { cookie: "lm_teacher_refresh_token=rt" } : {}),
+        ...(accept ? { accept } : {}),
+      },
     })
   );
 }
@@ -100,5 +108,58 @@ describe("GET /api/auth/silent-refresh", () => {
   it("refuses an off-site next and falls back to the site root", async () => {
     const res = await get("//evil.example/path");
     expect(res.headers.get("location")).toBe(`${ORIGIN}/`);
+  });
+});
+
+describe("GET /api/auth/silent-refresh: when a dependency is down", () => {
+  it("answers a browser navigation with an HTML page, not bare text, and does not sign the user out", async () => {
+    rotate.mockRejectedValue(new SessionStoreUnavailableError());
+
+    const res = await get("/teacher/dashboard", { accept: "text/html,application/xhtml+xml" });
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("retry-after")).toBe("3");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const html = await res.text();
+    expect(html).toContain('<a href="/teacher/dashboard">Try again</a>');
+    expect(html).toContain("You have not been signed out");
+    // Neither the cookies nor the redirect location are touched: no logout, no loop through the proxy.
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(revokeAll).not.toHaveBeenCalled();
+  });
+
+  it("answers anything that is not a navigation with the JSON the other auth routes use", async () => {
+    findUnique.mockRejectedValue(Object.assign(new Error("db down"), { code: "P1001" }));
+
+    const res = await get("/teacher/dashboard", { accept: "*/*" });
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get("content-type")).toContain("application/json");
+    expect(await res.json()).toEqual({
+      code: "AUTH_UNAVAILABLE",
+      message: "Authentication service temporarily unavailable. Please retry.",
+    });
+  });
+
+  it("reports a bug of our own as 500 with no Retry-After, since waiting will not help", async () => {
+    findUnique.mockRejectedValue(new TypeError("cannot read properties of undefined"));
+
+    const res = await get("/teacher/dashboard", { accept: "*/*" });
+
+    expect(res.status).toBe(500);
+    expect(res.headers.get("retry-after")).toBeNull();
+    expect(JSON.stringify(await res.json())).not.toContain("undefined");
+  });
+
+  it("puts a hostile next value in the retry link harmlessly", async () => {
+    rotate.mockRejectedValue(new SessionStoreUnavailableError());
+
+    const res = await get('/x"><script>alert(1)</script>', { accept: "text/html" });
+
+    const html = await res.text();
+    expect(html).not.toContain("<script>alert(1)</script>");
+    expect(html).toContain("&quot;&gt;&lt;script&gt;");
   });
 });
