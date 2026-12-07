@@ -7,7 +7,7 @@ import { clearBookingAccessCache, hasBooking } from "./chat-access";
 
 /** A UUID per number: hasBooking refuses ids that are not UUIDs before it queries. */
 const uid = (n: number | string) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const S0 = uid(100), S1 = uid(101), S2 = uid(102), T = uid(200), T1 = uid(201), T2 = uid(202), ONE_MORE = uid(300);
+const S1 = uid(101), S2 = uid(102), T = uid(200), T1 = uid(201), T2 = uid(202), ONE_MORE = uid(300);
 
 beforeEach(() => {
   findFirst.mockReset();
