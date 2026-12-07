@@ -339,6 +339,7 @@ export async function rescheduleClass(
   now: Date = new Date()
 ) {
   const { studentId, sessionId, newStart } = input;
+  if (!isUuid(sessionId)) throw new BookingError("SESSION_NOT_FOUND", "Class session not found.", 404);
   if (Number.isNaN(newStart.getTime()) || newStart <= now) {
     throw new BookingError("INVALID_SLOT", "The selected time must be in the future.", 400);
   }
