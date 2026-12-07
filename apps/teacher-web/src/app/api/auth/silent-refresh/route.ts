@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
         where: { id: userId },
         select: {
           id: true,
+          email: true,
           role: true,
           emailVerified: true,
           studentProfile: { select: { status: true } },
@@ -119,8 +120,14 @@ export async function GET(request: NextRequest) {
       signRefreshToken(user.id, rotation.sessionId),
     ]);
 
-    // 5. Redirect to original destination with new cookies
-    const destination = new URL(safeNext, origin);
+    // 5. Redirect to original destination with new cookies. An account that
+    // is still unverified cannot use the protected pages (the proxy would send
+    // it straight back here), so it goes to the code-entry page instead.
+    let destination = new URL(safeNext, origin);
+    if (!user.emailVerified) {
+      destination = new URL("/verify-email", origin);
+      destination.searchParams.set("email", user.email);
+    }
     const res = NextResponse.redirect(destination);
     res.cookies.set("lm_teacher_access_token", newAccessToken, accessCookieOptions);
     res.cookies.set("lm_teacher_refresh_token", newRefreshToken, refreshCookieOptions);
