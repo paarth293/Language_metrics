@@ -21,8 +21,9 @@ export async function POST(
 
   try {
     const { id } = await params;
-    const body = await request.json();
-    const newStartStr = body.newStartTime;
+    const body: unknown = await request.json();
+    // `null` and bare values are valid JSON with no newStartTime to read.
+    const newStartStr = body && typeof body === "object" ? (body as { newStartTime?: unknown }).newStartTime : undefined;
 
     if (typeof newStartStr !== "string" || !newStartStr) {
       return NextResponse.json({ error: "New start time is required." }, { status: 400 });
@@ -39,6 +40,9 @@ export async function POST(
   } catch (error) {
     if (error instanceof BookingError) {
       return NextResponse.json({ error: error.message }, { status: error.httpStatus });
+    }
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
     }
     console.error("Reschedule error:", error);
     return NextResponse.json({ error: "Failed to reschedule class." }, { status: 500 });
