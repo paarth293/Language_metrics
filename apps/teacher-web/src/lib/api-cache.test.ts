@@ -151,3 +151,98 @@ describe("api-cache Redis cache-aside", () => {
     await expect(deleteCacheKey("auth:me:v1:user-2")).resolves.toBeUndefined();
   });
 });
+
+describe("api-cache coalescing of concurrent misses", () => {
+  beforeEach(() => {
+    mockRedisData.clear();
+    vi.clearAllMocks();
+  });
+
+  /** A computation the test finishes by hand, so callers can overlap. */
+  function gate(make: () => Response) {
+    let release!: () => void;
+    const open = new Promise<void>((resolve) => (release = resolve));
+    const fn = vi.fn(async () => {
+      await open;
+      return make();
+    });
+    return { fn, release };
+  }
+
+  it("runs the computation once for callers that arrive while it is running", async () => {
+    const { fn, release } = gate(() => new Response(JSON.stringify({ n: 1 }), { status: 200 }));
+
+    const calls = [1, 2, 3].map(() => withCache("co:same-key", 60_000, fn));
+    release();
+    const responses = await Promise.all(calls);
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(await Promise.all(responses.map((r) => r.json()))).toEqual([{ n: 1 }, { n: 1 }, { n: 1 }]);
+    expect(responses.map((r) => r.headers.get("X-Cache")).sort()).toEqual(["COALESCED", "COALESCED", "MISS"]);
+  });
+
+  it("does not share work between different keys", async () => {
+    const { fn, release } = gate(() => new Response("{}", { status: 200 }));
+
+    const calls = [withCache("co:key-a", 60_000, fn), withCache("co:key-b", 60_000, fn)];
+    release();
+    await Promise.all(calls);
+
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives every caller the failure, then lets the next request try again", async () => {
+    let release!: () => void;
+    const open = new Promise<void>((resolve) => (release = resolve));
+    const failing = vi.fn(async () => {
+      await open;
+      throw new Error("db down");
+    });
+
+    const calls = [withCache("co:fails", 60_000, failing), withCache("co:fails", 60_000, failing)];
+    const settled = Promise.allSettled(calls);
+    release();
+    const results = await settled;
+
+    expect(failing).toHaveBeenCalledTimes(1);
+    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+
+    const recovered = await withCache("co:fails", 60_000, async () => new Response('{"ok":true}', { status: 200 }));
+    expect(recovered.status).toBe(200);
+    expect(recovered.headers.get("X-Cache")).toBe("MISS");
+  });
+
+  it("never hands a response that sets a cookie to another caller", async () => {
+    let issued = 0;
+    const { fn, release } = gate(() => {
+      issued += 1;
+      return new Response(`{"user":${issued}}`, { status: 200, headers: { "set-cookie": `sid=${issued}` } });
+    });
+
+    const calls = [withCache("co:cookie", 60_000, fn), withCache("co:cookie", 60_000, fn)];
+    release();
+    const [first, second] = await Promise.all(calls);
+
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(first.headers.get("set-cookie")).toBe("sid=1");
+    expect(second.headers.get("set-cookie")).toBe("sid=2");
+  });
+
+  it("shares a failure status among overlapping callers but does not cache it", async () => {
+    const { fn, release } = gate(() => new Response('{"message":"nope"}', { status: 500 }));
+
+    const calls = [withCache("co:error", 60_000, fn), withCache("co:error", 60_000, fn)];
+    release();
+    const responses = await Promise.all(calls);
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(responses.map((r) => r.status)).toEqual([500, 500]);
+    expect(mockRedis.set).not.toHaveBeenCalled();
+    expect(responses[0].headers.get("X-Cache")).toBeNull();
+  });
+
+  it("returns a body-less status such as 204 without throwing", async () => {
+    const res = await withCache("co:no-content", 60_000, async () => new Response(null, { status: 204 }));
+    expect(res.status).toBe(204);
+  });
+});
