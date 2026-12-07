@@ -22,6 +22,7 @@ import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 type EarningsData = {
   summary: {
@@ -110,7 +111,7 @@ export default function TeacherEarnings() {
     setDownloadingInvoiceId(inv.id);
     setInvoiceDownloadError(null);
     try {
-      const res = await fetch(`/api/invoices/${encodeURIComponent(inv.id)}/download`);
+      const res = await fetchWithRefresh(`/api/invoices/${encodeURIComponent(inv.id)}/download`);
       if (!res.ok) {
         setInvoiceDownloadError("Could not download invoice PDF right now.");
         return;
