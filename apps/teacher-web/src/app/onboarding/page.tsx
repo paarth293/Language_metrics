@@ -13,6 +13,7 @@ import { TEACHING_LANGUAGES } from "@/lib/languages";
 import { MIN_AGE, dateOfBirthSchema, latestBirthDate } from "@/features/auth/validators/auth";
 import { getLevelsForLanguage, type LanguageLevel } from "@/lib/languages";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
+import { useAuth } from "@/lib/auth-client";
 
 const EXPERIENCE_LEVELS = [
   { value: "FRESHER", label: "New Teacher", desc: "Just starting my teaching journey" },
@@ -32,6 +33,7 @@ type UserData = {
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { refreshUser } = useAuth();
   const [user, setUser] = useState<UserData | null>(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -97,6 +99,11 @@ export default function OnboardingPage() {
           return;
         }
         if (fetchedUser.onboardingComplete) {
+          // The app shell's own copy of the user may still say onboarding is
+          // pending; bring it up to date before leaving, or it would send the
+          // visitor straight back here.
+          await refreshUser();
+          if (!active) return;
           if (fetchedUser.role === "STUDENT") {
             router.replace("/student/dashboard");
           } else {
@@ -117,7 +124,7 @@ export default function OnboardingPage() {
     return () => {
       active = false;
     };
-  }, [router, retryTick]);
+  }, [router, refreshUser, retryTick]);
 
   const handleRetryLoad = () => {
     setLoading(true);
@@ -159,11 +166,10 @@ export default function OnboardingPage() {
         setSubmitting(false);
         return;
       }
-      if (user?.role === "STUDENT") {
-        router.replace("/student/dashboard");
-      } else {
-        router.push("/teacher/dashboard");
-      }
+      // Refresh the shared user state first: the app shell reads it to decide
+      // whether onboarding is still pending.
+      await refreshUser();
+      router.replace(user?.role === "STUDENT" ? "/student/dashboard" : "/teacher/dashboard");
     } catch {
       setError("Network error. Please try again.");
       setSubmitting(false);
