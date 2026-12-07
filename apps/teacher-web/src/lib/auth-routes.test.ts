@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { loginPathForPath, loginPathForRole, matchesPrefix, postLoginPath, safeNextPath } from "./auth-routes";
+import {
+  classListPathFor,
+  classroomPathFor,
+  loginPathForPath,
+  loginPathForRole,
+  matchesPrefix,
+  postLoginPath,
+  safeNextPath,
+} from "./auth-routes";
 
 describe("matchesPrefix", () => {
   it("matches the prefix itself and paths beneath it only", () => {
@@ -65,5 +73,21 @@ describe("postLoginPath", () => {
     expect(postLoginPath("STUDENT", "/teacher/dashboard")).toBe("/student/dashboard");
     expect(postLoginPath("TEACHER", "https://evil.example")).toBe("/teacher/dashboard");
     expect(postLoginPath("TEACHER", null)).toBe("/teacher/dashboard");
+  });
+});
+
+describe("classListPathFor", () => {
+  it("sends each role to a list its own portal serves, never another portal's", () => {
+    expect(classListPathFor("STUDENT")).toBe("/student/classes");
+    expect(classListPathFor("TEACHER")).toBe("/teacher/sessions");
+    expect(classListPathFor("ADMIN")).toBe("/admin/dashboard");
+  });
+});
+
+describe("classroomPathFor", () => {
+  it("opens the student's classroom inside the student portal and everyone else's on the shared page", () => {
+    expect(classroomPathFor("STUDENT", "s-1")).toBe("/student/live/s-1");
+    expect(classroomPathFor("TEACHER", "s-1")).toBe("/live/s-1");
+    expect(classroomPathFor("ADMIN", "s-1")).toBe("/live/s-1");
   });
 });
