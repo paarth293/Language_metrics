@@ -8,7 +8,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace, refresh: vi.fn() }),
 }));
 
-import { AuthProvider, useRedirectIfSignedIn } from "./auth-client";
+import { AuthProvider, useAuth, useRedirectIfSignedIn } from "./auth-client";
+import { SESSION_EXPIRED_EVENT } from "./fetch-with-refresh";
 
 function LoginPageProbe() {
   const redirecting = useRedirectIfSignedIn();
@@ -31,6 +32,26 @@ beforeEach(() => replace.mockClear());
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+function UserProbe() {
+  const { user, isLoading } = useAuth();
+  return <span data-testid="user">{isLoading ? "loading" : (user?.id ?? "anonymous")}</span>;
+}
+
+describe("session expiry announcement", () => {
+  it("signs the client out when fetchWithRefresh reports that the refresh was denied", async () => {
+    vi.stubGlobal("fetch", meResponds({ id: "t1", role: "TEACHER" }));
+    await act(async () => {
+      render(<AuthProvider><UserProbe /></AuthProvider>);
+    });
+    expect(screen.getByTestId("user").textContent).toBe("t1");
+
+    await act(async () => {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    });
+    expect(screen.getByTestId("user").textContent).toBe("anonymous");
+  });
 });
 
 describe("useRedirectIfSignedIn", () => {
