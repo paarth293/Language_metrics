@@ -22,6 +22,8 @@
  * been run) is a mechanical, low-risk change.
  */
 
+import { isUuid } from "@repo/live-classes/ids";
+
 // npm install has since been run in every environment this file ships to
 // (see @repo/currency's own package.json/tsconfig for the same workspace
 // convention this repo already uses elsewhere), so this one validator is no
@@ -429,10 +431,14 @@ export function validateNotificationUpdate(
 ): ValidationResult<NotificationUpdateBody> {
   if (!isPlainObject(body)) return ok({});
 
-  if (body.notificationId === undefined) return ok({});
+  if (body.notificationId === undefined || body.notificationId === null) return ok({});
 
   if (typeof body.notificationId !== "string" || body.notificationId.trim().length === 0) {
     return invalid(["notificationId must be a non-empty string."]);
+  }
+  // Notification.id is a @db.Uuid column: any other value makes Prisma throw (a 500).
+  if (!isUuid(body.notificationId.trim())) {
+    return invalid(["notificationId is not valid."]);
   }
 
   return ok({ notificationId: body.notificationId.trim() });
