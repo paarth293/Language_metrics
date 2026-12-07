@@ -88,6 +88,25 @@ export async function GET(request: NextRequest) {
   });
 }
 
+const EXPERIENCE_LEVELS = ["FRESHER", "EXPERIENCED"] as const;
+type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
+
+const MAX_NAME = 100;
+const MAX_BIO = 2000;
+const MAX_GENDER = 50;
+
+function isExperienceLevel(value: unknown): value is ExperienceLevel {
+  return typeof value === "string" && (EXPERIENCE_LEVELS as readonly string[]).includes(value);
+}
+
+/**
+ * PATCH /api/auth/profile
+ *
+ * Which profile is edited comes from the account's role in the database, never
+ * from the request. The body's `role` is accepted only so existing clients keep
+ * working, and only when it names the role the account already has; anything
+ * else is refused rather than silently applied or silently ignored.
+ */
 export async function PATCH(request: NextRequest) {
   const accessToken = request.cookies.get("lm_teacher_access_token")?.value;
   if (!accessToken) {
@@ -99,22 +118,38 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { name, role } = body;
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error("not an object");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
 
-  if (!name || typeof name !== "string" || name.trim().length < 2) {
-    return NextResponse.json({ error: "Name must be at least 2 characters." }, { status: 400 });
+  const { name } = body;
+  if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > MAX_NAME) {
+    return NextResponse.json({ error: `Name must be 2 to ${MAX_NAME} characters.` }, { status: 400 });
   }
 
   try {
-    if (role === "STUDENT") {
+    const account = await db.user.findUnique({ where: { id: payload.sub }, select: { role: true } });
+    if (!account) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (body.role !== undefined && body.role !== account.role) {
+      return NextResponse.json({ error: "Your account role cannot be changed here." }, { status: 403 });
+    }
+
+    if (account.role === "STUDENT") {
       const { languageToLearn, proficiencyLevel } = body;
 
-      if (!languageToLearn || !SUPPORTED_LANGUAGES.includes(languageToLearn)) {
+      if (typeof languageToLearn !== "string" || !SUPPORTED_LANGUAGES.includes(languageToLearn)) {
         return NextResponse.json({ error: "Please select a valid language to learn." }, { status: 400 });
       }
 
-      if (!proficiencyLevel || typeof proficiencyLevel !== "string" || proficiencyLevel.length > 50) {
+      if (typeof proficiencyLevel !== "string" || proficiencyLevel.length === 0 || proficiencyLevel.length > 50) {
         return NextResponse.json({ error: "Please select a valid proficiency level." }, { status: 400 });
       }
 
@@ -126,11 +161,20 @@ export async function PATCH(request: NextRequest) {
           proficiencyLevel: proficiencyLevel.toUpperCase(),
         },
       });
-    } else if (role === "TEACHER") {
+    } else if (account.role === "TEACHER") {
       const { language, bio, gender, experienceLevel } = body;
 
-      if (!language || !SUPPORTED_LANGUAGES.includes(language)) {
+      if (typeof language !== "string" || !SUPPORTED_LANGUAGES.includes(language)) {
         return NextResponse.json({ error: "Please select a valid teaching language." }, { status: 400 });
+      }
+      if (bio !== undefined && bio !== null && (typeof bio !== "string" || bio.length > MAX_BIO)) {
+        return NextResponse.json({ error: `Bio must be at most ${MAX_BIO} characters.` }, { status: 400 });
+      }
+      if (gender !== undefined && gender !== null && (typeof gender !== "string" || gender.length > MAX_GENDER)) {
+        return NextResponse.json({ error: "Please enter a valid gender." }, { status: 400 });
+      }
+      if (experienceLevel !== undefined && experienceLevel !== null && !isExperienceLevel(experienceLevel)) {
+        return NextResponse.json({ error: "Please select a valid experience level." }, { status: 400 });
       }
 
       await db.teacherProfile.update({
@@ -138,13 +182,13 @@ export async function PATCH(request: NextRequest) {
         data: {
           name: name.trim(),
           language,
-          bio: bio?.trim() ?? null,
-          gender: gender?.trim() ?? null,
-          experienceLevel: (experienceLevel as "FRESHER" | "EXPERIENCED") ?? undefined,
+          bio: typeof bio === "string" ? bio.trim() : null,
+          gender: typeof gender === "string" ? gender.trim() : null,
+          experienceLevel: experienceLevel ?? undefined,
         },
       });
     } else {
-      return NextResponse.json({ error: "Invalid role." }, { status: 400 });
+      return NextResponse.json({ error: "This account's profile cannot be edited here." }, { status: 403 });
     }
 
     await invalidateMe(payload.sub);
