@@ -90,12 +90,21 @@ export async function GET(request: Request) {
       );
     }
 
-    // Fetch all classes for the teacher
+    // Fetch all classes for the teacher. Only the columns the response below
+    // reads: this used to pull every Booking column and every ClassSession
+    // column (room names, egress ids, recording URLs, billing fields) for
+    // every class the teacher ever had.
     const allBookings = await db.booking.findMany({
       where: { teacherId },
-      include: {
+      select: {
+        id: true,
+        status: true,
+        type: true,
         student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true } },
-        sessions: { orderBy: { scheduledStart: "asc" } },
+        sessions: {
+          select: { id: true, status: true, scheduledStart: true, scheduledEnd: true },
+          orderBy: { scheduledStart: "asc" },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
