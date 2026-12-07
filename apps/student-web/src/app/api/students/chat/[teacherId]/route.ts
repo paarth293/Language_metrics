@@ -5,6 +5,7 @@ import { stripHtml } from "@/lib/sanitize";
 import { validateChatMessage } from "@/lib/validation";
 import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
 import { uploadFile } from "@/lib/storage";
+import { isUuid } from "@repo/live-classes/ids";
 import { fetchConversationPage, parseChatPageQuery } from "@/lib/chat-messages";
 
 const ALLOWED_ATTACHMENT_TYPES = [
@@ -32,6 +33,9 @@ const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10MB, matches lib/storage.ts's 
  * IDs have ever exchanged a message with them).
  */
 async function verifyTeacherRelationship(userId: string, teacherId: string): Promise<boolean> {
+  // The id comes from the URL; a value that is not a UUID names no teacher, and
+  // querying with it makes Prisma throw (a 500) instead of this plain "no".
+  if (!isUuid(teacherId)) return false;
   const teacher = await prisma.teacherProfile.findUnique({
     where: { userId: teacherId },
     select: { userId: true },
