@@ -37,6 +37,10 @@ export interface AuthUser {
   emailVerified: boolean;
   /** True for student/teacher accounts created before DOB was collected. */
   needsDateOfBirth?: boolean;
+  /** Reported by /api/auth/me from the profile row. */
+  onboardingComplete?: boolean;
+  /** Role-specific profile fields from /api/auth/me; only the review status is read client-side. */
+  profile?: { status?: string };
 }
 
 interface AuthContextType {
@@ -158,12 +162,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (data.user) {
-          // Navigation is not done here: every login page runs
+          // Teachers and students are not navigated here: every login page runs
           // useRedirectIfSignedIn, which sends the now-signed-in user to the
           // page they asked for (or their dashboard) from this one place.
-          setUser(data.user);
+          // The login route only issues a session to a verified account, but
+          // its response body does not repeat that, so state it here.
+          setUser({ ...data.user, emailVerified: true });
           setAuthError(null);
           setCacheOwner(data.user.id);
+          if (data.user.role === "ADMIN") {
+            const adminUrl =
+              process.env.NEXT_PUBLIC_ADMIN_URL ||
+              (process.env.NODE_ENV === "production"
+                ? "https://language-metrics-admin-panel.vercel.app"
+                : "http://localhost:3003");
+            // admin-panel is a separate app (different origin/port), so this
+            // needs a full navigation; router.replace only routes inside this app.
+            window.location.assign(new URL("/", adminUrl).href);
+          }
         }
 
         return { success: true };
@@ -217,24 +233,19 @@ export function useRedirectIfSignedIn(): boolean {
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
+  // Only a verified teacher or student is sent on. An unverified account has to
+  // go through email verification (the protected pages would only bounce it
+  // back), and admins live in a separate app that a plain visit to a login
+  // page must not navigate into — login() does that for an explicit sign-in.
+  const redirecting = !isLoading && !!user && user.emailVerified && user.role !== "ADMIN";
+
   useEffect(() => {
-    if (isLoading || !user) return;
-    if (user.role === "ADMIN") {
-      const adminUrl =
-        process.env.NEXT_PUBLIC_ADMIN_URL ||
-        (process.env.NODE_ENV === "production"
-          ? "https://language-metrics-admin-panel.vercel.app"
-          : "http://localhost:3003");
-      // admin-panel is a separate app (different origin/port), so this needs a
-      // full navigation; router.replace only routes inside this app.
-      window.location.assign(new URL("/", adminUrl).href);
-      return;
-    }
+    if (!redirecting || !user) return;
     const next = new URLSearchParams(window.location.search).get("next");
     router.replace(postLoginPath(user.role, next));
-  }, [isLoading, user, router]);
+  }, [redirecting, user, router]);
 
-  return !isLoading && !!user;
+  return redirecting;
 }
 
 export default AuthContext;
