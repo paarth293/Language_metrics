@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+const STUDENT = "11111111-1111-4111-8111-111111111111";
+const OTHER = "33333333-3333-4333-8333-333333333333";
+const BOOKING = "b0000011-0000-4000-8000-000000000001";
+
+const mocks = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
+  findUnique: vi.fn(),
+  cancel: vi.fn(),
+  limited: vi.fn(),
+}));
+
+vi.mock("@/lib/auth", () => ({ requireAuth: mocks.requireAuth }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimitRedis: mocks.limited }));
+vi.mock("@/lib/db", () => ({ prisma: { booking: { findUnique: mocks.findUnique } } }));
+vi.mock("@repo/live-classes", async () => {
+  // The real isUuid, by path: the package exports only its index, which pulls in the whole service layer.
+  const actual = await vi.importActual<{ isUuid: (v: unknown) => boolean }>(
+    "../../../../../../../../../packages/live-classes/src/ids"
+  );
+  class BookingNotCancellableError extends Error {}
+  return { ...actual, BookingNotCancellableError, cancelBookingAndReturnCoins: mocks.cancel };
+});
+
+import { POST } from "./route";
+
+const call = (id: string) =>
+  POST(new NextRequest("http://localhost/api/students/classes/x/cancel", { method: "POST" }), {
+    params: Promise.resolve({ id }),
+  });
+
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3_600_000);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requireAuth.mockResolvedValue({ user: { sub: STUDENT, role: "STUDENT" } });
+  mocks.limited.mockResolvedValue(false);
+  mocks.findUnique.mockResolvedValue({
+    id: BOOKING,
+    studentId: STUDENT,
+    status: "CONFIRMED",
+    sessions: [{ scheduledStart: hoursFromNow(48) }],
+  });
+  mocks.cancel.mockResolvedValue(undefined);
+});
+
+describe("student-web POST /api/students/classes/[id]/cancel", () => {
+  it("returns the auth error untouched for a non-student", async () => {
+    const denied = new Response(null, { status: 403 });
+    mocks.requireAuth.mockResolvedValue({ error: denied });
+    expect(await call(BOOKING)).toBe(denied);
+    expect(mocks.cancel).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 when rate limited", async () => {
+    mocks.limited.mockResolvedValue(true);
+    expect((await call(BOOKING)).status).toBe(429);
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("answers 404, not 500, for an id that is not a UUID", async () => {
+    expect((await call("abc")).status).toBe(404);
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a booking that does not exist", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+    expect((await call(BOOKING)).status).toBe(404);
+  });
+
+  it("refuses another student's booking and does not cancel it", async () => {
+    mocks.findUnique.mockResolvedValue({ id: BOOKING, studentId: OTHER, status: "CONFIRMED", sessions: [] });
+    expect((await call(BOOKING)).status).toBe(403);
+    expect(mocks.cancel).not.toHaveBeenCalled();
+  });
+
+  it("cancels the caller's own booking outside the window", async () => {
+    expect((await call(BOOKING)).status).toBe(200);
+    expect(mocks.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a booking inside the 12 hour window", async () => {
+    mocks.findUnique.mockResolvedValue({
+      id: BOOKING,
+      studentId: STUDENT,
+      status: "CONFIRMED",
+      sessions: [{ scheduledStart: hoursFromNow(2) }],
+    });
+    expect((await call(BOOKING)).status).toBe(400);
+    expect(mocks.cancel).not.toHaveBeenCalled();
+  });
+});
