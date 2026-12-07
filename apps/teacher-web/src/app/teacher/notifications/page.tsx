@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
+import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 type Notification = {
   id: string;
@@ -152,7 +153,7 @@ export default function TeacherNotifications() {
     setNotifications(snapshot.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
 
     try {
-      const res = await fetch("/api/teachers/notifications", {
+      const res = await fetchWithRefresh("/api/teachers/notifications", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -180,7 +181,7 @@ export default function TeacherNotifications() {
     setNotifications(snapshot.map((n) => ({ ...n, isRead: true })));
 
     try {
-      const res = await fetch("/api/teachers/notifications", {
+      const res = await fetchWithRefresh("/api/teachers/notifications", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
