@@ -52,15 +52,22 @@ type EarningsData = {
   }>;
 };
 
+type WalletTransaction = {
+  id: string;
+  type: string;
+  amount: number;
+  description: string | null;
+  createdAt: string;
+};
+
+type WalletCursor = { before: string; beforeId: string };
+
 type WalletData = {
   balance: number;
-  transactions: Array<{
-    id: string;
-    type: string;
-    amount: number;
-    description: string | null;
-    createdAt: string;
-  }>;
+  transactions: WalletTransaction[];
+  /** The wallet endpoint returns one page; these say whether older rows exist. */
+  hasMore?: boolean;
+  nextCursor?: WalletCursor | null;
 };
 
 type TeacherInvoiceItem = {
@@ -98,6 +105,47 @@ export default function TeacherEarnings() {
   const earnings = earningsResource.data;
   const wallet = walletResource.data;
   const invoices = invoicesResource.data?.invoices ?? [];
+
+  // Older pages of the ledger, loaded on request. They belong to the page of
+  // wallet data they were loaded after: when that refetches, the newest page
+  // can shift across the boundary, so they start over rather than leave a gap
+  // or a duplicate.
+  const [olderState, setOlderState] = React.useState<{
+    forData: WalletData | undefined;
+    items: WalletTransaction[];
+    next: WalletCursor | null;
+  } | null>(null);
+  const [olderLoading, setOlderLoading] = React.useState(false);
+  const [olderError, setOlderError] = React.useState(false);
+  const olderPages = olderState && olderState.forData === wallet ? olderState : null;
+  const nextCursor = olderPages ? olderPages.next : (wallet?.nextCursor ?? null);
+  const transactions = wallet ? [...wallet.transactions, ...(olderPages?.items ?? [])] : [];
+
+  async function loadOlderTransactions() {
+    if (!wallet || !nextCursor || olderLoading) return;
+    setOlderLoading(true);
+    setOlderError(false);
+    try {
+      const qs = new URLSearchParams({ before: nextCursor.before, beforeId: nextCursor.beforeId });
+      const res = await fetchWithRefresh(`/api/teachers/wallet?${qs}`, { credentials: "include" });
+      if (!res.ok) throw new Error(`wallet page ${res.status}`);
+      const data = (await res.json()) as WalletData;
+      setOlderState((prev) => {
+        const kept = prev && prev.forData === wallet ? prev.items : [];
+        const seen = new Set([...wallet.transactions, ...kept].map((t) => t.id));
+        return {
+          forData: wallet,
+          items: [...kept, ...data.transactions.filter((t) => !seen.has(t.id))],
+          next: data.nextCursor ?? null,
+        };
+      });
+    } catch {
+      setOlderError(true);
+    } finally {
+      setOlderLoading(false);
+    }
+  }
+
   const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<string | null>(null);
   const [invoiceDownloadError, setInvoiceDownloadError] = React.useState<string | null>(null);
   const isStale = earningsResource.isStale || walletResource.isStale;
@@ -353,7 +401,7 @@ export default function TeacherEarnings() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4">
-                  {wallet.transactions.length === 0 ? (
+                  {transactions.length === 0 ? (
                     <div className="py-16 flex flex-col items-center justify-center text-center">
                       <div className="w-16 h-16 rounded-2xl bg-surface-inset flex items-center justify-center mx-auto mb-4 border border-border/40">
                         <Coins className="w-8 h-8 text-text-subtle" />
@@ -363,7 +411,7 @@ export default function TeacherEarnings() {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {wallet.transactions.map((tx) => {
+                      {transactions.map((tx) => {
                         const isPositive = tx.amount > 0;
                         return (
                           <div key={tx.id} className="flex items-center gap-4 p-3.5 rounded-xl bg-surface-inset/50 hover:bg-surface-inset border border-border/40 transition-colors">
@@ -388,6 +436,23 @@ export default function TeacherEarnings() {
                           </div>
                         );
                       })}
+                    </div>
+                  )}
+                  {nextCursor && (
+                    <div className="pt-4 text-center">
+                      {olderError && (
+                        <p className="mb-2 text-[12px] font-medium text-danger" role="alert">
+                          Could not load older transactions. Please try again.
+                        </p>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={olderLoading}
+                        onClick={() => void loadOlderTransactions()}
+                      >
+                        {olderLoading ? "Loading…" : "Show older transactions"}
+                      </Button>
                     </div>
                   )}
                 </CardContent>
