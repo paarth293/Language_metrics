@@ -65,6 +65,40 @@ describe("P3: teacher-web AppShell parallel auth check", () => {
     expect(screen.queryByTestId("teacher-page-content")).toBeNull();
   });
 
+  it("sends a pending teacher who never finished onboarding to /onboarding instead of the dashboard", () => {
+    authState.isLoading = false;
+    authState.user = {
+      id: "t1", name: "Test Teacher", email: "t@example.com", role: "TEACHER",
+      onboardingComplete: false, profile: { status: "PENDING" },
+    } as unknown as User;
+
+    render(
+      <AppShell navItems={[]} requiredRole="TEACHER">
+        <div data-testid="teacher-page-content">Teacher Page Content</div>
+      </AppShell>
+    );
+
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
+    expect(screen.queryByTestId("teacher-page-content")).toBeNull();
+  });
+
+  it("does not hold back an approved teacher whose profile row says onboarding is incomplete", () => {
+    authState.isLoading = false;
+    authState.user = {
+      id: "t1", name: "Test Teacher", email: "t@example.com", role: "TEACHER",
+      onboardingComplete: false, profile: { status: "APPROVED" },
+    } as unknown as User;
+
+    render(
+      <AppShell navItems={[]} requiredRole="TEACHER">
+        <div data-testid="teacher-page-content">Teacher Page Content</div>
+      </AppShell>
+    );
+
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("teacher-page-content")).not.toBeNull();
+  });
+
   it("explains a mid-session sign-out by adding reason=session_expired", () => {
     authState.isLoading = false;
     authState.user = { id: "t1", name: "Test Teacher", email: "t@example.com", role: "TEACHER" } as unknown as User;
