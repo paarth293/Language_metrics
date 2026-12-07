@@ -25,7 +25,7 @@ import {
 import { useRouter } from "next/navigation";
 import { clearCache, setCacheOwner } from "@repo/ui/resource-cache";
 import { registerResourceFetch } from "@repo/ui/useResource";
-import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
+import { fetchWithRefresh, SESSION_EXPIRED_EVENT } from "@/lib/fetch-with-refresh";
 import { postLoginPath } from "@/lib/auth-routes";
 import type { Role } from "@/types";
 
@@ -104,6 +104,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     init();
   }, [refreshUser]);
+
+  // fetchWithRefresh announces when the refresh token itself was rejected.
+  // Drop the signed-in state so the app shell sends the visitor to login,
+  // instead of leaving them on a page whose requests can no longer succeed.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setUser(null);
+      setAuthError(null);
+      setCacheOwner(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, []);
 
   const login = useCallback(
     async (
