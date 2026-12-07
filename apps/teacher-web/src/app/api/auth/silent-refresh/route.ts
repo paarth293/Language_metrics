@@ -10,8 +10,18 @@ import {
 import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions } from "@/lib/redis-session";
 import { db, withDbRetry } from "@/lib/db";
 import { requestLogger } from "@repo/logger";
+import { loginPathForPath } from "@/lib/auth-routes";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+
+/** Login page of the portal the user was heading to, keeping their destination and why they were sent back. */
+function loginRedirectUrl(origin: string, safeNext: string, reason?: string): URL {
+  const path = safeNext.split(/[?#]/)[0] ?? "/";
+  const url = new URL(loginPathForPath(path), origin);
+  if (safeNext !== "/") url.searchParams.set("next", safeNext);
+  if (reason) url.searchParams.set("reason", reason);
+  return url;
+}
 
 function appendLegacyRefreshClear(res: NextResponse) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
@@ -39,18 +49,13 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin || APP_URL;
 
   if (!refreshToken) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("next", safeNext);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(loginRedirectUrl(origin, safeNext));
   }
 
   // 1. Verify refresh token
   const payload = await verifyRefreshToken(refreshToken);
   if (!payload?.sub || !payload?.sid) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("next", safeNext);
-    loginUrl.searchParams.set("reason", "session_expired");
-    const res = NextResponse.redirect(loginUrl);
+    const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "session_expired"));
     clearTeacherCookies(res);
     return res;
   }
@@ -79,8 +84,7 @@ export async function GET(request: NextRequest) {
 
     if (!user) {
       await revokeAllRefreshSessions(userId).catch(() => {});
-      const loginUrl = new URL("/login", origin);
-      const res = NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "session_expired"));
       clearTeacherCookies(res);
       return res;
     }
@@ -90,9 +94,7 @@ export async function GET(request: NextRequest) {
       (user.studentProfile?.status === "SUSPENDED" || user.studentProfile?.status === "BLOCKED")
     ) {
       await revokeAllRefreshSessions(userId).catch(() => {});
-      const loginUrl = new URL("/login", origin);
-      loginUrl.searchParams.set("reason", "suspended");
-      const res = NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "suspended"));
       clearTeacherCookies(res);
       return res;
     }
@@ -106,9 +108,7 @@ export async function GET(request: NextRequest) {
     if (rotation.status === "reused") {
       await revokeAllRefreshSessions(userId).catch(() => {});
       log.error("[SilentRefresh] Rotation failed. Possible token theft. All sessions revoked.", { userId });
-      const loginUrl = new URL("/login", origin);
-      loginUrl.searchParams.set("reason", "security");
-      const res = NextResponse.redirect(loginUrl);
+      const res = NextResponse.redirect(loginRedirectUrl(origin, safeNext, "security"));
       clearTeacherCookies(res);
       return res;
     }
