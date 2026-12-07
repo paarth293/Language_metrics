@@ -7,13 +7,17 @@ const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), getCoinBalance: vi.fn() }
 
 vi.mock("@repo/database", () => ({
   InsufficientCoinsError: class extends Error {},
-  db: { teacherProfile: { findUnique: mocks.findUnique }, $transaction: vi.fn() },
+  db: {
+    teacherProfile: { findUnique: mocks.findUnique },
+    classSession: { findFirst: mocks.findUnique },
+    $transaction: vi.fn(),
+  },
   getCoinBalance: mocks.getCoinBalance,
 }));
 vi.mock("./demo", () => ({ DEMO_CLASS_COINS: 0, DEMO_CLASS_MINUTES: 10, assertDemoAvailable: vi.fn() }));
 vi.mock("./settlement", () => ({ holdCoinsForSession: vi.fn() }));
 
-import { BookingError, bookClass } from "./booking";
+import { BookingError, bookClass, rescheduleClass } from "./booking";
 
 const STUDENT = "11111111-1111-4111-8111-111111111111";
 const TEACHER = "22222222-2222-4222-8222-222222222222";
@@ -45,6 +49,23 @@ describe("bookClass: ids from the request", () => {
   it("still looks up a well-formed teacher, and a demo booking has no rate to check", async () => {
     const err = await bookClass({ studentId: STUDENT, teacherId: TEACHER, rateId: null }).catch((e) => e);
     expect(err).toMatchObject({ code: "TEACHER_NOT_AVAILABLE", httpStatus: 404 });
+    expect(mocks.findUnique).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("rescheduleClass: session id from the request", () => {
+  const future = new Date(Date.now() + 86_400_000);
+
+  it.each(["abc", "1", ""])("reports session id %j as not found (404) without querying", async (sessionId) => {
+    const err = await rescheduleClass({ studentId: STUDENT, sessionId, newStart: future }).catch((e) => e);
+    expect(err).toBeInstanceOf(BookingError);
+    expect(err).toMatchObject({ code: "SESSION_NOT_FOUND", httpStatus: 404 });
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("still looks up a well-formed id", async () => {
+    const err = await rescheduleClass({ studentId: STUDENT, sessionId: RATE, newStart: future }).catch((e) => e);
+    expect(err).toMatchObject({ code: "SESSION_NOT_FOUND" });
     expect(mocks.findUnique).toHaveBeenCalledTimes(1);
   });
 });
