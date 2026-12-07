@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { verifyAccessToken } from "@/lib/tokens";
 import { db, withDbRetry } from "@/lib/db";
 import { withCache } from "@/lib/api-cache";
+import { meCacheKey } from "@/lib/auth-cache";
 import { requestLogger } from "@repo/logger";
 
 type MeRow = {
@@ -72,8 +73,7 @@ export async function GET(request: NextRequest) {
       return res;
     }
 
-    const cacheKey = `auth:me:v1:${payload.sub}`;
-    return await withCache(cacheKey, 30_000, async () => {
+    return await withCache(meCacheKey(payload.sub), 30_000, async () => {
       // One round trip instead of three (user + each profile): every signed-in
       // page waits on this before it renders.
       const [row] = await withDbRetry(() => db.$queryRaw<MeRow[]>`
