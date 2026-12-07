@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyRefreshToken, signAccessToken, signRefreshToken, accessCookieOptions, refreshCookieOptions } from "@/lib/tokens";
-import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions, SessionStoreUnavailableError } from "@/lib/redis-session";
+import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions } from "@/lib/redis-session";
+import { authFailureHeaders, classifyAuthFailure } from "@/lib/auth-unavailable";
 import { db, withDbRetry } from "@/lib/db";
 import { requestLogger } from "@repo/logger";
 
@@ -117,11 +118,13 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (err) {
-    log.error("[Refresh] Temporary error during token refresh", { userId, error: err });
-    const status = err instanceof SessionStoreUnavailableError ? 503 : 503;
+    // A dependency being down (503, try again) is not the same as our own
+    // bug (500), and neither signs the user out: the cookies stay as they are.
+    const failure = classifyAuthFailure(err);
+    log.error("[Refresh] Could not refresh the session", { userId, status: failure.status, error: err });
     return NextResponse.json(
-      { message: "Authentication service temporarily unavailable. Please retry." },
-      { status, headers: { "Retry-After": "3", "Cache-Control": "no-store" } }
+      { code: failure.code, message: failure.message },
+      { status: failure.status, headers: authFailureHeaders(failure) }
     );
   }
 }
