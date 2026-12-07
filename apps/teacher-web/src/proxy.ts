@@ -236,6 +236,15 @@ export async function proxy(request: NextRequest) {
     const emailVerified = payload.emailVerified;
 
     if (!emailVerified && pathname !== "/verify-email") {
+      // The token can be stale: the account may have been verified since it
+      // was issued. silent-refresh re-reads the database and either continues
+      // to the page with a fresh token or sends a genuinely unverified account
+      // to /verify-email, so it settles this without a redirect loop.
+      if (refreshToken) {
+        const refreshUrl = new URL("/api/auth/silent-refresh", request.url);
+        refreshUrl.searchParams.set("next", targetPath);
+        return withRequestId(NextResponse.redirect(refreshUrl));
+      }
       const verifyUrl = new URL("/verify-email", request.url);
       verifyUrl.searchParams.set("next", targetPath);
       return withRequestId(NextResponse.redirect(verifyUrl));
