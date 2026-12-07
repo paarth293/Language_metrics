@@ -25,8 +25,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { name, role } = body;
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  // The role comes from the verified token, never from the request body, so a
+  // student cannot submit teacher onboarding (or the reverse) by claiming it.
+  const role = payload.role;
+  const { name } = body;
 
   // Google sign-ups never saw the registration form, so DOB is collected here.
   const minAge = role === "TEACHER" ? MIN_AGE.TEACHER : MIN_AGE.STUDENT;
@@ -102,6 +110,19 @@ export async function POST(request: NextRequest) {
         { type: "ID_PROOF" as const, url: idProofDocUrl, status: "PENDING" as const },
         ...(experienceDocUrl ? [{ type: "EXPERIENCE_LETTER" as const, url: experienceDocUrl, status: "PENDING" as const }] : []),
       ];
+
+      // Each submission appends review documents, so a second one would
+      // duplicate them. Onboarding is a one-time step.
+      const current = await db.teacherProfile.findUnique({
+        where: { userId: payload.sub },
+        select: { onboardingComplete: true },
+      });
+      if (!current) {
+        return NextResponse.json({ error: "Teacher profile not found." }, { status: 404 });
+      }
+      if (current.onboardingComplete) {
+        return NextResponse.json({ error: "Onboarding is already complete." }, { status: 409 });
+      }
 
       await db.teacherProfile.update({
         where: { userId: payload.sub },
