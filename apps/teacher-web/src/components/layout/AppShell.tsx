@@ -42,6 +42,12 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   // Whether this shell ever held a signed-in user: a user who disappears was
   // signed out mid-session, which the login page explains.
   const hadUser = useRef(false);
+  // A teacher who signed up with Google but never finished onboarding has an
+  // empty profile and no documents for review. /api/auth/me reports this from
+  // the database; only teachers still awaiting review are held here, so an
+  // approved teacher is never sent back through onboarding.
+  const needsOnboarding =
+    user?.role === "TEACHER" && user.onboardingComplete === false && user.profile?.status === "PENDING";
 
   useEffect(() => {
     if (isLoading || authError) return;
@@ -52,8 +58,10 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
       router.replace(`${loginPathForRole(requiredRole)}?${params.toString()}`);
     } else if (user.role !== requiredRole) {
       router.replace(dashboardPathFor(user.role));
+    } else if (needsOnboarding) {
+      router.replace("/onboarding");
     }
-  }, [user, isLoading, authError, requiredRole, router]);
+  }, [user, isLoading, authError, requiredRole, needsOnboarding, router]);
 
   if (!isLoading && authError && !user) {
     return (
@@ -73,13 +81,17 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   }
 
   // If auth has resolved and user is unauthenticated or has the wrong role, redirect
-  if (!isLoading && (!user || user.role !== requiredRole)) {
+  if (!isLoading && (!user || user.role !== requiredRole || needsOnboarding)) {
     return (
       <div className="flex h-screen items-center justify-center bg-bg">
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-gold border-t-transparent" />
           <span className="text-sm text-text-muted font-medium">
-            {!user ? "Redirecting to login..." : "Redirecting to your dashboard..."}
+            {!user
+              ? "Redirecting to login..."
+              : user.role !== requiredRole
+                ? "Redirecting to your dashboard..."
+                : "Finishing your account setup..."}
           </span>
         </div>
       </div>
