@@ -50,9 +50,10 @@ describe("P3: teacher-web AppShell parallel auth check", () => {
     expect(screen.queryByText(/loading\.\.\./i)).toBeNull();
   });
 
-  it("redirects to /login and hides children when resolved as unauthenticated (user = null, isLoading = false)", () => {
+  it("redirects to the teacher login with the current page as next and hides children when resolved as unauthenticated", () => {
     authState.isLoading = false;
     authState.user = null;
+    window.history.pushState({}, "", "/teacher/schedule?week=2");
 
     render(
       <AppShell navItems={[]} requiredRole="TEACHER">
@@ -60,8 +61,30 @@ describe("P3: teacher-web AppShell parallel auth check", () => {
       </AppShell>
     );
 
-    expect(mockReplace).toHaveBeenCalledWith("/login");
+    expect(mockReplace).toHaveBeenCalledWith("/login/teacher?next=%2Fteacher%2Fschedule%3Fweek%3D2");
     expect(screen.queryByTestId("teacher-page-content")).toBeNull();
+  });
+
+  it("explains a mid-session sign-out by adding reason=session_expired", () => {
+    authState.isLoading = false;
+    authState.user = { id: "t1", name: "Test Teacher", email: "t@example.com", role: "TEACHER" } as unknown as User;
+    window.history.pushState({}, "", "/teacher/chat");
+
+    const view = render(
+      <AppShell navItems={[]} requiredRole="TEACHER">
+        <div data-testid="teacher-page-content">Teacher Page Content</div>
+      </AppShell>
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    authState.user = null;
+    view.rerender(
+      <AppShell navItems={[]} requiredRole="TEACHER">
+        <div data-testid="teacher-page-content">Teacher Page Content</div>
+      </AppShell>
+    );
+
+    expect(mockReplace).toHaveBeenCalledWith("/login/teacher?next=%2Fteacher%2Fchat&reason=session_expired");
   });
 
   it(
