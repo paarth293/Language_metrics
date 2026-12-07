@@ -11,6 +11,7 @@ import { rotateRefreshSessionWithGrace, revokeAllRefreshSessions } from "@/lib/r
 import { db, withDbRetry } from "@/lib/db";
 import { requestLogger } from "@repo/logger";
 import { loginPathForPath } from "@/lib/auth-routes";
+import { authFailureHeaders, authFailurePage, classifyAuthFailure } from "@/lib/auth-unavailable";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
@@ -135,10 +136,20 @@ export async function GET(request: NextRequest) {
 
     return res;
   } catch (err) {
-    log.error("[SilentRefresh] Temporary error during refresh", { userId, error: err });
-    return new NextResponse("Authentication service temporarily unavailable. Please reload.", {
-      status: 503,
-      headers: { "Content-Type": "text/plain", "Retry-After": "3", "Cache-Control": "no-store" },
-    });
+    const failure = classifyAuthFailure(err);
+    log.error("[SilentRefresh] Could not refresh the session", { userId, status: failure.status, error: err });
+    const headers = authFailureHeaders(failure);
+
+    // A browser navigation gets a page with one "Try again" button; anything
+    // else (a prefetch, a script) gets the JSON the other auth routes return.
+    // Neither clears cookies or redirects, so an outage cannot sign anyone out
+    // or loop back through the proxy.
+    if (request.headers.get("accept")?.includes("text/html")) {
+      return new NextResponse(authFailurePage(failure, safeNext), {
+        status: failure.status,
+        headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+    return NextResponse.json({ code: failure.code, message: failure.message }, { status: failure.status, headers });
   }
 }

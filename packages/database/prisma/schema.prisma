@@ -430,6 +430,8 @@ model Payout {
 
   @@index([status])
   @@index([createdAt])
+  /// A teacher's payout history: WHERE teacherId = ? ORDER BY createdAt DESC LIMIT 12
+  @@index([teacherId, createdAt(sort: Desc)])
 }
 
 /// RLS: Sender/Receiver read/write. Admin read (moderation).

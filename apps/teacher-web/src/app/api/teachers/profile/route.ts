@@ -2,8 +2,34 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { invalidateMe } from "@/lib/auth-cache";
 import { TeacherService } from "@/features/teacher/services/teacher-service";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Where a stored image or video link may point. Teachers paste these into a
+ * text box and students' browsers then fetch them, so anything but https (a
+ * javascript: or data: URL, plain http) is refused. Empty clears the field; a
+ * root-relative /uploads/ path is what the local storage provider produces.
+ */
+function isSafeMediaUrl(value: string): boolean {
+  if (value === "") return true;
+  if (/^\/uploads\/[A-Za-z0-9._\/-]+$/.test(value)) return !value.includes("..");
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.username === "" && url.password === "";
+  } catch {
+    return false;
+  }
+}
+
+const mediaUrl = z.string().max(2048).refine(isSafeMediaUrl, "Must be an https link");
+
+const updateSchema = z.object({
+  bio: z.string().max(2000).optional(),
+  avatarUrl: mediaUrl.optional(),
+  demoVideoUrl: mediaUrl.optional(),
+});
 
 /**
  * GET /api/teachers/profile
@@ -34,13 +60,14 @@ export async function PUT(request: Request) {
   if (auth.error) return auth.error;
 
   try {
-    const body = await request.json();
-    const { bio, avatarUrl, demoVideoUrl } = body;
+    const body: unknown = await request.json().catch(() => null);
+    const parsed = updateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid profile data." }, { status: 400 });
+    }
 
-    const updateData: { bio?: string; avatarUrl?: string; demoVideoUrl?: string } = {};
-    if (bio !== undefined) updateData.bio = bio;
-    if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
-    if (demoVideoUrl !== undefined) updateData.demoVideoUrl = demoVideoUrl;
+    // Only these three fields are ever written, whatever else the body carries.
+    const updateData = parsed.data;
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json({ message: "No fields to update." }, { status: 400 });

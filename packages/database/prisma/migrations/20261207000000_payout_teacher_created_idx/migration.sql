@@ -1,0 +1,17 @@
+-- A teacher's payout history is read as
+--   SELECT ... FROM "Payout" WHERE "teacherId" = $1 ORDER BY "createdAt" DESC LIMIT 12
+-- (teacher earnings page, admin teacher page). Payout has indexes on status
+-- and createdAt but none on teacherId, so Postgres scans the whole table and
+-- sorts the matches; the teacherId foreign key is also unindexed, which makes
+-- every change to a TeacherProfile check Payout the same way.
+--
+-- At the time of writing the table is empty, so this changes nothing yet; it
+-- is here so the query stays an index scan as payouts accumulate.
+--
+-- CONCURRENTLY does not lock writes, but cannot run inside a transaction
+-- block, so this file holds exactly one statement. If the build fails it
+-- leaves an INVALID index behind: check with
+--   SELECT indexrelid::regclass, indisvalid FROM pg_index
+--   WHERE indexrelid = '"Payout_teacherId_createdAt_idx"'::regclass;
+-- then run rollback.sql and apply this again.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "Payout_teacherId_createdAt_idx" ON "Payout" ("teacherId", "createdAt" DESC);
