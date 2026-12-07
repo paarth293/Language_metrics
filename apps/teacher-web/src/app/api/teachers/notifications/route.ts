@@ -52,9 +52,16 @@ export async function PUT(request: Request) {
 
 /**
  * POST /api/teachers/notifications
- * Creates a mock unread notification for testing.
+ * Creates a mock unread notification for testing. Not available in production.
  */
 export async function POST(request: Request) {
+  // A development aid: it invents notifications (a payout, a booking) that never
+  // happened. Real ones are written by settlement and by admin actions, and
+  // nothing in the app calls this, so production does not serve it at all.
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ message: "Not found." }, { status: 404 });
+  }
+
   const auth = await requireAuth(request, "TEACHER");
   if (auth.error) return auth.error;
 
