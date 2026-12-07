@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyAccessToken } from "@/lib/tokens";
 import { db } from "@/lib/db";
+import { invalidateMe } from "@/lib/auth-cache";
 import { requestLogger } from "@repo/logger";
 
 const SUPPORTED_LANGUAGES = [
@@ -146,6 +147,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid role." }, { status: 400 });
     }
 
+    await invalidateMe(payload.sub);
     return NextResponse.json({ success: true });
   } catch (err) {
     requestLogger(request).error("[Profile] Failed to update profile", { error: err });
