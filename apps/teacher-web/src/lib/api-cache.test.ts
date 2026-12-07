@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { withCache } from "./api-cache";
+import { deleteCacheKey, withCache } from "./api-cache";
 import { getRedisClient } from "./redis-client";
 
 // Mock redis-client
@@ -10,6 +10,7 @@ const mockRedis = {
     mockRedisData.set(key, val);
     return "OK";
   }),
+  del: vi.fn(async (key: string) => (mockRedisData.delete(key) ? 1 : 0)),
   scanStream: vi.fn(() => ({
     on: vi.fn(),
   })),
@@ -84,10 +85,12 @@ describe("api-cache Redis cache-aside", () => {
   });
 
   it("falls back gracefully to memory cache when Redis throws or times out", async () => {
-    vi.mocked(getRedisClient).mockReturnValueOnce({
+    const brokenRedis = {
       get: vi.fn().mockRejectedValue(new Error("Connection lost")),
       set: vi.fn().mockRejectedValue(new Error("Connection lost")),
-    } as unknown as ReturnType<typeof getRedisClient>);
+    } as unknown as ReturnType<typeof getRedisClient>;
+    // Redis stays down for both requests; memory is only a fallback for that case.
+    vi.mocked(getRedisClient).mockReturnValueOnce(brokenRedis).mockReturnValueOnce(brokenRedis);
 
     let computeCount = 0;
     const fn = async () => {
@@ -105,5 +108,46 @@ describe("api-cache Redis cache-aside", () => {
     expect(res2.status).toBe(200);
     expect(res2.headers.get("X-Cache")).toBe("HIT");
     expect(computeCount).toBe(1);
+  });
+
+  it("does not serve a stale in-memory copy once Redis answers with a miss", async () => {
+    let value = "old";
+    const fn = async () => new Response(JSON.stringify({ value }), { status: 200 });
+
+    await withCache("auth:me:v1:stale-check", 60_000, fn);
+    // Another instance invalidated the entry in Redis; this instance still holds its memory copy.
+    mockRedisData.clear();
+    value = "new";
+
+    const res = await withCache("auth:me:v1:stale-check", 60_000, fn);
+    expect(res.headers.get("X-Cache")).toBe("MISS");
+    expect(await res.json()).toEqual({ value: "new" });
+  });
+
+  it("deleteCacheKey removes the entry from Redis and memory so the next read is fresh", async () => {
+    let value = "before";
+    const fn = async () => new Response(JSON.stringify({ value }), { status: 200 });
+
+    await withCache("auth:me:v1:user-1", 60_000, fn);
+    expect((await withCache("auth:me:v1:user-1", 60_000, fn)).headers.get("X-Cache")).toBe("HIT");
+
+    value = "after";
+    await deleteCacheKey("auth:me:v1:user-1");
+    expect(mockRedis.del).toHaveBeenCalledWith("cache:api:v1:auth:me:v1:user-1");
+
+    const res = await withCache("auth:me:v1:user-1", 60_000, fn);
+    expect(res.headers.get("X-Cache")).toBe("MISS");
+    expect(await res.json()).toEqual({ value: "after" });
+  });
+
+  it("deleteCacheKey still clears memory and does not throw when Redis fails", async () => {
+    const fn = async () => new Response(JSON.stringify({ ok: true }), { status: 200 });
+    await withCache("auth:me:v1:user-2", 60_000, fn);
+
+    vi.mocked(getRedisClient).mockReturnValueOnce({
+      del: vi.fn().mockRejectedValue(new Error("Connection lost")),
+    } as unknown as ReturnType<typeof getRedisClient>);
+
+    await expect(deleteCacheKey("auth:me:v1:user-2")).resolves.toBeUndefined();
   });
 });
