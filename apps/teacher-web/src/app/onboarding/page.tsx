@@ -148,7 +148,7 @@ export default function OnboardingPage() {
           };
 
     try {
-      const res = await fetch("/api/auth/onboarding", {
+      const res = await fetchWithRefresh("/api/auth/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
