@@ -11,12 +11,42 @@ import {
   type WhiteboardPage,
   type WhiteboardWireMessage,
 } from "../whiteboard/types";
-import { isValidBackground, isValidElement, isValidPages } from "../whiteboard/geometry";
+import { isValidBackground, isValidElement, isValidPages, isValidPoint } from "../whiteboard/geometry";
 
 const MAX_HISTORY = 40;
-const MAX_SNAPSHOT_CHARS = 12_000;
-const LIVE_THROTTLE_MS = 35;
+/**
+ * LiveKit delivers a data packet of up to about 15 KiB; a larger one is
+ * dropped. Every message is measured in bytes after encoding, because JSON
+ * escaping and non-Latin text make the character count understate it.
+ */
+const MAX_MESSAGE_BYTES = 14_000;
+const CHUNK_CHARS = 6_000;
+const MAX_CHUNKS = 400;
+const MAX_PENDING_CHUNK_SETS = 8;
+const LIVE_THROTTLE_MS = 50;
+const MAX_APPEND_POINTS = 500;
 const LASER_TTL_MS = 1_800;
+
+interface IncomingMessage {
+  payload: Uint8Array;
+  from?: { identity: string; metadata?: string };
+}
+
+/** Split JSON into slices whose wrapped chunk message stays under the packet limit. */
+function splitForWire(json: string, encoder: TextEncoder): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  while (start < json.length) {
+    let size = Math.min(CHUNK_CHARS, json.length - start);
+    // 200 bytes leave room for the chunk envelope around the slice.
+    while (size > 1 && encoder.encode(JSON.stringify(json.slice(start, start + size))).byteLength > MAX_MESSAGE_BYTES - 200) {
+      size = Math.floor(size / 2);
+    }
+    parts.push(json.slice(start, start + size));
+    start += size;
+  }
+  return parts;
+}
 
 interface BoardState {
   pages: WhiteboardPage[];
@@ -74,6 +104,7 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
   const chunkBufferRef = useRef(new Map<string, { total: number; parts: Array<string | undefined> }>());
   const lastLiveSentAtRef = useRef(0);
   const lastLaserSentAtRef = useRef(0);
+  const liveSentRef = useRef<{ id: string; sentPoints: number } | null>(null);
   const laserTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const syncSentForRoomRef = useRef(false);
 
@@ -106,19 +137,23 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
 
   const transmit = useCallback((message: WhiteboardWireMessage, reliable: boolean) => {
     try {
+      const encoder = new TextEncoder();
       const json = JSON.stringify(message);
-      if (message.type === "snapshot" && json.length > MAX_SNAPSHOT_CHARS) {
-        const syncId = createId("sync");
-        const total = Math.ceil(json.length / MAX_SNAPSHOT_CHARS);
-        const encoder = new TextEncoder();
-        for (let index = 0; index < total; index++) {
-          const data = json.slice(index * MAX_SNAPSHOT_CHARS, (index + 1) * MAX_SNAPSHOT_CHARS);
-          const chunkMsg: WhiteboardWireMessage = { v: 1, type: "snapshot-chunk", syncId, index, total, data };
-          sendRawRef.current(encoder.encode(JSON.stringify(chunkMsg)), true);
-        }
+      const bytes = encoder.encode(json);
+      if (bytes.byteLength <= MAX_MESSAGE_BYTES) {
+        sendRawRef.current(bytes, reliable);
         return;
       }
-      sendRawRef.current(new TextEncoder().encode(json), reliable);
+      // Too large for one packet, so LiveKit would drop it whole. Any message
+      // can be this large (a long stroke's upsert, not only a snapshot), so
+      // split it. A lossy message this large is not worth sending at all.
+      if (!reliable) return;
+      const syncId = createId("sync");
+      const parts = splitForWire(json, encoder);
+      parts.forEach((data, index) => {
+        const chunkMsg: WhiteboardWireMessage = { v: 1, type: "snapshot-chunk", syncId, index, total: parts.length, data };
+        sendRawRef.current(encoder.encode(JSON.stringify(chunkMsg)), true);
+      });
     } catch {
       // Transient channel send failures are recoverable on next sync-request or stroke.
     }
@@ -165,7 +200,166 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
     }
   }, []);
 
-  const { send } = useDataChannel(WHITEBOARD_TOPIC, (msg) => {
+  const dispatchDecoded = (decoded: Record<string, unknown>, viaChunk: boolean) => {
+    switch (decoded.type) {
+      case "snapshot": {
+        applyRemoteSnapshot(decoded);
+        break;
+      }
+      case "snapshot-chunk": {
+        if (viaChunk) return;
+        const { syncId, index, total, data } = decoded;
+        if (
+          typeof syncId !== "string" ||
+          typeof index !== "number" ||
+          typeof total !== "number" ||
+          typeof data !== "string" ||
+          !Number.isInteger(index) ||
+          !Number.isInteger(total) ||
+          total < 1 ||
+          total > MAX_CHUNKS ||
+          index < 0 ||
+          index >= total
+        ) {
+          return;
+        }
+        const buf = chunkBufferRef.current;
+        // Filled, not `new Array(total)`: `every` skips the holes of a sparse
+        // array, so the first chunk alone used to count as a complete set, the
+        // join failed to parse, and every chunked snapshot was thrown away.
+        const entry = buf.get(syncId) ?? { total, parts: Array.from({ length: total }, (): string | undefined => undefined) };
+        if (entry.total !== total) return;
+        entry.parts[index] = data;
+        buf.set(syncId, entry);
+        // A set whose remaining chunks never arrive (sender left mid-send)
+        // would otherwise sit in memory for the rest of the class.
+        while (buf.size > MAX_PENDING_CHUNK_SETS) {
+          const oldest = buf.keys().next().value;
+          if (oldest === undefined) break;
+          buf.delete(oldest);
+        }
+        if (entry.parts.every((part) => typeof part === "string")) {
+          buf.delete(syncId);
+          const full = JSON.parse(entry.parts.join("")) as Record<string, unknown>;
+          if (full && full.v === 1 && typeof full.type === "string") {
+            dispatchDecoded(full, true);
+          }
+        }
+        break;
+      }
+      case "board-status": {
+        const nextActive = Boolean(decoded.active);
+        setTeacherBoardActive(nextActive);
+        if (nextActive) {
+          if (!studentDismissedRef.current) {
+            setBoardOpen(true);
+            studentPinnedOpenRef.current = false;
+          }
+        } else {
+          studentDismissedRef.current = false;
+          if (!studentPinnedOpenRef.current) {
+            setBoardOpen(false);
+          }
+        }
+        break;
+      }
+      case "element-live": {
+        const pageId = decoded.pageId;
+        if (typeof pageId !== "string" || !isValidElement(decoded.element)) return;
+        setLiveElement({ pageId, element: decoded.element });
+        break;
+      }
+      case "element-live-append": {
+        const { pageId, elementId, start, points } = decoded;
+        if (
+          typeof pageId !== "string" ||
+          typeof elementId !== "string" ||
+          typeof start !== "number" ||
+          !Number.isInteger(start) ||
+          start < 0 ||
+          !Array.isArray(points) ||
+          points.length === 0 ||
+          points.length > MAX_APPEND_POINTS ||
+          !points.every(isValidPoint)
+        ) {
+          return;
+        }
+        setLiveElement((prev) => {
+          if (!prev || prev.pageId !== pageId || prev.element.id !== elementId) return prev;
+          const el = prev.element;
+          if (el.kind !== "pen" && el.kind !== "highlighter") return prev;
+          // A gap means a message went missing; the committed stroke that
+          // ends every drag carries the full shape and repairs it.
+          if (start > el.points.length) return prev;
+          const next = { ...el, points: el.points.slice(0, start).concat(points) };
+          return isValidElement(next) ? { pageId, element: next } : prev;
+        });
+        break;
+      }
+      case "element-live-clear": {
+        const { elementId } = decoded;
+        if (typeof elementId !== "string") return;
+        setLiveElement((prev) => (prev && prev.element.id === elementId ? null : prev));
+        break;
+      }
+      case "element-upsert": {
+        const pageId = decoded.pageId;
+        const el = decoded.element;
+        if (typeof pageId !== "string" || !isValidElement(el)) return;
+        setLiveElement(null);
+        setBoard((prev) => {
+          const exists = prev.pages.some((p) => p.id === pageId);
+          if (!exists) return prev;
+          return {
+            ...prev,
+            pages: prev.pages.map((p) => {
+              if (p.id !== pageId) return p;
+              const found = p.elements.some((existing) => existing.id === el.id);
+              return {
+                ...p,
+                elements: found
+                  ? p.elements.map((existing) => (existing.id === el.id ? el : existing))
+                  : [...p.elements, el],
+              };
+            }),
+          };
+        });
+        break;
+      }
+      case "element-delete": {
+        const { pageId, elementId } = decoded;
+        if (typeof pageId !== "string" || typeof elementId !== "string") return;
+        setBoard((prev) => ({
+          ...prev,
+          pages: prev.pages.map((p) =>
+            p.id === pageId ? { ...p, elements: p.elements.filter((el) => el.id !== elementId) } : p
+          ),
+        }));
+        break;
+      }
+      case "laser": {
+        const rawPt = decoded.point as { x?: unknown; y?: unknown } | null;
+        if (rawPt === null) {
+          setLaserPoint(null);
+        } else if (
+          rawPt &&
+          typeof rawPt === "object" &&
+          typeof rawPt.x === "number" &&
+          typeof rawPt.y === "number" &&
+          Number.isFinite(rawPt.x) &&
+          Number.isFinite(rawPt.y)
+        ) {
+          setLaserPoint({ x: rawPt.x, y: rawPt.y });
+          scheduleLaserClear();
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
+  const handleIncoming = (msg: IncomingMessage) => {
     try {
       const decoded = JSON.parse(new TextDecoder().decode(msg.payload)) as Record<string, unknown>;
       if (!decoded || decoded.v !== 1 || typeof decoded.type !== "string") return;
@@ -179,120 +373,22 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
       }
 
       if (!isAuthorizedTeacherMessage(msg.from)) return;
-
-      switch (decoded.type) {
-        case "snapshot": {
-          applyRemoteSnapshot(decoded);
-          break;
-        }
-        case "snapshot-chunk": {
-          const { syncId, index, total, data } = decoded;
-          if (
-            typeof syncId !== "string" ||
-            typeof index !== "number" ||
-            typeof total !== "number" ||
-            typeof data !== "string" ||
-            total < 1 ||
-            total > 100 ||
-            index < 0 ||
-            index >= total
-          ) {
-            return;
-          }
-          const buf = chunkBufferRef.current;
-          const entry = buf.get(syncId) ?? { total, parts: new Array<string | undefined>(total) };
-          entry.parts[index] = data;
-          buf.set(syncId, entry);
-          if (entry.parts.every((part) => typeof part === "string")) {
-            buf.delete(syncId);
-            const full = JSON.parse(entry.parts.join("")) as Record<string, unknown>;
-            if (full && full.v === 1 && full.type === "snapshot") {
-              applyRemoteSnapshot(full);
-            }
-          }
-          break;
-        }
-        case "board-status": {
-          const nextActive = Boolean(decoded.active);
-          setTeacherBoardActive(nextActive);
-          if (nextActive) {
-            if (!studentDismissedRef.current) {
-              setBoardOpen(true);
-              studentPinnedOpenRef.current = false;
-            }
-          } else {
-            studentDismissedRef.current = false;
-            if (!studentPinnedOpenRef.current) {
-              setBoardOpen(false);
-            }
-          }
-          break;
-        }
-        case "element-live": {
-          const pageId = decoded.pageId;
-          if (typeof pageId !== "string" || !isValidElement(decoded.element)) return;
-          setLiveElement({ pageId, element: decoded.element });
-          break;
-        }
-        case "element-upsert": {
-          const pageId = decoded.pageId;
-          const el = decoded.element;
-          if (typeof pageId !== "string" || !isValidElement(el)) return;
-          setLiveElement(null);
-          setBoard((prev) => {
-            const exists = prev.pages.some((p) => p.id === pageId);
-            if (!exists) return prev;
-            return {
-              ...prev,
-              pages: prev.pages.map((p) => {
-                if (p.id !== pageId) return p;
-                const found = p.elements.some((existing) => existing.id === el.id);
-                return {
-                  ...p,
-                  elements: found
-                    ? p.elements.map((existing) => (existing.id === el.id ? el : existing))
-                    : [...p.elements, el],
-                };
-              }),
-            };
-          });
-          break;
-        }
-        case "element-delete": {
-          const { pageId, elementId } = decoded;
-          if (typeof pageId !== "string" || typeof elementId !== "string") return;
-          setBoard((prev) => ({
-            ...prev,
-            pages: prev.pages.map((p) =>
-              p.id === pageId ? { ...p, elements: p.elements.filter((el) => el.id !== elementId) } : p
-            ),
-          }));
-          break;
-        }
-        case "laser": {
-          const rawPt = decoded.point as { x?: unknown; y?: unknown } | null;
-          if (rawPt === null) {
-            setLaserPoint(null);
-          } else if (
-            rawPt &&
-            typeof rawPt === "object" &&
-            typeof rawPt.x === "number" &&
-            typeof rawPt.y === "number" &&
-            Number.isFinite(rawPt.x) &&
-            Number.isFinite(rawPt.y)
-          ) {
-            setLaserPoint({ x: rawPt.x, y: rawPt.y });
-            scheduleLaserClear();
-          }
-          break;
-        }
-        default:
-          break;
-      }
+      dispatchDecoded(decoded, false);
     } catch {
       // Ignore malformed payloads on the whiteboard topic.
     }
+  };
+
+  // useDataChannel rebuilds its subscription whenever the callback changes.
+  // This component re-renders on every pointer move while someone draws, so
+  // an inline callback re-subscribed up to 60 times a second. Hand it one
+  // stable function that always calls the latest handler.
+  const handleIncomingRef = useRef(handleIncoming);
+  useEffect(() => {
+    handleIncomingRef.current = handleIncoming;
   });
+  const onMessage = useCallback((msg: IncomingMessage) => handleIncomingRef.current(msg), []);
+  const { send } = useDataChannel(WHITEBOARD_TOPIC, onMessage);
 
   useEffect(() => {
     sendRawRef.current = (payload: Uint8Array, reliable: boolean) => {
@@ -351,6 +447,7 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
     setBoardOpen(false);
     setLiveElement(null);
     setLaserPoint(null);
+    liveSentRef.current = null;
     if (isTeacher) {
       setTeacherBoardActive(false);
       transmit({ v: 1, type: "board-status", active: false }, true);
@@ -391,6 +488,7 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
       boardRef.current = nextState;
       setBoard(nextState);
       setLiveElement(null);
+      liveSentRef.current = null;
       transmit({ v: 1, type: "element-upsert", pageId: page.id, element }, true);
     },
     [isTeacher, pushHistory, transmit]
@@ -401,15 +499,40 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
       if (!isTeacher) return;
       const page = boardRef.current.pages[boardRef.current.activePageIndex];
       if (!page) return;
+      const sent = liveSentRef.current;
       if (!element) {
+        // Without this the student kept seeing a shape the teacher discarded.
+        if (sent) transmit({ v: 1, type: "element-live-clear", elementId: sent.id }, true);
+        liveSentRef.current = null;
         setLiveElement(null);
         return;
       }
       setLiveElement({ pageId: page.id, element });
+      const isStroke = element.kind === "pen" || element.kind === "highlighter";
+
+      // Live updates go on the reliable channel: they are small now, and
+      // reliable keeps them ordered ahead of the upsert that ends the drag.
+      if (!sent || sent.id !== element.id) {
+        liveSentRef.current = { id: element.id, sentPoints: isStroke ? element.points.length : 0 };
+        lastLiveSentAtRef.current = Date.now();
+        transmit({ v: 1, type: "element-live", pageId: page.id, element }, true);
+        return;
+      }
       const now = Date.now();
-      if (now - lastLiveSentAtRef.current >= LIVE_THROTTLE_MS) {
-        lastLiveSentAtRef.current = now;
-        transmit({ v: 1, type: "element-live", pageId: page.id, element }, false);
+      if (now - lastLiveSentAtRef.current < LIVE_THROTTLE_MS) return;
+      lastLiveSentAtRef.current = now;
+      if (isStroke) {
+        // Only the points added since the last send. Points skipped by the
+        // throttle are carried by the next message, not lost.
+        if (element.points.length <= sent.sentPoints) return;
+        const points = element.points.slice(sent.sentPoints, sent.sentPoints + MAX_APPEND_POINTS);
+        transmit(
+          { v: 1, type: "element-live-append", pageId: page.id, elementId: element.id, start: sent.sentPoints, points },
+          true
+        );
+        sent.sentPoints += points.length;
+      } else {
+        transmit({ v: 1, type: "element-live", pageId: page.id, element }, true);
       }
     },
     [isTeacher, transmit]
