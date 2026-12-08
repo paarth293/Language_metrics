@@ -11,6 +11,7 @@ import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
+import { formatRupees } from "@/lib/format";
 
 type Student = {
   id: string;
@@ -142,7 +143,7 @@ function TeacherStudents() {
           <StatTile
             icon={TrendingUp}
             label="Total earned"
-            value={`₹${Math.round(students.reduce((a, s) => a + s.totalSpent, 0) / 100).toLocaleString("en-IN")}`}
+            value={formatRupees(students.reduce((a, s) => a + s.totalSpent, 0))}
             tone="bg-brand/10 text-brand"
           />
         </div>
@@ -283,7 +284,7 @@ function TeacherStudents() {
                         </span>
                       </div>
                       <div className="text-brand font-bold bg-brand/10 px-2.5 py-1 rounded-md">
-                        ₹{Math.round(student.totalSpent / 100).toLocaleString("en-IN")}
+                        {formatRupees(student.totalSpent)}
                       </div>
                     </div>
 
