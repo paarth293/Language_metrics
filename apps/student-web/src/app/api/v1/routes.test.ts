@@ -231,7 +231,8 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
               userId: teacherId,
               name: "Maria Rodriguez",
               status: "APPROVED",
-              rates: [{ amount: 500, type: "HOURLY" }],
+              // ₹500/hr, stored in paise like the real column; 1 coin = ₹1.
+              rates: [{ amount: 50000, currency: "INR", type: "HOURLY" }],
             }),
           },
           coinAccount: {
@@ -503,7 +504,8 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
           avatarUrl: null,
           bio: "French native teacher with 10 years experience",
           languages: ["French", "English"],
-          rates: [{ amount: 600, type: "HOURLY" }],
+          // ₹600/hr in paise; the mobile list shows coins (1 coin = ₹1).
+          rates: [{ amount: 60000, currency: "INR", type: "HOURLY" }],
           reviews: [{ rating: 5 }, { rating: 5 }],
         },
       ]);
