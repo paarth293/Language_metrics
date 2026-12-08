@@ -225,7 +225,7 @@ export default function TeacherDashboard() {
       {isStale && <StaleDataNotice onRetry={() => void refetch()} updatedAt={updatedAt} />}
 
       {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start justify-between gap-3 sm:items-center">
         <div className="min-w-0">
           <h1 className="lm-page-title truncate">
             {greeting(todayDate.getHours())}, {firstName}
@@ -243,7 +243,7 @@ export default function TeacherDashboard() {
             type="button"
             onClick={() => void refresh()}
             disabled={refreshing}
-            className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[12px] text-text-muted transition-colors hover:bg-surface-inset hover:text-text focus-ring disabled:opacity-60"
+            className="-mr-2 inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full text-[12px] text-text-muted sm:mr-0 sm:h-10 sm:w-auto sm:px-3 transition-colors hover:bg-surface-inset hover:text-text focus-ring disabled:opacity-60"
             aria-label="Refresh dashboard"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} aria-hidden />
