@@ -171,7 +171,10 @@ export function usePrejoinDevices(options: {
 
     analyserCleanup.current = () => {
       cancelAnimationFrame(raf);
-      void ctx?.close();
+      // Runs twice on join: once from stop() and once from this effect's
+      // cleanup. Closing an already-closed context rejects with
+      // InvalidStateError, which surfaced as an unhandled error in the room.
+      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
     };
     return () => analyserCleanup.current?.();
   }, [audioTrack, micEnabled]);
