@@ -1,0 +1,420 @@
+{
+  "base": "http://localhost:3000",
+  "label": "before",
+  "results": [
+    {
+      "path": "/teacher/dashboard",
+      "finalUrl": "/teacher/dashboard",
+      "status": 200,
+      "loadMs": 3662,
+      "apiCalls": 3,
+      "totalRequests": 28,
+      "duplicateApi": [],
+      "badResponses": [],
+      "consoleErrors": [],
+      "h1": [
+        "Good morning, Priyanshu"
+      ],
+      "buttons": 23,
+      "vitals": {
+        "lcp": 0,
+        "cls": 0,
+        "fcp": 0,
+        "longTasks": 3,
+        "longTaskMs": 564,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/schedule",
+      "finalUrl": "/teacher/schedule",
+      "status": 200,
+      "loadMs": 3386,
+      "apiCalls": 3,
+      "totalRequests": 31,
+      "duplicateApi": [],
+      "badResponses": [],
+      "consoleErrors": [],
+      "h1": [
+        "Schedule",
+        "Schedule"
+      ],
+      "buttons": 76,
+      "vitals": {
+        "lcp": 0,
+        "cls": 0,
+        "fcp": 0,
+        "longTasks": 3,
+        "longTaskMs": 304,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/sessions",
+      "finalUrl": "/teacher/sessions",
+      "status": 200,
+      "loadMs": 2528,
+      "apiCalls": 3,
+      "totalRequests": 29,
+      "duplicateApi": [],
+      "badResponses": [],
+      "consoleErrors": [],
+      "h1": [
+        "Sessions"
+      ],
+      "buttons": 15,
+      "vitals": {
+        "lcp": 0,
+        "cls": 0,
+        "fcp": 0,
+        "longTasks": 1,
+        "longTaskMs": 84,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/students",
+      "finalUrl": "/teacher/students",
+      "status": 200,
+      "loadMs": 1877,
+      "apiCalls": 3,
+      "totalRequests": 29,
+      "duplicateApi": [],
+      "badResponses": [],
+      "consoleErrors": [],
+      "h1": [
+        "My Students"
+      ],
+      "buttons": 16,
+      "vitals": {
+        "lcp": 0,
+        "cls": 0,
+        "fcp": 0,
+        "longTasks": 1,
+        "longTaskMs": 108,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/chat",
+      "finalUrl": "/teacher/chat",
+      "status": 200,
+      "loadMs": 6004,
+      "apiCalls": 3,
+      "totalRequests": 29,
+      "duplicateApi": [],
+      "badResponses": [],
+      "consoleErrors": [],
+      "h1": [
+        "Messages"
+      ],
+      "buttons": 15,
+      "vitals": {
+        "lcp": 0,
+        "cls": 0,
+        "fcp": 0,
+        "longTasks": 1,
+        "longTaskMs": 89,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/earnings",
+      "finalUrl": "/teacher/earnings",
+      "status": 200,
+      "loadMs": 4482,
+      "apiCalls": 5,
+      "totalRequests": 71,
+      "duplicateApi": [],
+      "badResponses": [
+        "GET /api/teachers/earnings 500",
+        "GET /api/invoices 500"
+      ],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "url": "http://localhost:3000/teacher/earnings"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "url": "http://localhost:3000/teacher/earnings"
+        }
+      ],
+      "h1": [],
+      "buttons": 9,
+      "vitals": {
+        "lcp": 1836,
+        "cls": 0.0004267949108233668,
+        "fcp": 1680,
+        "longTasks": 2,
+        "longTaskMs": 343,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/profile",
+      "finalUrl": "/teacher/profile",
+      "status": 200,
+      "loadMs": 1781,
+      "apiCalls": 3,
+      "totalRequests": 60,
+      "duplicateApi": [],
+      "badResponses": [
+        "GET /api/teachers/profile 500"
+      ],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "url": "http://localhost:3000/teacher/profile"
+        }
+      ],
+      "h1": [],
+      "buttons": 9,
+      "vitals": {
+        "lcp": 380,
+        "cls": 0.0004267949108233668,
+        "fcp": 244,
+        "longTasks": 1,
+        "longTaskMs": 102,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/notifications",
+      "finalUrl": "/teacher/notifications",
+      "status": 200,
+      "loadMs": 3120,
+      "apiCalls": 3,
+      "totalRequests": 60,
+      "duplicateApi": [],
+      "badResponses": [],
+      "consoleErrors": [],
+      "h1": [
+        "Notifications"
+      ],
+      "buttons": 10,
+      "vitals": {
+        "lcp": 320,
+        "cls": 0.0004267949108233668,
+        "fcp": 212,
+        "longTasks": 1,
+        "longTaskMs": 84,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    },
+    {
+      "path": "/teacher/wallet",
+      "finalUrl": "/teacher/earnings",
+      "status": 200,
+      "loadMs": 6093,
+      "apiCalls": 5,
+      "totalRequests": 65,
+      "duplicateApi": [],
+      "badResponses": [
+        "GET /api/teachers/earnings 500",
+        "GET /api/invoices 500"
+      ],
+      "consoleErrors": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "url": "http://localhost:3000/teacher/earnings"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+          "url": "http://localhost:3000/teacher/earnings"
+        }
+      ],
+      "h1": [],
+      "buttons": 9,
+      "vitals": {
+        "lcp": 1192,
+        "cls": 0.0004267949108233668,
+        "fcp": 1020,
+        "longTasks": 1,
+        "longTaskMs": 105,
+        "inp": 0
+      },
+      "bodyHead": "Language Metrics Teacher TEACHING Dashboard Schedule Sessions Students Chat MONEY Earnings ACCOUNT Profile Notifications PR Priyanshu Raj teacher@redacted.invalid Language Metrics © 2026 Search pages and students… C",
+      "links": [
+        "/",
+        "/teacher/dashboard",
+        "/teacher/schedule",
+        "/teacher/sessions",
+        "/teacher/students",
+        "/teacher/chat",
+        "/teacher/earnings",
+        "/teacher/profile",
+        "/teacher/notifications",
+        "/privacy"
+      ]
+    }
+  ],
+  "linkStatus": {
+    "/": 200,
+    "/teacher/dashboard": 200,
+    "/teacher/schedule": 200,
+    "/teacher/sessions": 200,
+    "/teacher/students": 200,
+    "/teacher/chat": 200,
+    "/teacher/earnings": 200,
+    "/teacher/profile": 200,
+    "/teacher/notifications": 200,
+    "/privacy": 200
+  },
+  "interactions": [
+    {
+      "name": "palette opens with Ctrl+K",
+      "result": "ok"
+    },
+    {
+      "name": "palette closes with Escape",
+      "result": "ok"
+    },
+    {
+      "name": "theme toggle",
+      "result": "light->dark"
+    },
+    {
+      "name": "refresh dashboard button",
+      "result": "new requests: 1"
+    },
+    {
+      "name": "students search + level filter",
+      "result": "empty-state shown"
+    },
+    {
+      "name": "sessions filters",
+      "result": "Upcoming (0) | Past (9)"
+    },
+    {
+      "name": "schedule week nav (prev/next/today)",
+      "result": "schedule API calls on next-week: 1"
+    },
+    {
+      "name": "earnings tabs",
+      "result": "Try again"
+    },
+    {
+      "name": "notifications page controls",
+      "result": "All | Unread"
+    },
+    {
+      "name": "profile edit mode opens (no save)",
+      "result": "no edit button"
+    },
+    {
+      "name": "chat thread list",
+      "result": "Teaching / Chat Messages yash Raj 8h ago General ok sir give me some minutes RG Riyansh Gupta Oct 27 General ohk let me verify Select a conversation Choose a st"
+    }
+  ],
+  "failedRequests": []
+}
