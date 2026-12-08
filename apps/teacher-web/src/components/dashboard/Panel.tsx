@@ -31,4 +31,4 @@ export function Panel({
 }
 
 export const panelLink =
-  "inline-flex shrink-0 items-center gap-1 rounded-md py-0.5 text-[12px] font-semibold text-brand hover:underline focus-ring";
+  "-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1 text-[12px] font-semibold text-brand hover:underline focus-ring md:-my-1 md:min-h-8";
