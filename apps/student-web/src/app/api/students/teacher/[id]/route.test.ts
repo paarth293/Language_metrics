@@ -12,7 +12,14 @@ vi.mock("@/lib/db", () => ({
     studentProfile: { findUnique: mocks.findStudent, findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
-vi.mock("@repo/live-classes", () => ({ DEMO_CLASS_COINS: 0, DEMO_CLASS_MINUTES: 10, hasUsedDemo: vi.fn() }));
+vi.mock("@repo/live-classes", () => ({
+  DEMO_CLASS_COINS: 0,
+  DEMO_CLASS_MINUTES: 10,
+  hasUsedDemo: vi.fn(),
+  // The real pricing is covered in booking.rules.test.ts; here only the wiring.
+  rateInInrPaise: async (rate: { amount: number }) => rate.amount,
+  classPrice: (rate: { amount: number }, minutes: number) => Math.round((rate.amount * minutes) / 60 / 100),
+}));
 
 import { GET } from "./route";
 
@@ -41,5 +48,20 @@ describe("student-web GET /api/students/teacher/[id]", () => {
   it("answers 404 for a teacher that does not exist", async () => {
     expect((await call(TEACHER)).status).toBe(404);
     expect(mocks.findTeacher).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns a ₹212 rate as 212 coins, never 21200", async () => {
+    mocks.findTeacher.mockResolvedValue({
+      userId: TEACHER,
+      name: "T",
+      bio: null,
+      status: "APPROVED",
+      languages: [],
+      reviews: [],
+      availability: [],
+      rates: [{ id: "r1", type: "HOURLY", amount: 21200, currency: "INR" }],
+    });
+    const body = await (await call(TEACHER)).json();
+    expect(body.rates[0]).toMatchObject({ amount: 21200, coins: 212, displayAmount: 21200, displayCurrency: "INR" });
   });
 });
