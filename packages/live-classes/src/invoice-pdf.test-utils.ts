@@ -63,8 +63,8 @@ export async function extractPdfPageTexts(pdf: Buffer): Promise<string[]> {
     const fontMaps = new Map<string, Map<number, string>>();
     for (const [name] of fontDict?.entries() ?? []) {
       const font = fontDict!.lookup(name, PDFDict);
-      const toUnicode = font.lookupMaybe(PDFName.of("ToUnicode"), PDFRawStream);
-      if (toUnicode) fontMaps.set(name.decodeText(), parseToUnicode(streamText(toUnicode)));
+      const toUnicode = font.lookup(PDFName.of("ToUnicode"));
+      if (toUnicode instanceof PDFRawStream) fontMaps.set(name.decodeText(), parseToUnicode(streamText(toUnicode)));
     }
 
     const contents = page.node.Contents();
