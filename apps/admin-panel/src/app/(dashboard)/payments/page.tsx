@@ -3,6 +3,7 @@ import { db } from "@repo/database";
 import { requireAdmin } from "@/lib/guards";
 import Link from "next/link";
 import { Pagination } from "@/components/Pagination";
+import { formatInr } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +64,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ q?: 
           <div>
             <div className="flex items-center gap-2.5">
               <h2 id="payments-directory-title" className="text-[16px] font-bold tracking-[-0.02em] text-[var(--lm-ink-strong)]">Transactions</h2>
-              <span className="rounded-full bg-[var(--lm-teal-soft)] px-2 py-1 font-mono text-[10px] font-semibold text-[var(--lm-teal-deep)]">{totalCount} records</span>
+              <span className="rounded-full bg-[var(--lm-teal-soft)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--lm-teal-deep)]">{totalCount} records</span>
             </div>
             <p className="mt-1.5 text-[11px] text-[var(--lm-muted)]">Global transaction ledger.</p>
           </div>
@@ -74,13 +75,13 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ q?: 
             <caption className="sr-only">Payments directory</caption>
             <thead>
               <tr className="border-b border-[var(--lm-line)] bg-[var(--lm-paper-muted)]">
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Order ID</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Student</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Total Paid</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">LM Share</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Teacher Share</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Status</th>
-                <th scope="col" className="px-5 py-2.5 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Order ID</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Student</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Total Paid</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">LM Share</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Teacher Share</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Status</th>
+                <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--lm-line)]">
@@ -96,16 +97,16 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ q?: 
                     </td>
                     <td className="px-5 py-3">
                       <p className="text-[12px] font-bold text-[var(--lm-ink)]">{payment.user.email}</p>
-                      <p className="mt-0.5 text-[10px] text-[var(--lm-subtle)] capitalize">{payment.user.role.toLowerCase()}</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--lm-subtle)] capitalize">{payment.user.role.toLowerCase()}</p>
                     </td>
                     <td className="px-5 py-3">
-                      <p className="text-[12px] font-semibold text-[var(--lm-ink-strong)]">{(payment.amount / 100).toFixed(2)}</p>
+                      <p className="text-[12px] font-semibold text-[var(--lm-ink-strong)]">{formatInr(payment.amount)}</p>
                     </td>
                     <td className="px-5 py-3">
-                      <p className="text-[12px] font-medium text-[var(--lm-teal)]">{(lmShare / 100).toFixed(2)}</p>
+                      <p className="text-[12px] font-medium text-[var(--brand-gold-text)]">{formatInr(lmShare)}</p>
                     </td>
                     <td className="px-5 py-3">
-                      <p className="text-[12px] font-medium text-[var(--lm-ink)]">{(teacherShare / 100).toFixed(2)}</p>
+                      <p className="text-[12px] font-medium text-[var(--lm-ink)]">{formatInr(teacherShare)}</p>
                     </td>
                     <td className="px-5 py-3">
                       <span className={getStatusStyle(payment.status)}>
