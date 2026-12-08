@@ -15,7 +15,9 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1120.0",
     "@aws-sdk/s3-request-presigner": "^3.1120.0",
+    "@repo/api-contracts": "*",
     "@repo/auth": "*",
+    "@repo/currency": "*",
     "@repo/database": "*",
     "@repo/livekit": "*",
     "@repo/logger": "*",
