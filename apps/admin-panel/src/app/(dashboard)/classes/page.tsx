@@ -96,6 +96,7 @@ export default async function ClassesPage(props: {
                   <td className="py-3.5 px-5 text-right">
                     <Link
                       href={`/classes/${booking.id}`}
+                      prefetch={false}
                       style={{ border: "1px solid var(--border-strong)", color: "var(--text-muted)" }}
                       className="inline-block px-3 py-1 rounded text-[12px] font-medium hover:bg-[var(--surface-inset)] hover:text-[var(--text)] transition-colors">
                       View Details
