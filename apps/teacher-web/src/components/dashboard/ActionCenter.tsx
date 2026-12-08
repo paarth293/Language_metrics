@@ -33,7 +33,7 @@ function Ring({ percent }: { percent: number }) {
           strokeDashoffset={c * (1 - percent / 100)}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-mono text-[13px] font-semibold text-text">{percent}%</span>
+      <span className="absolute inset-0 flex items-center justify-center lm-figure text-[13px] font-semibold text-text">{percent}%</span>
     </div>
   );
 }
