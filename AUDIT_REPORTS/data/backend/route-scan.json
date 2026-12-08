@@ -1,0 +1,4317 @@
+[
+ {
+  "app": "student-web",
+  "path": "/api/auth/login",
+  "file": "apps/student-web/src/app/api/auth/login/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/db",
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/rate-limit",
+   "lib/validation",
+   "lib/login-lockout"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/auth/logout",
+  "file": "apps/student-web/src/app/api/auth/logout/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/lib/auth-routes.test.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/auth/me",
+  "file": "apps/student-web/src/app/api/auth/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "verifyAccessToken"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "apps/student-web/src/lib/fetch-with-refresh.test.ts",
+   "apps/teacher-web/src/app/api/auth/me/route.resilience.test.ts",
+   "apps/teacher-web/src/app/api/auth/onboarding/route.test.ts",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "tests/e2e/teacher-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/db",
+   "lib/api-cache"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/auth/refresh",
+  "file": "apps/student-web/src/app/api/auth/refresh/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/admin-panel/src/app/api/auth/refresh/route.test.ts",
+   "apps/student-web/src/app/api/auth/refresh/route.test.ts",
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "apps/student-web/src/lib/fetch-with-refresh.test.ts",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/auth/silent-refresh",
+  "file": "apps/student-web/src/app/api/auth/silent-refresh/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/proxy.auth.test.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/db",
+   "lib/auth-unavailable"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/coins/balance",
+  "file": "apps/student-web/src/app/api/coins/balance/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "packages/logger/src/no-console.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/coin-service"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/cron/reconcile-payments",
+  "file": "apps/student-web/src/app/api/cron/reconcile-payments/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "CRON_SECRET"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/vercel-config.test.ts",
+   "tests/payment-security/06-reconciliation.test.ts",
+   "tests/payment-security/issue-10-order-before-cashfree.test.ts",
+   "tests/payment-security/issue-20-cron-safety.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "student-web",
+  "path": "/api/cron/reconcile-sessions",
+  "file": "apps/student-web/src/app/api/cron/reconcile-sessions/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "CRON_SECRET"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/vercel-config.test.ts",
+   "tests/payment-security/issue-20-cron-safety.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "student-web",
+  "path": "/api/health",
+  "file": "apps/student-web/src/app/api/health/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": true,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/invoices",
+  "file": "apps/student-web/src/app/api/invoices/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/earnings/page.coin-format.test.tsx",
+   "apps/teacher-web/src/app/teacher/earnings/page.wallet-paging.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/invoices/[id]/download",
+  "file": "apps/student-web/src/app/api/invoices/[id]/download/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/live/token",
+  "file": "apps/student-web/src/app/api/live/token/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/classroom/src/LiveClassroom.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/live/[sessionId]/end",
+  "file": "apps/student-web/src/app/api/live/[sessionId]/end/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/live/[sessionId]/meter",
+  "file": "apps/student-web/src/app/api/live/[sessionId]/meter/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/live/[sessionId]/recording",
+  "file": "apps/student-web/src/app/api/live/[sessionId]/recording/route.ts",
+  "methods": [
+   "POST",
+   "DELETE"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/live/[sessionId]/status",
+  "file": "apps/student-web/src/app/api/live/[sessionId]/status/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/payments/create-order",
+  "file": "apps/student-web/src/app/api/payments/create-order/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts",
+   "tests/payment-security/01-tampered-amount.test.ts",
+   "tests/payment-security/02-fake-callback.test.ts",
+   "tests/payment-security/03-webhooks.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/06-reconciliation.test.ts",
+   "tests/payment-security/07-payment-methods.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/10-db-integrity.test.ts",
+   "tests/payment-security/issue-05-webhook-dead-letter.test.ts",
+   "tests/payment-security/issue-06-webhook-events.test.ts",
+   "tests/payment-security/issue-07-coin-payment-record.test.ts",
+   "tests/payment-security/issue-08-order-state-machine.test.ts",
+   "tests/payment-security/issue-08c-payment-logging.test.ts",
+   "tests/payment-security/issue-10-order-before-cashfree.test.ts",
+   "tests/payment-security/issue-10-retry-reuse.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts",
+   "tests/payment-security/issue-20-cron-safety.test.ts",
+   "tests/payment-security/teacher-web-topup.test.ts"
+  ],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/payments/verify-payment",
+  "file": "apps/student-web/src/app/api/payments/verify-payment/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/payment-security/02-fake-callback.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/07-payment-methods.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/10-db-integrity.test.ts",
+   "tests/payment-security/issue-06-webhook-events.test.ts",
+   "tests/payment-security/issue-07-coin-payment-record.test.ts",
+   "tests/payment-security/issue-08-order-state-machine.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts",
+   "tests/payment-security/teacher-web-topup.test.ts"
+  ],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/chat",
+  "file": "apps/student-web/src/app/api/students/chat/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "booking",
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/app/(authenticated)/chat/page.polling.test.tsx",
+   "apps/student-web/src/app/(authenticated)/chat/page.test.tsx",
+   "apps/teacher-web/src/app/student/chat/page.polling.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/sanitize",
+   "lib/chat-threads"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/chat/[teacherId]",
+  "file": "apps/student-web/src/app/api/students/chat/[teacherId]/route.ts",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "teacherProfile",
+   "booking",
+   "chatMessage"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [
+   "apps/student-web/src/app/(authenticated)/chat/page.polling.test.tsx",
+   "apps/student-web/src/app/(authenticated)/chat/page.test.tsx",
+   "apps/teacher-web/src/app/student/chat/page.polling.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/sanitize",
+   "lib/validation",
+   "lib/rate-limit",
+   "lib/storage",
+   "lib/chat-messages"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/classes",
+  "file": "apps/student-web/src/app/api/students/classes/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/cache-isolation.test.ts",
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/classes/[id]/cancel",
+  "file": "apps/student-web/src/app/api/students/classes/[id]/cancel/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/classes/[id]/livekit-token",
+  "file": "apps/student-web/src/app/api/students/classes/[id]/livekit-token/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/classes/[id]/reschedule",
+  "file": "apps/student-web/src/app/api/students/classes/[id]/reschedule/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/api-cache"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/complaints",
+  "file": "apps/student-web/src/app/api/students/complaints/route.ts",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "complaint"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/dashboard",
+  "file": "apps/student-web/src/app/api/students/dashboard/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "studentProfile",
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/components/layout/AppShell.parallel-auth.test.tsx",
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "packages/ui/src/cache-isolation.test.ts",
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/device-tokens",
+  "file": "apps/student-web/src/app/api/students/device-tokens/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "deviceToken"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/discover",
+  "file": "apps/student-web/src/app/api/students/discover/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "studentProfile",
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/api-cache",
+   "lib/languages",
+   "lib/validation",
+   "lib/discover-query",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/me",
+  "file": "apps/student-web/src/app/api/students/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/resource-cache.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "features/student/services/student-service"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/notifications",
+  "file": "apps/student-web/src/app/api/students/notifications/route.ts",
+  "methods": [
+   "GET",
+   "PUT",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "notification"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/components/layout/UnreadDeduplication.test.tsx",
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/notifications/unread-count",
+  "file": "apps/student-web/src/app/api/students/notifications/unread-count/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "notification"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/components/layout/UnreadDeduplication.test.tsx",
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/payments/cashfree/order",
+  "file": "apps/student-web/src/app/api/students/payments/cashfree/order/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/payment-security/01-tampered-amount.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/06-reconciliation.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/issue-02-recording-double-charge.test.ts",
+   "tests/payment-security/issue-10-order-before-cashfree.test.ts"
+  ],
+  "imports": [
+   "lib/rate-limit",
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/payments/cashfree/verify",
+  "file": "apps/student-web/src/app/api/students/payments/cashfree/verify/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/issue-02-recording-double-charge.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts"
+  ],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/profile/change-password",
+  "file": "apps/student-web/src/app/api/students/profile/change-password/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "csrf",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/rate-limit",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/profile/request-deletion",
+  "file": "apps/student-web/src/app/api/students/profile/request-deletion/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "booking",
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/redis-session",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/profile",
+  "file": "apps/student-web/src/app/api/students/profile/route.ts",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/recordings",
+  "file": "apps/student-web/src/app/api/students/recordings/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "classSession"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/logger/src/no-console.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/teacher/[id]/book",
+  "file": "apps/student-web/src/app/api/students/teacher/[id]/book/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [
+   "packages/logger/src/no-console.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/api-cache",
+   "lib/validation",
+   "lib/rate-limit",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/teacher/[id]",
+  "file": "apps/student-web/src/app/api/students/teacher/[id]/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "teacherProfile",
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/students/wallet",
+  "file": "apps/student-web/src/app/api/students/wallet/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "coinTransaction"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/cache-isolation.test.ts",
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/auth/mobile/login",
+  "file": "apps/student-web/src/app/api/v1/auth/mobile/login/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit",
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/auth/mobile/logout",
+  "file": "apps/student-web/src/app/api/v1/auth/mobile/logout/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/auth/mobile/refresh",
+  "file": "apps/student-web/src/app/api/v1/auth/mobile/refresh/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit",
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/bookings",
+  "file": "apps/student-web/src/app/api/v1/bookings/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "teacherProfile",
+   "booking",
+   "classSession"
+  ],
+  "rawSql": false,
+  "txn": true,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/logger/src/no-console.test.ts"
+  ],
+  "imports": [
+   "lib/db",
+   "lib/auth-mobile",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/classes",
+  "file": "apps/student-web/src/app/api/v1/classes/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/auth-mobile"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/classes/[id]/meter",
+  "file": "apps/student-web/src/app/api/v1/classes/[id]/meter/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth-mobile"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/classes/[id]/token",
+  "file": "apps/student-web/src/app/api/v1/classes/[id]/token/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth-mobile"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/invoices",
+  "file": "apps/student-web/src/app/api/v1/invoices/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth-mobile",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/invoices/[id]/download",
+  "file": "apps/student-web/src/app/api/v1/invoices/[id]/download/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth-mobile",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/me",
+  "file": "apps/student-web/src/app/api/v1/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "user",
+   "studentProfile",
+   "coinTransaction"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/auth-mobile"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/teachers",
+  "file": "apps/student-web/src/app/api/v1/teachers/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts"
+  ],
+  "imports": [
+   "lib/db"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/v1/wallet/balance",
+  "file": "apps/student-web/src/app/api/v1/wallet/balance/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth-mobile",
+   "lib/coin-service"
+  ]
+ },
+ {
+  "app": "student-web",
+  "path": "/api/webhooks/cashfree",
+  "file": "apps/student-web/src/app/api/webhooks/cashfree/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "webhook-signature"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts",
+   "tests/payment-security/03-webhooks.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/07-payment-methods.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/issue-02-recording-double-charge.test.ts",
+   "tests/payment-security/issue-05-webhook-dead-letter.test.ts",
+   "tests/payment-security/issue-06-webhook-events.test.ts",
+   "tests/payment-security/issue-07-coin-payment-record.test.ts",
+   "tests/payment-security/issue-08-order-state-machine.test.ts",
+   "tests/payment-security/issue-08c-payment-logging.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts",
+   "tests/payment-security/teacher-web-topup.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "student-web",
+  "path": "/api/webhooks/livekit",
+  "file": "apps/student-web/src/app/api/webhooks/livekit/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "webhook-signature"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/admin/teachers",
+  "file": "apps/teacher-web/src/app/api/admin/teachers/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/admin/teachers/[id]",
+  "file": "apps/teacher-web/src/app/api/admin/teachers/[id]/route.ts",
+  "methods": [
+   "PATCH"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/admins/me",
+  "file": "apps/teacher-web/src/app/api/admins/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "features/admin/services/admin-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/check-email",
+  "file": "apps/teacher-web/src/app/api/auth/check-email/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/register/teacher/page.availability.test.tsx",
+   "apps/teacher-web/src/features/auth/services/duplicate-email.test.ts",
+   "tests/e2e/student-email-availability.spec.ts"
+  ],
+  "imports": [
+   "lib/db",
+   "features/auth/validators/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/date-of-birth",
+  "file": "apps/teacher-web/src/app/api/auth/date-of-birth/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "teacherProfile",
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/auth-cache",
+   "features/auth/validators/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/forgot-password/reset",
+  "file": "apps/teacher-web/src/app/api/auth/forgot-password/reset/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/tokens",
+   "lib/redis-client",
+   "features/auth/validators/auth",
+   "lib/rate-limit",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/forgot-password/send-otp",
+  "file": "apps/teacher-web/src/app/api/auth/forgot-password/send-otp/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/otp",
+   "lib/email",
+   "lib/redis-client"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/forgot-password/verify-otp",
+  "file": "apps/teacher-web/src/app/api/auth/forgot-password/verify-otp/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/tokens",
+   "lib/redis-client",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/login",
+  "file": "apps/teacher-web/src/app/api/auth/login/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "features/auth/services/auth-service",
+   "features/auth/validators/auth",
+   "lib/rate-limit",
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/login-lockout"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/logout",
+  "file": "apps/teacher-web/src/app/api/auth/logout/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/lib/auth-routes.test.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/me",
+  "file": "apps/teacher-web/src/app/api/auth/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "verifyAccessToken",
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": true,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "apps/student-web/src/lib/fetch-with-refresh.test.ts",
+   "apps/teacher-web/src/app/api/auth/me/route.resilience.test.ts",
+   "apps/teacher-web/src/app/api/auth/onboarding/route.test.ts",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "tests/e2e/teacher-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/db",
+   "lib/api-cache",
+   "lib/auth-cache"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/oauth/callback/google",
+  "file": "apps/teacher-web/src/app/api/auth/oauth/callback/google/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "csrf"
+  ],
+  "roles": [
+   "ADMIN",
+   "TEACHER",
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "oAuthAccount",
+   "user",
+   "studentProfile",
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/oauth",
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/db",
+   "types"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/oauth/google",
+  "file": "apps/teacher-web/src/app/api/auth/oauth/google/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "csrf"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/oauth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/onboarding",
+  "file": "apps/teacher-web/src/app/api/auth/onboarding/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "verifyAccessToken",
+   "inline-role-check"
+  ],
+  "roles": [
+   "TEACHER",
+   "STUDENT"
+  ],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "studentProfile",
+   "teacherProfile",
+   "teacherDocument"
+  ],
+  "rawSql": false,
+  "txn": true,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/tokens",
+   "lib/db",
+   "lib/auth-cache",
+   "lib/languages",
+   "features/auth/validators/auth",
+   "lib/uploaded-file-url"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/profile",
+  "file": "apps/teacher-web/src/app/api/auth/profile/route.ts",
+  "methods": [
+   "GET",
+   "PATCH"
+  ],
+  "guards": [
+   "verifyAccessToken",
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [
+   "user",
+   "studentProfile",
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/tokens",
+   "lib/db",
+   "lib/auth-cache"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/refresh",
+  "file": "apps/teacher-web/src/app/api/auth/refresh/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/admin-panel/src/app/api/auth/refresh/route.test.ts",
+   "apps/student-web/src/app/api/auth/refresh/route.test.ts",
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "apps/student-web/src/lib/fetch-with-refresh.test.ts",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/auth-unavailable",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/register/student",
+  "file": "apps/teacher-web/src/app/api/auth/register/student/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/features/auth/services/duplicate-email.test.ts",
+   "tests/e2e/student-email-availability.spec.ts"
+  ],
+  "imports": [
+   "lib/db",
+   "lib/redis-client",
+   "lib/email",
+   "lib/rate-limit",
+   "features/auth/validators/auth",
+   "features/auth/services/auth-service",
+   "lib/tokens",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/register/teacher",
+  "file": "apps/teacher-web/src/app/api/auth/register/teacher/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/features/auth/services/duplicate-email.test.ts"
+  ],
+  "imports": [
+   "lib/db",
+   "lib/redis-client",
+   "lib/email",
+   "lib/rate-limit",
+   "features/auth/validators/auth",
+   "lib/memory-otp-store",
+   "features/auth/services/auth-service",
+   "lib/tokens",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/resend-verification",
+  "file": "apps/teacher-web/src/app/api/auth/resend-verification/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "user",
+   "emailVerificationCode"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/otp",
+   "lib/email",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/send-otp",
+  "file": "apps/teacher-web/src/app/api/auth/send-otp/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "user",
+   "emailVerificationCode"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/redis-client",
+   "lib/otp",
+   "lib/zoho-mailer",
+   "lib/rate-limit",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/send-registration-otp",
+  "file": "apps/teacher-web/src/app/api/auth/send-registration-otp/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/register/teacher/page.availability.test.tsx",
+   "apps/teacher-web/src/features/auth/services/duplicate-email.test.ts",
+   "apps/teacher-web/src/lib/otp-console.test.ts",
+   "tests/e2e/student-email-availability.spec.ts"
+  ],
+  "imports": [
+   "lib/db",
+   "lib/redis-client",
+   "lib/otp",
+   "lib/email",
+   "lib/rate-limit",
+   "lib/memory-otp-store",
+   "lib/dev-console"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/silent-refresh",
+  "file": "apps/teacher-web/src/app/api/auth/silent-refresh/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "inline-role-check"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/proxy.auth.test.ts"
+  ],
+  "imports": [
+   "lib/tokens",
+   "lib/redis-session",
+   "lib/db",
+   "lib/auth-routes",
+   "lib/auth-unavailable"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/upload",
+  "file": "apps/teacher-web/src/app/api/auth/upload/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "verifyAccessToken",
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/rate-limit",
+   "lib/tokens",
+   "lib/storage"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/verify-email",
+  "file": "apps/teacher-web/src/app/api/auth/verify-email/route.ts",
+  "methods": [
+   "POST",
+   "GET"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "user",
+   "emailVerificationCode"
+  ],
+  "rawSql": false,
+  "txn": true,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/otp",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/verify-otp",
+  "file": "apps/teacher-web/src/app/api/auth/verify-otp/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "user",
+   "emailVerificationCode"
+  ],
+  "rawSql": false,
+  "txn": true,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/redis-client",
+   "lib/otp",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/auth/verify-registration-otp",
+  "file": "apps/teacher-web/src/app/api/auth/verify-registration-otp/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/redis-client",
+   "lib/otp",
+   "lib/rate-limit",
+   "lib/memory-otp-store"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/cron/reconcile-payments",
+  "file": "apps/teacher-web/src/app/api/cron/reconcile-payments/route.ts",
+  "methods": [],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/vercel-config.test.ts",
+   "tests/payment-security/06-reconciliation.test.ts",
+   "tests/payment-security/issue-10-order-before-cashfree.test.ts",
+   "tests/payment-security/issue-20-cron-safety.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/cron/reconcile-sessions",
+  "file": "apps/teacher-web/src/app/api/cron/reconcile-sessions/route.ts",
+  "methods": [],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/vercel-config.test.ts",
+   "tests/payment-security/issue-20-cron-safety.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/health",
+  "file": "apps/teacher-web/src/app/api/health/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": true,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/invoices",
+  "file": "apps/teacher-web/src/app/api/invoices/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "TEACHER",
+   "STUDENT",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/earnings/page.coin-format.test.tsx",
+   "apps/teacher-web/src/app/teacher/earnings/page.wallet-paging.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/invoices/[id]/download",
+  "file": "apps/teacher-web/src/app/api/invoices/[id]/download/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "TEACHER",
+   "STUDENT",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/live/token",
+  "file": "apps/teacher-web/src/app/api/live/token/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/classroom/src/LiveClassroom.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/live/[sessionId]/end",
+  "file": "apps/teacher-web/src/app/api/live/[sessionId]/end/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/live/[sessionId]/meter",
+  "file": "apps/teacher-web/src/app/api/live/[sessionId]/meter/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/live/[sessionId]/recording",
+  "file": "apps/teacher-web/src/app/api/live/[sessionId]/recording/route.ts",
+  "methods": [
+   "POST",
+   "DELETE"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/live/[sessionId]/status",
+  "file": "apps/teacher-web/src/app/api/live/[sessionId]/status/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/monitoring",
+  "file": "apps/teacher-web/src/app/api/monitoring/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "studentProfile",
+   "teacherProfile",
+   "booking"
+  ],
+  "rawSql": true,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/db",
+   "lib/redis-client"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/payments/create-order",
+  "file": "apps/teacher-web/src/app/api/payments/create-order/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts",
+   "tests/payment-security/01-tampered-amount.test.ts",
+   "tests/payment-security/02-fake-callback.test.ts",
+   "tests/payment-security/03-webhooks.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/06-reconciliation.test.ts",
+   "tests/payment-security/07-payment-methods.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/10-db-integrity.test.ts",
+   "tests/payment-security/issue-05-webhook-dead-letter.test.ts",
+   "tests/payment-security/issue-06-webhook-events.test.ts",
+   "tests/payment-security/issue-07-coin-payment-record.test.ts",
+   "tests/payment-security/issue-08-order-state-machine.test.ts",
+   "tests/payment-security/issue-08c-payment-logging.test.ts",
+   "tests/payment-security/issue-10-order-before-cashfree.test.ts",
+   "tests/payment-security/issue-10-retry-reuse.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts",
+   "tests/payment-security/issue-20-cron-safety.test.ts",
+   "tests/payment-security/teacher-web-topup.test.ts"
+  ],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/payments/verify-payment",
+  "file": "apps/teacher-web/src/app/api/payments/verify-payment/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/payment-security/02-fake-callback.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/07-payment-methods.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/10-db-integrity.test.ts",
+   "tests/payment-security/issue-06-webhook-events.test.ts",
+   "tests/payment-security/issue-07-coin-payment-record.test.ts",
+   "tests/payment-security/issue-08-order-state-machine.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts",
+   "tests/payment-security/teacher-web-topup.test.ts"
+  ],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/chat",
+  "file": "apps/teacher-web/src/app/api/students/chat/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "booking",
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/app/(authenticated)/chat/page.polling.test.tsx",
+   "apps/student-web/src/app/(authenticated)/chat/page.test.tsx",
+   "apps/teacher-web/src/app/student/chat/page.polling.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/chat-threads",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/chat/[teacherId]",
+  "file": "apps/teacher-web/src/app/api/students/chat/[teacherId]/route.ts",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "chatMessage"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [
+   "apps/student-web/src/app/(authenticated)/chat/page.polling.test.tsx",
+   "apps/student-web/src/app/(authenticated)/chat/page.test.tsx",
+   "apps/teacher-web/src/app/student/chat/page.polling.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/chat-messages",
+   "lib/chat-access",
+   "lib/sanitize",
+   "lib/rate-limit",
+   "lib/storage"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/classes",
+  "file": "apps/teacher-web/src/app/api/students/classes/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/cache-isolation.test.ts",
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/classes/[id]/cancel",
+  "file": "apps/teacher-web/src/app/api/students/classes/[id]/cancel/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/classes/[id]/livekit-token",
+  "file": "apps/teacher-web/src/app/api/students/classes/[id]/livekit-token/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT",
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/complaints",
+  "file": "apps/teacher-web/src/app/api/students/complaints/route.ts",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "complaint"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/dashboard",
+  "file": "apps/teacher-web/src/app/api/students/dashboard/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "studentProfile",
+   "booking"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/components/layout/AppShell.parallel-auth.test.tsx",
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "packages/ui/src/cache-isolation.test.ts",
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/device-tokens",
+  "file": "apps/teacher-web/src/app/api/students/device-tokens/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "deviceToken"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/discover",
+  "file": "apps/teacher-web/src/app/api/students/discover/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "teacherProfile",
+   "review"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/api-cache",
+   "lib/student-currency",
+   "lib/languages"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/me",
+  "file": "apps/teacher-web/src/app/api/students/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/resource-cache.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "features/student/services/student-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/notifications",
+  "file": "apps/teacher-web/src/app/api/students/notifications/route.ts",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "notification"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/components/layout/UnreadDeduplication.test.tsx",
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/validation",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/notifications/unread-count",
+  "file": "apps/teacher-web/src/app/api/students/notifications/unread-count/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "notification"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/components/layout/UnreadDeduplication.test.tsx",
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/payments/cashfree/order",
+  "file": "apps/teacher-web/src/app/api/students/payments/cashfree/order/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/payment-security/01-tampered-amount.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/06-reconciliation.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/issue-02-recording-double-charge.test.ts",
+   "tests/payment-security/issue-10-order-before-cashfree.test.ts"
+  ],
+  "imports": [
+   "lib/rate-limit",
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/payments/cashfree/verify",
+  "file": "apps/teacher-web/src/app/api/students/payments/cashfree/verify/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/05-idor.test.ts",
+   "tests/payment-security/issue-02-recording-double-charge.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts"
+  ],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/profile/change-password",
+  "file": "apps/teacher-web/src/app/api/students/profile/change-password/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "user"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/profile/request-deletion",
+  "file": "apps/teacher-web/src/app/api/students/profile/request-deletion/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "booking",
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/profile",
+  "file": "apps/teacher-web/src/app/api/students/profile/route.ts",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/auth-cache",
+   "lib/student-currency",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/recordings",
+  "file": "apps/teacher-web/src/app/api/students/recordings/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "classSession"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "packages/logger/src/no-console.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/teacher/[id]/book",
+  "file": "apps/teacher-web/src/app/api/students/teacher/[id]/book/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [
+   "packages/logger/src/no-console.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/api-cache",
+   "lib/validation",
+   "lib/rate-limit",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/teacher/[id]",
+  "file": "apps/teacher-web/src/app/api/students/teacher/[id]/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "teacherProfile",
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/sanitize",
+   "lib/student-currency"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/students/wallet",
+  "file": "apps/teacher-web/src/app/api/students/wallet/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "STUDENT"
+  ],
+  "validation": [],
+  "models": [
+   "coinTransaction"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/cache-isolation.test.ts",
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/chat",
+  "file": "apps/teacher-web/src/app/api/teachers/chat/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "booking",
+   "studentProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/chat/page.polling.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/chat-threads",
+   "lib/sanitize"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/chat/[studentId]",
+  "file": "apps/teacher-web/src/app/api/teachers/chat/[studentId]/route.ts",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth",
+   "rate-limit"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "chatMessage"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/chat/page.polling.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/chat-messages",
+   "lib/chat-access",
+   "lib/sanitize",
+   "lib/rate-limit",
+   "lib/storage"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/dashboard",
+  "file": "apps/teacher-web/src/app/api/teachers/dashboard/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/dashboard/page.polling.test.tsx",
+   "apps/teacher-web/src/components/layout/AppShell.parallel-auth.test.tsx",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts",
+   "packages/ui/src/resource-cache.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/earnings",
+  "file": "apps/teacher-web/src/app/api/teachers/earnings/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/earnings/page.coin-format.test.tsx",
+   "apps/teacher-web/src/app/teacher/earnings/page.wallet-paging.test.tsx",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "packages/ui/src/cache-isolation.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/me",
+  "file": "apps/teacher-web/src/app/api/teachers/me/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/notifications",
+  "file": "apps/teacher-web/src/app/api/teachers/notifications/route.ts",
+  "methods": [
+   "GET",
+   "PUT",
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [
+   "notification"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/notifications/unread-count",
+  "file": "apps/teacher-web/src/app/api/teachers/notifications/unread-count/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [
+   "notification"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/profile",
+  "file": "apps/teacher-web/src/app/api/teachers/profile/route.ts",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [
+   "zod",
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/auth-cache",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/schedule",
+  "file": "apps/teacher-web/src/app/api/teachers/schedule/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [
+   "booking"
+  ],
+  "rawSql": true,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "lib/db"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/session/token",
+  "file": "apps/teacher-web/src/app/api/teachers/session/token/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER",
+   "ADMIN"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/settings",
+  "file": "apps/teacher-web/src/app/api/teachers/settings/route.ts",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [
+   "zod",
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/students",
+  "file": "apps/teacher-web/src/app/api/teachers/students/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "packages/ui/src/cache-isolation.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "features/teacher/services/teacher-service"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/teachers/wallet",
+  "file": "apps/teacher-web/src/app/api/teachers/wallet/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAuth"
+  ],
+  "roles": [
+   "TEACHER"
+  ],
+  "validation": [],
+  "models": [
+   "coinTransaction"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/earnings/page.coin-format.test.tsx",
+   "apps/teacher-web/src/app/teacher/earnings/page.wallet-paging.test.tsx",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "packages/ui/src/cache-isolation.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/db",
+   "lib/ledger-page"
+  ]
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/webhooks/cashfree",
+  "file": "apps/teacher-web/src/app/api/webhooks/cashfree/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "webhook-signature"
+  ],
+  "roles": [],
+  "validation": [
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts",
+   "tests/payment-security/03-webhooks.test.ts",
+   "tests/payment-security/04-race.test.ts",
+   "tests/payment-security/07-payment-methods.test.ts",
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/issue-02-recording-double-charge.test.ts",
+   "tests/payment-security/issue-05-webhook-dead-letter.test.ts",
+   "tests/payment-security/issue-06-webhook-events.test.ts",
+   "tests/payment-security/issue-07-coin-payment-record.test.ts",
+   "tests/payment-security/issue-08-order-state-machine.test.ts",
+   "tests/payment-security/issue-08c-payment-logging.test.ts",
+   "tests/payment-security/issue-12-alerts-and-retries.test.ts",
+   "tests/payment-security/teacher-web-topup.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "teacher-web",
+  "path": "/api/webhooks/livekit",
+  "file": "apps/teacher-web/src/app/api/webhooks/livekit/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "webhook-signature"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/student-web/src/proxy.test.ts"
+  ],
+  "imports": []
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/invoices/sync",
+  "file": "apps/admin-panel/src/app/api/admin/invoices/sync/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*",
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/invoices/[id]/download",
+  "file": "apps/admin-panel/src/app/api/admin/invoices/[id]/download/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAdmin*",
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/invoices/[id]/resend",
+  "file": "apps/admin-panel/src/app/api/admin/invoices/[id]/resend/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*",
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/live/costs",
+  "file": "apps/admin-panel/src/app/api/admin/live/costs/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/e2e/isolated/1-admin-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/api-auth"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/live/review",
+  "file": "apps/admin-panel/src/app/api/admin/live/review/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/api-auth"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/live/rooms",
+  "file": "apps/admin-panel/src/app/api/admin/live/rooms/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/e2e/isolated/1-admin-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/api-auth"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/live/rooms/[sessionId]/end",
+  "file": "apps/admin-panel/src/app/api/admin/live/rooms/[sessionId]/end/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [
+   "classSession"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/live/rooms/[sessionId]/kick",
+  "file": "apps/admin-panel/src/app/api/admin/live/rooms/[sessionId]/kick/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/payments/[orderId]/invoice",
+  "file": "apps/admin-panel/src/app/api/admin/payments/[orderId]/invoice/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*",
+   "rate-limit"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit",
+   "lib/rate-limit"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/payments/[orderId]/refund",
+  "file": "apps/admin-panel/src/app/api/admin/payments/[orderId]/refund/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [
+   "zod",
+   "parse"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [
+   "tests/payment-security/08-refunds.test.ts",
+   "tests/payment-security/issue-08c-payment-logging.test.ts"
+  ],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/admin/users/[userId]/coins",
+  "file": "apps/admin-panel/src/app/api/admin/users/[userId]/coins/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [
+   "zod",
+   "parse",
+   "local-validators"
+  ],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/security",
+   "lib/validators",
+   "lib/coin-adjustments"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/auth/login",
+  "file": "apps/admin-panel/src/app/api/auth/login/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "csrf"
+  ],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "tests/e2e/isolated/2-student-journey.spec.ts"
+  ],
+  "imports": [
+   "lib/auth-service"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/auth/logout",
+  "file": "apps/admin-panel/src/app/api/auth/logout/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [
+   "apps/teacher-web/src/lib/auth-routes.test.ts"
+  ],
+  "imports": [
+   "lib/session",
+   "lib/audit"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/auth/refresh",
+  "file": "apps/admin-panel/src/app/api/auth/refresh/route.ts",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "adminUser"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": false,
+  "tests": [
+   "apps/admin-panel/src/app/api/auth/refresh/route.test.ts",
+   "apps/student-web/src/app/api/auth/refresh/route.test.ts",
+   "apps/student-web/src/lib/auth-client.resource-fetch.test.tsx",
+   "apps/student-web/src/lib/fetch-with-refresh.test.ts",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts"
+  ],
+  "imports": [
+   "lib/auth",
+   "lib/redis-session",
+   "lib/auth-unavailable"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/health",
+  "file": "apps/admin-panel/src/app/api/health/route.ts",
+  "methods": [
+   "GET"
+  ],
+  "guards": [],
+  "roles": [],
+  "validation": [],
+  "models": [],
+  "rawSql": true,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": false,
+  "tests": [],
+  "imports": [
+   "lib/redis-session"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/payouts/[id]",
+  "file": "apps/admin-panel/src/app/api/payouts/[id]/route.ts",
+  "methods": [
+   "PATCH"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "payout"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": false,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit",
+   "lib/validators"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/teachers/[id]",
+  "file": "apps/admin-panel/src/app/api/teachers/[id]/route.ts",
+  "methods": [
+   "PATCH"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [
+   "apps/teacher-web/src/app/teacher/chat/page.polling.test.tsx",
+   "apps/teacher-web/src/app/teacher/dashboard/page.polling.test.tsx",
+   "apps/teacher-web/src/app/teacher/earnings/page.coin-format.test.tsx",
+   "apps/teacher-web/src/app/teacher/earnings/page.wallet-paging.test.tsx",
+   "apps/teacher-web/src/components/layout/TopBar.notifications.test.tsx",
+   "apps/teacher-web/src/lib/auth-client.cache-scope.test.tsx",
+   "apps/teacher-web/src/lib/fetch-with-refresh.test.ts",
+   "packages/ui/src/cache-isolation.test.ts",
+   "packages/ui/src/resource-cache.test.ts"
+  ],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit",
+   "lib/validators",
+   "lib/session"
+  ]
+ },
+ {
+  "app": "admin-panel",
+  "path": "/api/teachers/[id]/status",
+  "file": "apps/admin-panel/src/app/api/teachers/[id]/status/route.ts",
+  "methods": [
+   "POST"
+  ],
+  "guards": [
+   "requireAdmin*"
+  ],
+  "roles": [],
+  "validation": [
+   "local-validators"
+  ],
+  "models": [
+   "teacherProfile"
+  ],
+  "rawSql": false,
+  "txn": false,
+  "ownerHints": true,
+  "idParam": true,
+  "tests": [],
+  "imports": [
+   "lib/api-auth",
+   "lib/audit",
+   "lib/validators",
+   "lib/session"
+  ]
+ }
+]
