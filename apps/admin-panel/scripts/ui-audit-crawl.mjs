@@ -216,7 +216,7 @@ function pageAudit() {
   for (const el of document.querySelectorAll("main *")) {
     if (el.children.length || skip(el) || !visible(el)) continue;
     const t = el.textContent.trim();
-    if (/^[₹$€£+\-−]?0\d+([.,]\d+)?%?$/.test(t) || /^[₹$€£]\s?0\d{1,}\b/.test(t)) paddedNumbers.push({ el: sel(el), text: t });
+    if (/^[₹$€£+\-−]?0\d+%?$/.test(t) || /^[₹$€£+\-−]?0\d+[.,]\d+%?$/.test(t) || /^[₹$€£]\s?0\d+\b/.test(t)) paddedNumbers.push({ el: sel(el), text: t });
     if (/\bNaN\b|\bundefined\b|\[object Object\]|-0\b(?![.\d])/.test(t)) paddedNumbers.push({ el: sel(el), text: t, kind: "bad-value" });
   }
 
