@@ -1,0 +1,66 @@
+diff --git a/packages/database/src/coin-ledger.ts b/packages/database/src/coin-ledger.ts
+index b953af3..8701ab5 100644
+--- a/packages/database/src/coin-ledger.ts
++++ b/packages/database/src/coin-ledger.ts
+@@ -40,6 +40,20 @@ import { db } from "./index";
+ 
+ export type Tx = Prisma.TransactionClient | PrismaClient;
+ 
++/**
++ * Every ledger mutation is "update the balance, then write the ledger row".
++ * Given the root client those are two separate commits, so a duplicate request
++ * that passes the idempotency pre-check loses at the unique index only AFTER
++ * its balance UPDATE has already committed: the balance moves twice while the
++ * ledger records once. Mutations therefore re-enter themselves inside one
++ * transaction when handed the root client, so the unique-index failure rolls
++ * the balance change back too. A caller already inside a transaction passes
++ * its `tx` and is left alone.
++ */
++function isRootClient(client: Tx): client is PrismaClient {
++  return typeof (client as Partial<PrismaClient>).$transaction === "function";
++}
++
+ export class InsufficientCoinsError extends Error {
+   readonly code = "INSUFFICIENT_COINS";
+   constructor(
+@@ -164,6 +178,7 @@ export async function credit(
+   params: { userId: string; amount: number; type: "PURCHASE" | "BONUS" | "ADJUSTMENT" } & EntryContext,
+   client: Tx = db
+ ): Promise<CoinBalance> {
++  if (isRootClient(client)) return client.$transaction((tx) => credit(params, tx));
+   const { userId, amount, type, ...ctx } = params;
+   if (amount <= 0) throw new Error("credit() requires a positive amount.");
+   if (await alreadyApplied(ctx.idempotencyKey, client)) return getCoinBalance(userId, client);
+diff --git a/packages/database/src/index.ts b/packages/database/src/index.ts
+index b469e9f..b2087dd 100644
+--- a/packages/database/src/index.ts
++++ b/packages/database/src/index.ts
+@@ -42,14 +42,21 @@ declare global {
+   var prismaGlobal: undefined | ReturnType<typeof prismaClientSingleton>;
+ }
+ 
+-// In production (serverless), always create a new client to avoid stale connections.
+-// In development, reuse the global to avoid exhausting connections on HMR.
+-export const db =
+-  process.env.NODE_ENV === "production"
+-    ? prismaClientSingleton()
+-    : (globalThis.prismaGlobal ?? prismaClientSingleton());
++// One PrismaClient per process, in every environment.
++//
++// This used to create a fresh client on every evaluation of this module in
++// production. Next.js evaluates a workspace package once per bundler layer
++// (RSC, SSR, route handlers, server actions), so a single server instance
++// ended up with several clients, each holding its own pool (connection_limit
++// is applied per client). Behind Supabase's transaction-mode PgBouncer that
++// multiplied the server-side connections a warm instance consumed for no
++// benefit. `globalThis` is shared across those layers, so caching the client
++// there gives one pool per instance. Prisma reconnects dropped connections
++// itself and PgBouncer (transaction mode) holds no per-client session state,
++// so reuse carries no stale-connection risk.
++export const db = globalThis.prismaGlobal ?? prismaClientSingleton();
+ 
+-if (process.env.NODE_ENV !== "production") globalThis.prismaGlobal = db;
++globalThis.prismaGlobal = db;
+ 
+ /**
+  * A separate client holding exactly one connection, on DIRECT_URL (not
