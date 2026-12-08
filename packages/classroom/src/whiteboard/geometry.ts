@@ -149,7 +149,7 @@ function isFiniteInBounds(v: unknown, min: number, max: number): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 }
 
-function isValidPoint(raw: unknown): raw is Point {
+export function isValidPoint(raw: unknown): raw is Point {
   if (!raw || typeof raw !== "object") return false;
   const p = raw as { x?: unknown; y?: unknown };
   return isFiniteInBounds(p.x, -20, WHITEBOARD_WIDTH + 20) && isFiniteInBounds(p.y, -20, WHITEBOARD_HEIGHT + 20);

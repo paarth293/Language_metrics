@@ -1,10 +1,12 @@
 "use client";
 
+import { memo } from "react";
 import { VideoTrack, useTracks, type TrackReferenceOrPlaceholder } from "@livekit/components-react";
 import { Track } from "livekit-client";
 import { Eye, EyeOff, Loader2, Minimize2, Scan } from "lucide-react";
 
-export function Stage({
+// Memoised: the shell re-renders on every whiteboard pointer move.
+export const Stage = memo(function Stage({
   otherPartyName,
   videoFit = "contain",
   compact = false,
@@ -42,90 +44,100 @@ export function Stage({
   const main = screenShare ?? remoteCameras[0];
   const hasMainVideo = Boolean(main?.publication?.track);
 
-  if (compact) {
-    if (collapsed) {
-      return (
-        <div className="flex items-center justify-center p-1.5 bg-[#0f0c29] border-t lg:border-t-0 lg:border-l border-white/10 shrink-0">
-          {onToggleCollapsed && (
-            <button
-              type="button"
-              onClick={onToggleCollapsed}
-              aria-label="Show class video"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span className="lg:hidden">Show video</span>
-            </button>
-          )}
-        </div>
-      );
-    }
-
+  if (compact && collapsed) {
     return (
-      <aside
-        aria-label="Class participants video"
-        className="relative flex lg:flex-col gap-2 p-2 h-28 sm:h-32 lg:h-auto lg:w-64 xl:w-72 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0f0c29] shrink-0"
-      >
+      <div className="flex items-center justify-center p-1.5 bg-[#0f0c29] border-t lg:border-t-0 lg:border-l border-white/10 shrink-0">
         {onToggleCollapsed && (
           <button
             type="button"
             onClick={onToggleCollapsed}
-            aria-label="Hide class video"
-            title="Minimize video strip"
-            className="absolute top-3 right-3 z-20 p-1 rounded-md bg-black/60 hover:bg-black/80 text-white/85 transition-colors"
+            aria-label="Show class video"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors"
           >
-            <EyeOff className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5" />
+            <span className="lg:hidden">Show video</span>
           </button>
         )}
-
-        <div className="flex-1 min-w-0 min-h-0 rounded-xl overflow-hidden border border-white/10 bg-black/40">
-          {main ? (
-            <Tile trackRef={main} className="w-full h-full" fit="contain" />
-          ) : (
-            <div className="w-full h-full grid place-items-center px-3 text-center">
-              <p className="text-[11px] text-white/55">Waiting for {otherPartyName}…</p>
-            </div>
-          )}
-        </div>
-
-        <div className="w-28 sm:w-36 lg:w-full lg:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset relative shrink-0">
-          {localCamera && localCamera.publication ? (
-            <VideoTrack trackRef={localCamera} className="absolute inset-0 w-full h-full object-contain -scale-x-100" />
-          ) : (
-            <div className="w-full h-full grid place-items-center">
-              <span className="text-[11px] text-white/50">Camera off</span>
-            </div>
-          )}
-          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/50 text-[10px] text-white/90">
-            You
-          </span>
-        </div>
-      </aside>
+      </div>
     );
   }
 
+  // One element tree for both layouts. Opening the whiteboard only changes
+  // class names here; if it swapped trees, React would unmount the remote
+  // <video>, adaptive stream would pause the subscription, and the picture
+  // would freeze until a new keyframe arrived, out of step with the audio.
   return (
     <div
-      className="flex-1 relative bg-[#0f0c29] min-w-0 min-h-0"
-      onDoubleClick={onToggleFullscreen}
+      aria-label={compact ? "Class participants video" : undefined}
+      role={compact ? "complementary" : undefined}
+      className={
+        compact
+          ? "relative flex lg:flex-col gap-2 p-2 h-28 sm:h-32 lg:h-auto lg:w-64 xl:w-72 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0f0c29] shrink-0"
+          : "flex-1 relative bg-[#0f0c29] min-w-0 min-h-0"
+      }
+      onDoubleClick={compact ? undefined : onToggleFullscreen}
     >
-      {main ? (
-        <div className="absolute inset-0">
-          <Tile trackRef={main} className="w-full h-full" fit={videoFit} />
-        </div>
-      ) : (
-        <div className="w-full h-full grid place-items-center">
-          <div className="text-center text-white/50 px-6">
-            <Loader2 className="w-8 h-8 mx-auto mb-3 animate-spin opacity-70" />
-            <p className="text-sm">Waiting for {otherPartyName} to join…</p>
-            <p className="text-xs mt-1 text-white/30">
-              You are not being charged until they arrive.
-            </p>
+      <div
+        className={
+          compact
+            ? "flex-1 min-w-0 min-h-0 rounded-xl overflow-hidden border border-white/10 bg-black/40"
+            : "absolute inset-0"
+        }
+      >
+        {main ? (
+          <Tile key={main.participant.identity + main.source} trackRef={main} className="w-full h-full" fit={compact ? "contain" : videoFit} />
+        ) : compact ? (
+          <div className="w-full h-full grid place-items-center px-3 text-center">
+            <p className="text-[11px] text-white/55">Waiting for {otherPartyName}…</p>
           </div>
-        </div>
+        ) : (
+          <div className="w-full h-full grid place-items-center">
+            <div className="text-center text-white/50 px-6">
+              <Loader2 className="w-8 h-8 mx-auto mb-3 animate-spin opacity-70" />
+              <p className="text-sm">Waiting for {otherPartyName} to join…</p>
+              <p className="text-xs mt-1 text-white/30">
+                You are not being charged until they arrive.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Self view. Mirrored, because an unmirrored self view is disorienting. */}
+      <div
+        className={
+          compact
+            ? "w-28 sm:w-36 lg:w-full lg:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset relative shrink-0"
+            : "absolute bottom-4 right-4 z-10 w-32 h-24 sm:w-48 sm:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset shadow-lg"
+        }
+      >
+        {localCamera && localCamera.publication ? (
+          <VideoTrack trackRef={localCamera} className="absolute inset-0 w-full h-full object-contain -scale-x-100" />
+        ) : (
+          <div className="w-full h-full grid place-items-center">
+            <span className="text-[11px] text-white/50">Camera off</span>
+          </div>
+        )}
+        {compact && (
+          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/50 text-[10px] text-white/90">
+            You
+          </span>
+        )}
+      </div>
+
+      {compact && onToggleCollapsed && (
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          aria-label="Hide class video"
+          title="Minimize video strip"
+          className="absolute top-3 right-3 z-20 p-1 rounded-md bg-black/60 hover:bg-black/80 text-white/85 transition-colors"
+        >
+          <EyeOff className="w-3.5 h-3.5" />
+        </button>
       )}
 
-      {hasMainVideo && onToggleVideoFit && (
+      {!compact && hasMainVideo && onToggleVideoFit && (
         <button
           type="button"
           onClick={(e) => {
@@ -142,7 +154,7 @@ export function Stage({
       )}
 
       {/* Remaining remote cameras, when a screen share is on stage. */}
-      {screenShare && remoteCameras.length > 0 && (
+      {!compact && screenShare && remoteCameras.length > 0 && (
         <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
           {remoteCameras.map((t) => (
             <Tile
@@ -153,20 +165,9 @@ export function Stage({
           ))}
         </div>
       )}
-
-      {/* Self view. Mirrored, because an unmirrored self view is disorienting. */}
-      <div className="absolute bottom-4 right-4 z-10 w-32 h-24 sm:w-48 sm:h-36 rounded-xl overflow-hidden border border-white/10 bg-surface-inset shadow-lg">
-        {localCamera && localCamera.publication ? (
-          <VideoTrack trackRef={localCamera} className="absolute inset-0 w-full h-full object-contain -scale-x-100" />
-        ) : (
-          <div className="w-full h-full grid place-items-center">
-            <span className="text-[11px] text-white/50">Camera off</span>
-          </div>
-        )}
-      </div>
     </div>
   );
-}
+});
 
 // Preserve the entire camera/share frame by default, or fill the stage when toggled.
 function Tile({
