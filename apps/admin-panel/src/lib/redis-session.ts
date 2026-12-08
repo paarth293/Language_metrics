@@ -40,11 +40,16 @@ if oldVal then
   redis.call("SET", KEYS[3], ARGV[2], "EX", tonumber(ARGV[4]))
   return {"ROTATED", ARGV[2]}
 end
-local rotatedTo = redis.call("GET", KEYS[3])
-if rotatedTo then
-  if redis.call("EXISTS", ARGV[5] .. rotatedTo) == 1 then
-    return {"GRACE", rotatedTo}
+-- Follow the rotation chain: every rotation leaves a grace pointer from the
+-- session it replaced to its successor, so a request carrying an older token
+-- still finds the live session if that one rotated again inside the window.
+local cur = redis.call("GET", KEYS[3])
+for i = 1, 5 do
+  if not cur then break end
+  if redis.call("EXISTS", ARGV[5] .. cur) == 1 then
+    return {"GRACE", cur}
   end
+  cur = redis.call("GET", ARGV[5] .. "grace_" .. cur)
 end
 return {"NONE", ""}
 `;
