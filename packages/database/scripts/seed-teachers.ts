@@ -1,11 +1,14 @@
 import { PrismaClient } from '@prisma/client';
 import crypto from 'crypto';
+import { assertSafeTarget } from "./guard-target-db.mjs";
 
 const uuidv4 = () => crypto.randomUUID();
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertSafeTarget("seed-teachers");
+
   console.log('Seeding dummy teachers...');
 
   // 1. Approved Teacher
