@@ -35,7 +35,9 @@ describe(".env.example (#31)", () => {
     }
     const missing = [...read].filter((name) => !RUNTIME.has(name) && !documented.has(name)).sort();
     expect(missing, `read but not in .env.example: ${missing.join(", ")}`).toEqual([]);
-  });
+    // Reads every source file of the repo synchronously: well under a second
+    // alone, but the default 5 s limit was hit when the full suite ran in parallel.
+  }, 30_000);
 
   it("does not document variables nothing reads", () => {
     expect(documented.has("JWT_SECRET")).toBe(false);
