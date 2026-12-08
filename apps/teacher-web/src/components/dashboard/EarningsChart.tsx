@@ -46,7 +46,7 @@ export function EarningsChart({ points }: { points: EarningsPoint[] }) {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <p className="text-[12px] font-medium text-text-muted">{monthName(current.monthStart, true)}</p>
-          <p className="mt-1 font-mono text-[28px] font-semibold leading-none tracking-[-0.04em] text-text" aria-live="polite">
+          <p className="lm-figure mt-1 text-[28px] font-semibold leading-none text-text" aria-live="polite">
             {rupees(current.earnings)}
           </p>
         </div>
@@ -70,7 +70,7 @@ export function EarningsChart({ points }: { points: EarningsPoint[] }) {
       </div>
 
       <div className="flex min-h-[200px] flex-1 gap-3">
-        <div className="flex w-12 shrink-0 flex-col justify-between pb-7 text-right font-mono text-[11px] leading-none text-text-subtle" aria-hidden>
+        <div className="flex w-12 shrink-0 flex-col justify-between pb-7 text-right text-[11px] tabular-nums leading-none text-text-subtle" aria-hidden>
           {ticks.map((t, i) => (
             <span key={i}>{rupeesCompact(t)}</span>
           ))}

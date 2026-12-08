@@ -490,6 +490,23 @@ body {
   line-height: 1.1;
 }
 
+/* Bordered surface for panels and cards in the signed-in app. The schedule
+   page and its sidebar relied on this class, but it only existed in the admin
+   panel's stylesheet, so those cards rendered with no surface at all. */
+@utility lm-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-level-1);
+}
+
+/* Figures: Manrope's own numerals with equal-width digits. The monospace face
+   used before draws a slashed zero, which reads as "Ø" in a stat card. */
+@utility lm-figure {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
 /* Signed-in app pages follow the admin panel's all-sans typography; the
    serif display face stays on the marketing pages outside the shell. */
 .app-shell {

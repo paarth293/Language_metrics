@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
-
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { chatSendError } from "@repo/ui/chat-send-error";
 import { motion } from "framer-motion";
-import { MessageCircle, Send, Paperclip, AlertCircle, Loader2, Search, FileText, X, Timer } from "lucide-react";
+import { ArrowLeft, MessageCircle, Send, Paperclip, AlertCircle, Loader2, Search, FileText, Timer } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/components/ui/Avatar";
 import {
   THREAD_POLL_MS,
   mergeMessages,
@@ -50,6 +49,11 @@ const messagesKey = (id: string) => `/api/teachers/chat/${id}`;
 
 type ThreadsCache = { threads: ChatThread[] };
 type MessagesCache = { messages: ChatMessage[]; hasMore: boolean };
+
+/** "Riyansh Gupta" → "RG"; at most two letters so a long name cannot overflow its avatar. */
+function initialsOf(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
+}
 
 export default function ChatPage() {
   const [threads, setThreads] = useState<ChatThread[]>(
@@ -369,7 +373,7 @@ export default function ChatPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 text-amber-700 animate-spin" />
+        <Loader2 className="w-8 h-8 text-gold-strong animate-spin" />
       </div>
     );
   }
@@ -377,7 +381,7 @@ export default function ChatPage() {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <AlertCircle className="w-12 h-12 text-red-500" />
+        <AlertCircle className="w-12 h-12 text-alert" />
         <p className="text-text-secondary">{error}</p>
         <Button onClick={() => fetchThreads()} variant="outline">
           Try Again
@@ -387,15 +391,15 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] bg-surface rounded-xl border border-border overflow-hidden">
+    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[420px] overflow-hidden rounded-xl border border-border bg-surface">
       {/* Thread List */}
       <div
-        className={`w-80 border-r border-border flex flex-col ${
+        className={`w-full shrink-0 flex-col border-border md:w-80 md:border-r ${
           selectedStudent ? "hidden md:flex" : "flex"
         }`}
       >
         <div className="p-4 border-b border-border">
-          <h2 className="text-lg font-bold text-navy-900">Messages</h2>
+          <h1 className="text-lg font-bold text-text">Messages</h1>
           <div className="relative mt-3">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle" />
             <input
@@ -403,7 +407,7 @@ export default function ChatPage() {
               placeholder="Search students..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm border border-border rounded-lg focus:outline-none bg-surface text-text placeholder:text-text-subtle focus:ring-2 focus:ring-amber-500"
+              className="w-full pl-10 pr-4 py-2 text-sm border border-border rounded-lg focus:outline-none bg-surface text-text placeholder:text-text-subtle focus:ring-2 focus:ring-action/50"
             />
           </div>
         </div>
@@ -423,29 +427,14 @@ export default function ChatPage() {
                 key={thread.studentId}
                 onClick={() => selectStudent(thread.studentId)}
                 className={`w-full p-4 text-left hover:bg-surface-inset transition-colors border-b border-border ${
-                  selectedStudent === thread.studentId ? "bg-amber-50" : ""
+                  selectedStudent === thread.studentId ? "bg-action/10" : ""
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-                    {thread.studentAvatar ? (
-                      <Image unoptimized width={96} height={96}
-                        src={thread.studentAvatar}
-                        alt=""
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-amber-700 font-bold text-sm">
-                        {thread.studentName
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
-                      </span>
-                    )}
-                  </div>
+                  <Avatar src={thread.studentAvatar ?? undefined} alt="" initials={initialsOf(thread.studentName)} size="md" className="shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-navy-900 truncate">
+                      <span className="font-semibold text-sm text-text truncate">
                         {thread.studentName}
                       </span>
                       <span className="text-xs text-text-subtle flex-shrink-0">
@@ -460,7 +449,7 @@ export default function ChatPage() {
                     </p>
                   </div>
                   {thread.unreadCount > 0 && (
-                    <span className="w-5 h-5 bg-amber-700 text-white text-xs rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="w-5 h-5 bg-brand text-brand-on text-xs rounded-full flex items-center justify-center flex-shrink-0">
                       {thread.unreadCount}
                     </span>
                   )}
@@ -473,25 +462,26 @@ export default function ChatPage() {
 
       {/* Chat Area */}
       {selectedStudent ? (
-        <div className="flex-1 flex flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           {/* Chat Header */}
           <div className="p-4 border-b border-border flex items-center gap-3">
             <button
+              type="button"
               onClick={() => selectStudent(null)}
-              className="md:hidden p-1 hover:bg-surface-inset rounded"
+              aria-label="Back to conversations"
+              className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-inset hover:text-text md:hidden auth-focus"
             >
-              <X className="w-5 h-5" />
+              <ArrowLeft className="h-5 w-5" />
             </button>
-            <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center">
-              <span className="text-amber-700 font-bold text-sm">
-                {selectedThread?.studentName
-                  ?.split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </span>
-            </div>
-            <div>
-              <p className="font-semibold text-navy-900 text-sm">
+            <Avatar
+              src={selectedThread?.studentAvatar ?? undefined}
+              alt=""
+              initials={initialsOf(selectedThread?.studentName ?? "")}
+              size="sm"
+              className="shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-text">
                 {selectedThread?.studentName}
               </p>
               <p className="text-xs text-text-muted">
@@ -507,7 +497,7 @@ export default function ChatPage() {
                 <button
                   onClick={() => void loadOlderMessages()}
                   disabled={loadingOlder}
-                  className="text-xs text-amber-700 hover:underline disabled:opacity-50"
+                  className="text-xs text-gold-strong hover:underline disabled:opacity-50"
                 >
                   {loadingOlder ? "Loading…" : "Load older messages"}
                 </button>
@@ -515,7 +505,7 @@ export default function ChatPage() {
             )}
             {loadingMessages ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-6 h-6 text-amber-700 animate-spin" />
+                <Loader2 className="w-6 h-6 text-gold-strong animate-spin" />
               </div>
             ) : messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12">
@@ -537,7 +527,7 @@ export default function ChatPage() {
                     <div
                       className={`max-w-[70%] rounded-2xl px-4 py-2 ${
                         isOwn
-                          ? "bg-amber-700 text-white rounded-br-md"
+                          ? "bg-brand text-brand-on rounded-br-md"
                           : "bg-surface-inset text-text rounded-bl-md"
                       }`}
                     >
@@ -563,7 +553,7 @@ export default function ChatPage() {
                       >
                         <span
                           className={`text-[10px] ${
-                            isOwn ? "text-amber-100" : "text-text-subtle"
+                            isOwn ? "text-brand-on/75" : "text-text-subtle"
                           }`}
                         >
                           {formatTime(msg.createdAt)}
@@ -571,7 +561,7 @@ export default function ChatPage() {
                         {msg.autoDeleteAt && (
                           <span
                             className={`text-[10px] flex items-center gap-0.5 ${
-                              isOwn ? "text-amber-100" : "text-orange-500"
+                              isOwn ? "text-brand-on/75" : "text-warning"
                             }`}
                           >
                             <Timer className="w-3 h-3" />
@@ -592,14 +582,14 @@ export default function ChatPage() {
               {sendError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 mb-2 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800"
+                  className="flex items-start gap-2 mb-2 px-3 py-2 rounded-lg bg-alert-subtle border border-alert/40 text-sm text-text"
                 >
                   <span className="flex-1">{sendError}</span>
                   <button
                     type="button"
                     onClick={() => setSendError(null)}
                     aria-label="Dismiss"
-                    className="text-red-500 hover:text-red-700 font-medium"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-alert hover:bg-alert/10 font-medium"
                   >
                     ×
                   </button>
@@ -617,8 +607,10 @@ export default function ChatPage() {
                 }}
               />
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="p-2 hover:bg-surface-inset rounded-lg transition-colors"
+                aria-label="Attach a file"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-inset auth-focus"
               >
                 <Paperclip className="w-5 h-5 text-text-muted" />
               </button>
@@ -628,12 +620,13 @@ export default function ChatPage() {
                 onChange={(e) => setNewMessage(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSend()}
                 placeholder="Type a message..."
-                className="flex-1 px-4 py-2 border border-border rounded-lg focus:outline-none bg-surface text-text placeholder:text-text-subtle focus:ring-2 focus:ring-amber-500 text-sm"
+                className="flex-1 px-4 py-2 border border-border rounded-lg focus:outline-none bg-surface text-text placeholder:text-text-subtle focus:ring-2 focus:ring-action/50 text-sm"
               />
               <Button
                 onClick={handleSend}
                 disabled={!newMessage.trim() || sending}
-                className="bg-amber-700 hover:bg-amber-800 text-white px-4"
+                className="px-4"
+                aria-label="Send message"
               >
                 {sending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -645,7 +638,7 @@ export default function ChatPage() {
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="hidden flex-1 items-center justify-center md:flex">
           <div className="text-center">
             <MessageCircle className="w-16 h-16 text-text-subtle mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-text">

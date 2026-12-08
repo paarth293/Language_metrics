@@ -1,5 +1,6 @@
 import React from "react";
 import { Avatar } from "@/components/ui/Avatar";
+import { formatRupees } from "@/lib/format";
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -26,7 +27,7 @@ interface ActivityRowProps {
 
 export function ActivityRow({ activity }: ActivityRowProps) {
   const actionText = activity.type === "DEMO" ? "Booked a demo with" : "Completed a class with";
-  const cost = activity.amount > 0 ? `₹${(activity.amount / 100).toLocaleString()}` : null;
+  const cost = activity.amount > 0 ? formatRupees(activity.amount) : null;
   
   return (
     <div className="flex items-center gap-3 py-3 border-b border-border last:border-b-0 hover:bg-surface-inset transition-colors duration-120 px-4 -mx-4 group">

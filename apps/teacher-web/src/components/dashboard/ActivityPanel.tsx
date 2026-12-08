@@ -125,7 +125,7 @@ export function ActivityPanel({
                       <span className="capitalize">{b.type.toLowerCase()}</span> booking · {timeAgo(b.createdAt, now)}
                     </p>
                   </div>
-                  <span className="hidden w-20 shrink-0 text-right font-mono text-[13px] font-semibold tabular-nums text-text sm:block">
+                  <span className="hidden w-20 shrink-0 text-right text-[13px] font-semibold tabular-nums text-text sm:block">
                     {rupees(b.amount)}
                   </span>
                   <span
