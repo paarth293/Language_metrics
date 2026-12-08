@@ -1,0 +1,296 @@
+{"time":"2026-12-08T19:11:34.555Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:11:35.320Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","target":"invoice.findMany"}
+{"time":"2026-12-08T19:11:35.322Z","level":"error","msg":"failed to list teacher invoices","requestId":"d0f897de-7937-43c0-96d8-8ac5c5248053","error":{"name":"PrismaClientKnownRequestError","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","code":"P2022","stack":"PrismaClientKnownRequestError: \nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.\n    at $n.handleRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:7315)\n    at $n.handleAndLogRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async gN (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0ybgqre._.js:69:271676)\n    at async s (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:429)\n    at async rQ.do (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:23405)\n    at async rQ.handle (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:28801)\n    at async Q (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:3876)\n    at async rQ.handleResponse (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:1:135787)"},"userId":"ddd07347-ac06-48e6-a52e-fde192e2c42c"}
+{"time":"2026-12-08T19:11:37.662Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:11:46.331Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:11:48.572Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","target":"invoice.findMany"}
+{"time":"2026-12-08T19:11:48.574Z","level":"error","msg":"failed to list teacher invoices","requestId":"49119a75-d26a-4718-b1e0-5ef0728eb3c6","error":{"name":"PrismaClientKnownRequestError","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","code":"P2022","stack":"PrismaClientKnownRequestError: \nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.\n    at $n.handleRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:7315)\n    at $n.handleAndLogRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async gN (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0ybgqre._.js:69:271676)\n    at async s (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:429)\n    at async rQ.do (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:23405)\n    at async rQ.handle (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:28801)\n    at async Q (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:3876)\n    at async rQ.handleResponse (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:1:135787)"},"userId":"ddd07347-ac06-48e6-a52e-fde192e2c42c"}
+{"time":"2026-12-08T19:12:04.627Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:12:05.821Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","target":"invoice.findMany"}
+{"time":"2026-12-08T19:12:05.823Z","level":"error","msg":"failed to list teacher invoices","requestId":"6518e39f-92dd-46c8-be18-adbaef062e16","error":{"name":"PrismaClientKnownRequestError","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","code":"P2022","stack":"PrismaClientKnownRequestError: \nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.\n    at $n.handleRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:7315)\n    at $n.handleAndLogRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async gN (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0ybgqre._.js:69:271676)\n    at async s (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:429)\n    at async rQ.do (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:23405)\n    at async rQ.handle (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:28801)\n    at async Q (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:3876)\n    at async rQ.handleResponse (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:1:135787)"},"userId":"ddd07347-ac06-48e6-a52e-fde192e2c42c"}
+{"time":"2026-12-08T19:12:10.584Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:13:26.789Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:13:27.812Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","target":"invoice.findMany"}
+{"time":"2026-12-08T19:13:27.813Z","level":"error","msg":"failed to list teacher invoices","requestId":"aee62f94-fd05-427c-823a-294d2d419f8c","error":{"name":"PrismaClientKnownRequestError","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","code":"P2022","stack":"PrismaClientKnownRequestError: \nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.\n    at $n.handleRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:7315)\n    at $n.handleAndLogRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async gN (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0ybgqre._.js:69:271676)\n    at async s (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:429)\n    at async rQ.do (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:23405)\n    at async rQ.handle (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:28801)\n    at async Q (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:3876)\n    at async rQ.handleResponse (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:1:135787)"},"userId":"ddd07347-ac06-48e6-a52e-fde192e2c42c"}
+{"time":"2026-12-08T19:13:34.542Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:13:36.514Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:13:38.671Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:13:47.690Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:13:47.911Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:13:48.202Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:13:59.409Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:14:00.695Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","target":"invoice.findMany"}
+{"time":"2026-12-08T19:14:00.697Z","level":"error","msg":"failed to list teacher invoices","requestId":"272b59c3-a4ae-421a-8d9f-e0c1c4b427af","error":{"name":"PrismaClientKnownRequestError","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","code":"P2022","stack":"PrismaClientKnownRequestError: \nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.\n    at $n.handleRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:7315)\n    at $n.handleAndLogRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async gN (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0ybgqre._.js:69:271676)\n    at async s (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:429)\n    at async rQ.do (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:23405)\n    at async rQ.handle (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:28801)\n    at async Q (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:3876)\n    at async rQ.handleResponse (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:1:135787)"},"userId":"ddd07347-ac06-48e6-a52e-fde192e2c42c"}
+{"time":"2026-12-08T19:14:07.662Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:14:09.301Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:14:09.844Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:14:20.775Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:14:21.194Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:14:21.895Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.teacherProfile.findUnique()` invocation:\n\n\nThe column `TeacherProfile.billingCountry` does not exist in the current database.","target":"teacherProfile.findUnique"}
+GET /api/teachers/profile error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.teacherProfile.findUnique()` invocation:
+
+
+The column `TeacherProfile.billingCountry` does not exist in the current database.
+    at async Function.getProfileWithSettings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:1:7907)
+    at async d (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:2432)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\[root-of-the-server]__0wyvldj._.js:1:6604) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: {
+    modelName: 'TeacherProfile',
+    column: 'TeacherProfile.billingCountry'
+  }
+}
+{"time":"2026-12-08T19:14:35.700Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.payout.findMany()` invocation:\n\n\nThe column `Payout.currency` does not exist in the current database.","target":"payout.findMany"}
+GET /api/teachers/earnings error: Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.payout.findMany()` invocation:
+
+
+The column `Payout.currency` does not exist in the current database.
+    at async Function.getEarnings (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_05qe1o5._.js:85:2730)
+    at async n (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:184)
+    at async X (C:\Users\PRIYANSHU\Language_metrics\apps\teacher-web\.next\server\chunks\_0-lac6c._.js:1:3588) {
+  code: 'P2022',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Payout', column: 'Payout.currency' }
+}
+{"time":"2026-12-08T19:14:37.578Z","level":"error","msg":"[prisma]","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","target":"invoice.findMany"}
+{"time":"2026-12-08T19:14:37.579Z","level":"error","msg":"failed to list teacher invoices","requestId":"b5ad9530-c2b1-46b1-8814-425c351d4ef5","error":{"name":"PrismaClientKnownRequestError","message":"\nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.","code":"P2022","stack":"PrismaClientKnownRequestError: \nInvalid `prisma.invoice.findMany()` invocation:\n\n\nThe column `Invoice.billingCountry` does not exist in the current database.\n    at $n.handleRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:7315)\n    at $n.handleAndLogRequestError (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6623)\n    at $n.request (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:121:6307)\n    at async l (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\@prisma\\client\\runtime\\library.js:130:9633)\n    at async gN (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0ybgqre._.js:69:271676)\n    at async s (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:429)\n    at async rQ.do (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:23405)\n    at async rQ.handle (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:5:28801)\n    at async Q (C:\\Users\\PRIYANSHU\\Language_metrics\\apps\\teacher-web\\.next\\server\\chunks\\_0vvktzk._.js:1:3876)\n    at async rQ.handleResponse (C:\\Users\\PRIYANSHU\\Language_metrics\\node_modules\\next\\dist\\compiled\\next-server\\app-route-turbo.runtime.prod.js:1:135787)"},"userId":"ddd07347-ac06-48e6-a52e-fde192e2c42c"}
