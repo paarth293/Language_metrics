@@ -334,7 +334,7 @@ export default function TeacherDashboard() {
         <section aria-label="Today's progress" className="flex min-h-[116px] flex-col justify-center rounded-xl border border-border bg-surface p-5 shadow-level-1">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[13px] font-medium text-text-muted">Today&apos;s classes</p>
-            <p className="font-mono text-[22px] font-semibold leading-none tracking-[-0.04em] text-text">
+            <p className="lm-figure text-[22px] font-semibold leading-none text-text">
               {todayDone}
               <span className="text-text-subtle">/{todayTotal}</span>
             </p>
