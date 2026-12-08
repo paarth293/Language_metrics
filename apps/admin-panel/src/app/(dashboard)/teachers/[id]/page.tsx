@@ -32,23 +32,25 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
   const admin = await requireAdmin();
   const { id } = await params;
 
-  const teacher = await db.teacherProfile.findUnique({
-    where: { userId: id },
-    include: {
-      user: true,
-      documents: true,
-    }
-  });
+  // Both lookups only need the route id, so fetch them together.
+  const [teacher, payouts] = await Promise.all([
+    db.teacherProfile.findUnique({
+      where: { userId: id },
+      include: {
+        user: true,
+        documents: true,
+      }
+    }),
+    db.payout.findMany({
+      where: { teacherId: id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+  ]);
 
   if (!teacher) {
     return notFound();
   }
-
-  const payouts = await db.payout.findMany({
-    where: { teacherId: id },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-  });
 
   const cardStyle = {
     background: "var(--lm-surface)",
