@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { act, type ReactNode } from "react";
+import { DisconnectReason } from "livekit-client";
 import LiveClassroom from "./LiveClassroom";
 
 type MockReceive = (message: {
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   receivers: new Map<string, MockReceive>(),
   canPlayAudio: true,
   startAudio: vi.fn(),
+  onDisconnected: undefined as undefined | ((reason?: unknown) => void),
 }));
 
 vi.mock("./hooks/usePrejoinDevices", () => ({
@@ -27,9 +29,12 @@ vi.mock("./hooks/usePrejoinDevices", () => ({
 }));
 
 vi.mock("@livekit/components-react", () => ({
-  LiveKitRoom: ({ children, className }: { children: ReactNode; className?: string }) => (
-    <div className={className}>{children}</div>
-  ),
+  LiveKitRoom: ({
+    children, className, onDisconnected,
+  }: { children: ReactNode; className?: string; onDisconnected?: (reason?: unknown) => void }) => {
+    mocks.onDisconnected = onDisconnected;
+    return <div className={className}>{children}</div>;
+  },
   RoomAudioRenderer: () => null,
   VideoTrack: ({ className }: { className?: string }) => <video className={className} />,
   useConnectionState: () => "connected",
@@ -444,5 +449,30 @@ describe("shared classroom integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Join class" }));
     fireEvent.click(await screen.findByRole("button", { name: "Turn sound on" }));
     expect(mocks.startAudio).toHaveBeenCalledOnce();
+  });
+
+  async function joinAsStudent() {
+    mocks.fetch.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => url === "/api/live/token" ? { ...grant, role: "STUDENT" } : { billableMinutes: 0, coinsSoFar: 0 },
+    }));
+    vi.stubGlobal("fetch", mocks.fetch);
+    render(<LiveClassroom classSessionId="session-1" exitHref="/classes" />);
+    fireEvent.click(screen.getByRole("button", { name: "Join class" }));
+    await screen.findByRole("button", { name: "Mute microphone" });
+  }
+
+  it("tells the student the class has finished when the teacher ends it", async () => {
+    await joinAsStudent();
+    act(() => mocks.onDisconnected?.(DisconnectReason.ROOM_DELETED));
+    await screen.findByText("This class has finished");
+    expect(screen.queryByRole("button", { name: "Join class" })).toBeNull();
+  });
+
+  it("returns to pre-join so a student can rejoin after a dropped connection", async () => {
+    await joinAsStudent();
+    act(() => mocks.onDisconnected?.(DisconnectReason.JOIN_FAILURE));
+    await screen.findByRole("button", { name: "Join class" });
+    expect(screen.queryByText("This class has finished")).toBeNull();
   });
 });
