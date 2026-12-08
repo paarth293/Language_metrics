@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { harness, jsonRequest } from "./harness/setup";
 
-// #10, option A (audit/PLAN_10.md): a retried coin purchase reuses the open
+// #10, option A (docs/audits/working-notes/PLAN_10.md): a retried coin purchase reuses the open
 // order for the same pack while Cashfree still accepts payment for it.
 vi.mock("@repo/database", async () => (await import("./harness/setup")).harness.database());
 vi.mock("@/lib/auth", async () => (await import("./harness/setup")).harness.auth());

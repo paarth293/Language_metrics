@@ -4,7 +4,7 @@
  * same interactions, so the before and after numbers are comparable. Run with:
  *
  *   cd apps/student-web && npx vitest run \
- *     --dir ../../audit/state-preservation --config vitest.config.mts \
+ *     --dir ../../docs/audits/working-notes/state-preservation --config vitest.config.mts \
  *     --reporter=verbose navigation-requests.student-web
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

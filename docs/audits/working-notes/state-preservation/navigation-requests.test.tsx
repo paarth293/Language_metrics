@@ -11,7 +11,7 @@
  *
  * Run with:
  *   npx vitest run --root apps/teacher-web \
- *     --dir ../../audit/state-preservation navigation-requests
+ *     --dir ../../docs/audits/working-notes/state-preservation navigation-requests
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";

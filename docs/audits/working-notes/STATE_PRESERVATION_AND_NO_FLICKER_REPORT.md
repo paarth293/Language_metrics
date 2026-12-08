@@ -274,7 +274,7 @@ Nothing user-specific was added to a shared server cache. `withCache` in
 
 ### 4.1 Method
 
-`audit/state-preservation/navigation-requests.test.tsx` and
+`docs/audits/working-notes/state-preservation/navigation-requests.test.tsx` and
 `navigation-requests.student-web.test.tsx` render a real page component with
 `fetch` stubbed and a request log, then script four interactions:
 
@@ -453,9 +453,9 @@ three apps. `next build` succeeds for all three.
 ```bash
 # after
 cd apps/teacher-web
-npx vitest run --dir ../../audit/state-preservation --config vitest.config.mts --reporter=verbose
+npx vitest run --dir ../../docs/audits/working-notes/state-preservation --config vitest.config.mts --reporter=verbose
 cd ../student-web
-npx vitest run --dir ../../audit/state-preservation --config vitest.config.mts --reporter=verbose navigation-requests.student-web
+npx vitest run --dir ../../docs/audits/working-notes/state-preservation --config vitest.config.mts --reporter=verbose navigation-requests.student-web
 
 # before — restore immediately afterwards
 cd ../..
@@ -463,7 +463,7 @@ git checkout origin/main -- \
   apps/teacher-web/src/app/teacher/dashboard/page.tsx \
   apps/teacher-web/src/app/teacher/students/page.tsx \
   apps/teacher-web/src/app/teacher/sessions/page.tsx
-(cd apps/teacher-web && npx vitest run --dir ../../audit/state-preservation --config vitest.config.mts --reporter=verbose)
+(cd apps/teacher-web && npx vitest run --dir ../../docs/audits/working-notes/state-preservation --config vitest.config.mts --reporter=verbose)
 git checkout HEAD -- \
   apps/teacher-web/src/app/teacher/dashboard/page.tsx \
   apps/teacher-web/src/app/teacher/students/page.tsx \
