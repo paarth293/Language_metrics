@@ -134,6 +134,9 @@ export async function getRevenueTrend() {
     result.push({
       label,
       current: currentThousands,
+      // Exact amount for display. `current` above is clamped to >= 1 (thousand) for any
+      // non-zero day, which overstated small revenues on the chart.
+      currentPaise: amount,
       previous: 0, // Not comparing previous period for now
     });
   }
