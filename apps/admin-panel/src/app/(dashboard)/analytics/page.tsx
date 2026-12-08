@@ -2,11 +2,12 @@ import { db } from "@repo/database";
 import { log } from "@repo/logger";
 import { requireAdmin } from "@/lib/guards";
 import { AlertTriangle, ArrowDownToLine, TrendingUp, Users, BookOpen, GraduationCap, XCircle, Star, DollarSign } from "lucide-react";
+import { formatInr, formatInteger } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
 function inr(paise: number): string {
-  return "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  return formatInr(paise);
 }
 
 interface TopTeacherRow {
@@ -77,13 +78,13 @@ export default async function AnalyticsPage() {
   }
 
   const metrics = [
-    { label: "Total Revenue", value: totalRevenuePaise !== null ? inr(totalRevenuePaise) : "—", icon: DollarSign, color: "text-green-600 dark:text-green-400", bg: "bg-green-500/10" },
-    { label: "Classes Completed", value: completed !== null ? completed.toLocaleString("en-IN") : "—", icon: TrendingUp, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500/10" },
-    { label: "Cancellations", value: cancelled !== null ? cancelled.toLocaleString("en-IN") : "—", icon: XCircle, color: "text-red-600 dark:text-red-400", bg: "bg-red-500/10" },
-    { label: "Active Courses", value: activeCourses !== null ? activeCourses.toLocaleString("en-IN") : "—", icon: BookOpen, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-500/10" },
-    { label: "Total Students", value: students !== null ? students.toLocaleString("en-IN") : "—", icon: GraduationCap, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
-    { label: "New Students (30d)", value: newStudents !== null ? newStudents.toLocaleString("en-IN") : "—", icon: Users, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
-    { label: "Total Teachers", value: teachers !== null ? teachers.toLocaleString("en-IN") : "—", icon: Users, color: "text-[var(--lm-amber)]", bg: "bg-[var(--lm-amber-soft)]" },
+    { label: "Total Revenue", value: totalRevenuePaise !== null ? inr(totalRevenuePaise) : "—", icon: DollarSign, color: "text-[var(--success)]", bg: "bg-[var(--success-soft)]" },
+    { label: "Classes Completed", value: completed !== null ? formatInteger(completed) : "—", icon: TrendingUp, color: "text-[var(--info)]", bg: "bg-[var(--info-soft)]" },
+    { label: "Cancellations", value: cancelled !== null ? formatInteger(cancelled) : "—", icon: XCircle, color: "text-[var(--danger)]", bg: "bg-[var(--danger-soft)]" },
+    { label: "Active Courses", value: activeCourses !== null ? formatInteger(activeCourses) : "—", icon: BookOpen, color: "text-[var(--brand-gold-text)]", bg: "bg-[var(--lm-teal-soft)]" },
+    { label: "Total Students", value: students !== null ? formatInteger(students) : "—", icon: GraduationCap, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
+    { label: "New Students (30d)", value: newStudents !== null ? formatInteger(newStudents) : "—", icon: Users, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
+    { label: "Total Teachers", value: teachers !== null ? formatInteger(teachers) : "—", icon: Users, color: "text-[var(--lm-amber)]", bg: "bg-[var(--lm-amber-soft)]" },
     { label: "Avg Teacher Rating", value: avgTeacherRating !== null ? (Math.round(avgTeacherRating * 10) / 10).toFixed(1) : "—", icon: Star, color: "text-[var(--lm-amber)]", bg: "bg-[var(--lm-amber-soft)]" },
   ];
 
@@ -156,7 +157,7 @@ export default async function AnalyticsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lm-paper)] px-2.5 py-1 text-[10px] font-bold text-[var(--lm-muted)] border border-[var(--lm-line)] group-hover:border-[var(--lm-teal)] transition-colors shadow-sm">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lm-paper)] px-2.5 py-1 text-[11px] font-bold text-[var(--lm-muted)] border border-[var(--lm-line)] group-hover:border-[var(--lm-teal)] transition-colors shadow-sm">
                     <Star size={10} className="text-[var(--lm-amber)] fill-[var(--lm-amber)]" /> {t.status}
                   </span>
                 </div>
