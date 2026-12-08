@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const nonce = crypto.randomUUID();
   const state = `${nonce}:${role}`;
 
-  const authUrl = getGoogleAuthUrl(state);
+  const authUrl = getGoogleAuthUrl(state, request.nextUrl.origin);
 
   const response = NextResponse.redirect(authUrl);
   response.cookies.set("oauth_state", nonce, {

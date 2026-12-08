@@ -49,6 +49,17 @@ end
 return {"NONE", ""}
 `;
 
+/**
+ * The session store could not be reached or did not answer. A refresh that
+ * fails this way is a temporary outage (503), not an invalid session.
+ */
+export class SessionStoreUnavailableError extends Error {
+  constructor(cause?: unknown) {
+    super("Redis session store unavailable", { cause });
+    this.name = "SessionStoreUnavailableError";
+  }
+}
+
 export type RotateRefreshResult =
   | { status: "rotated" | "grace"; sessionId: string }
   | { status: "reused" };
@@ -142,18 +153,23 @@ export async function rotateRefreshSessionWithGrace(
   const prefix = `rt:${userId}:`;
   const value = JSON.stringify({ userId, ...meta, createdAt: Date.now() });
 
-  const res = (await client.eval(
-    ROTATE_WITH_GRACE_LUA,
-    3,
-    oldKey,
-    newKey,
-    graceKey,
-    value,
-    newSessionId,
-    String(REFRESH_TTL_SECONDS),
-    String(REFRESH_GRACE_SECONDS),
-    prefix
-  )) as [string, string] | null;
+  let res: [string, string] | null;
+  try {
+    res = (await client.eval(
+      ROTATE_WITH_GRACE_LUA,
+      3,
+      oldKey,
+      newKey,
+      graceKey,
+      value,
+      newSessionId,
+      String(REFRESH_TTL_SECONDS),
+      String(REFRESH_GRACE_SECONDS),
+      prefix
+    )) as [string, string] | null;
+  } catch (error) {
+    throw new SessionStoreUnavailableError(error);
+  }
 
   if (res?.[0] === "ROTATED" && res[1]) {
     return { status: "rotated", sessionId: res[1] };

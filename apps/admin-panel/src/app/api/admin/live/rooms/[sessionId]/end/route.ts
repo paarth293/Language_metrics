@@ -7,7 +7,10 @@
  */
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/api-auth";
+import { db } from "@repo/database";
 import { forceEndClass } from "@repo/live-classes";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +23,16 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   const { sessionId } = await params;
+  // Checked before anything is stopped or settled: an id that is not a class is
+  // a client error, not a server fault, and must not reach LiveKit or billing.
+  if (!UUID.test(sessionId)) {
+    return NextResponse.json({ message: "Invalid class id." }, { status: 400 });
+  }
+  const session = await db.classSession.findUnique({ where: { id: sessionId }, select: { id: true } });
+  if (!session) {
+    return NextResponse.json({ message: "Class not found." }, { status: 404 });
+  }
+
   let reason = "Ended by admin";
   try {
     const body = (await request.json()) as { reason?: string };
