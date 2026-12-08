@@ -18,6 +18,8 @@ export interface TrendPoint {
   label: string;
   current: number;
   previous: number;
+  /** Exact revenue for the day, in paise. Prefer this over `current` for display. */
+  currentPaise?: number;
 }
 
 export interface QueueItem {

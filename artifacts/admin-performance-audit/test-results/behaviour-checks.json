@@ -1,0 +1,312 @@
+[
+  {
+    "name": "no horizontal page overflow 1920x1080 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1920x1080 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1920x1080 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1440x900 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1440x900 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1440x900 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1366x768 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1366x768 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1366x768 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1280x720 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1280x720 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1280x720 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1024x768 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1024x768 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 1024x768 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 820x1180 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 820x1180 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 820x1180 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 768x1024 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 768x1024 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 768x1024 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 430x932 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 430x932 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 430x932 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 390x844 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 390x844 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 390x844 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 375x812 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 375x812 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 375x812 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 360x800 /",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 360x800 /analytics",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "no horizontal page overflow 360x800 /students",
+    "result": "PASS",
+    "detail": "overflow=0px"
+  },
+  {
+    "name": "closed drawer hidden from a11y tree 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "drawer opens 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "aria-expanded true 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "focus moves into drawer 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "drawer z-index above overlay 390x844",
+    "result": "PASS",
+    "detail": "z=50"
+  },
+  {
+    "name": "Escape closes drawer 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "focus returns to menu button 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "overlay click closes drawer 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "close button closes drawer 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "link click navigates and closes drawer 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "document does not scroll behind the shell 390x844",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "closed drawer hidden from a11y tree 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "drawer opens 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "aria-expanded true 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "focus moves into drawer 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "drawer z-index above overlay 768x1024",
+    "result": "PASS",
+    "detail": "z=50"
+  },
+  {
+    "name": "Escape closes drawer 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "focus returns to menu button 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "overlay click closes drawer 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "close button closes drawer 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "link click navigates and closes drawer 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "document does not scroll behind the shell 768x1024",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "desktop sidebar visible",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "desktop menu button hidden",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "sidebar link marks current page",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "no third-party requests on /students",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "students avatars render initials",
+    "result": "PASS",
+    "detail": ""
+  },
+  {
+    "name": "no prefetch storm on load",
+    "result": "PASS",
+    "detail": "rsc requests on idle load=2"
+  },
+  {
+    "name": "hover prefetches the hovered link",
+    "result": "PASS",
+    "detail": "after hover=4"
+  }
+]

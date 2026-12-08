@@ -52,7 +52,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
       <button
         type="button"
         onClick={() => setOpen(true)}
-        style={{ background: "var(--lm-accent)", color: "#000" }}
+        style={{ background: "var(--brand-gold)", color: "var(--on-gold)" }}
         className="flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-bold hover:opacity-90 transition-opacity"
       >
         <UserPlus size={14} aria-hidden="true" />
@@ -67,18 +67,18 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
           aria-labelledby="invite-admin-title"
         >
           <div
-            style={{ background: "var(--lm-surface)", border: "1px solid var(--lm-border2)" }}
+            style={{ background: "var(--lm-surface)", border: "1px solid var(--border-strong)" }}
             className="w-full max-w-[440px] rounded-xl p-6 shadow-2xl"
           >
             <div className="mb-5 flex items-start justify-between">
-              <h2 id="invite-admin-title" style={{ color: "var(--lm-text)" }} className="text-[17px] font-bold">
+              <h2 id="invite-admin-title" style={{ color: "var(--text)" }} className="text-[17px] font-bold">
                 {state?.success ? "Admin account created" : "Invite a new admin"}
               </h2>
               <button
                 type="button"
                 onClick={close}
                 aria-label="Close"
-                style={{ color: "var(--lm-text-subtle)" }}
+                style={{ color: "var(--text-subtle)" }}
                 className="hover:opacity-70"
               >
                 <X size={18} aria-hidden="true" />
@@ -87,8 +87,8 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
 
             {state?.success ? (
               <div className="space-y-4">
-                <p style={{ color: "var(--lm-text-muted)" }} className="text-[13px] leading-5">
-                  <span style={{ color: "var(--lm-text)" }} className="font-semibold">
+                <p style={{ color: "var(--text-muted)" }} className="text-[13px] leading-5">
+                  <span style={{ color: "var(--text)" }} className="font-semibold">
                     {state.createdEmail}
                   </span>{" "}
                   can now sign in with the temporary password below. They will be required to
@@ -106,7 +106,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
 
                 <div className="flex items-center gap-2">
                   <code
-                    style={{ background: "var(--lm-bg)", border: "1px solid var(--lm-border2)", color: "var(--lm-text)" }}
+                    style={{ background: "var(--surface)", border: "1px solid var(--border-control)", color: "var(--text)" }}
                     className="flex-1 rounded-lg px-3 py-2.5 text-[13px] font-mono tracking-wide select-all"
                   >
                     {state.temporaryPassword}
@@ -115,7 +115,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
                     type="button"
                     onClick={copyPassword}
                     aria-label="Copy temporary password"
-                    style={{ background: "var(--lm-bg)", border: "1px solid var(--lm-border2)", color: "var(--lm-text)" }}
+                    style={{ background: "var(--surface)", border: "1px solid var(--border-control)", color: "var(--text)" }}
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:opacity-80"
                   >
                     {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
@@ -125,7 +125,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
                 <button
                   type="button"
                   onClick={close}
-                  style={{ background: "var(--lm-accent)", color: "#000" }}
+                  style={{ background: "var(--brand-gold)", color: "var(--on-gold)" }}
                   className="w-full rounded-lg px-4 py-2.5 text-[13px] font-bold hover:opacity-90"
                 >
                   Done
@@ -134,7 +134,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
             ) : (
               <form action={formAction} className="space-y-4">
                 <div>
-                  <label htmlFor="invite-name" className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--lm-text)" }}>
+                  <label htmlFor="invite-name" className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--text)" }}>
                     Full name
                   </label>
                   <input
@@ -151,7 +151,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
                 </div>
 
                 <div>
-                  <label htmlFor="invite-email" className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--lm-text)" }}>
+                  <label htmlFor="invite-email" className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--text)" }}>
                     Email
                   </label>
                   <input
@@ -168,7 +168,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
                 </div>
 
                 <div>
-                  <label htmlFor="invite-role" className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--lm-text)" }}>
+                  <label htmlFor="invite-role" className="mb-1.5 block text-[12px] font-semibold" style={{ color: "var(--text)" }}>
                     Role
                   </label>
                   <select
@@ -200,7 +200,7 @@ export default function InviteAdminPanel({ canCreateSuperAdmin }: { canCreateSup
                 <button
                   type="submit"
                   disabled={isPending}
-                  style={{ background: "var(--lm-accent)", color: "#000" }}
+                  style={{ background: "var(--brand-gold)", color: "var(--on-gold)" }}
                   className="w-full rounded-lg px-4 py-2.5 text-[13px] font-bold hover:opacity-90 disabled:opacity-60"
                 >
                   {isPending ? "Creating…" : "Create admin account"}

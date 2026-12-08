@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Image from "next/image";
-import { ArrowRight, Eye, EyeOff, Globe, ShieldCheck, Users, BookOpen } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { loginAction } from "./actions";
 
 export default function LoginForm({ csrfToken }: { csrfToken: string }) {
@@ -52,7 +52,7 @@ export default function LoginForm({ csrfToken }: { csrfToken: string }) {
             </div>
             <div>
               <p className="text-[13px] font-bold leading-tight text-white">Language Metrics</p>
-              <p className="text-[10px] leading-tight text-white/40">Admin Portal</p>
+              <p className="text-[11px] leading-tight text-white/75">Admin Portal</p>
             </div>
           </div>
 
@@ -78,35 +78,20 @@ export default function LoginForm({ csrfToken }: { csrfToken: string }) {
 
             {/* Headline block */}
             <div className="w-full max-w-[340px] text-center">
-              <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--brand-gold)]">
+              <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--brand-gold)]">
                 Secure Operations
               </p>
               <h1 className="text-[clamp(22px,2.4vw,32px)] font-semibold leading-[1.2] tracking-tight text-white">
                 Keep the language network moving.
               </h1>
-              <p className="mt-4 text-[13px] leading-[1.8] text-white/50">
+              <p className="mt-4 text-[13px] leading-[1.8] text-white/80">
                 Review people, classes, payments, and platform signals that shape every learner&apos;s experience.
               </p>
-            </div>
-
-            {/* Trust stats */}
-            <div className="flex w-full max-w-[340px] items-center justify-between divide-x divide-white/10">
-              {[
-                { icon: Globe, value: "20+", label: "Languages" },
-                { icon: Users, value: "1,200+", label: "Teachers" },
-                { icon: BookOpen, value: "50K+", label: "Students" },
-              ].map(({ icon: Icon, value, label }) => (
-                <div key={label} className="flex flex-1 flex-col items-center gap-1 px-4 first:pl-0 last:pr-0">
-                  <Icon size={15} className="text-[var(--brand-gold)]" strokeWidth={1.8} aria-hidden="true" />
-                  <span className="text-[16px] font-bold leading-tight text-white">{value}</span>
-                  <span className="text-[10px] text-white/40">{label}</span>
-                </div>
-              ))}
             </div>
           </div>
 
           {/* ── BOTTOM: footer ── */}
-          <div className="flex items-center justify-between border-t border-white/[0.08] pt-5 text-[10px] text-white/30">
+          <div className="flex items-center justify-between border-t border-white/[0.08] pt-5 text-[11px] text-white/70">
             <span>Language Metrics · Admin</span>
             <span className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-gold)] opacity-70" />
@@ -209,7 +194,7 @@ export default function LoginForm({ csrfToken }: { csrfToken: string }) {
                     >
                       Password
                     </label>
-                    <span className="text-[10px] text-[var(--text-subtle)]">Required</span>
+                    <span className="text-[11px] text-[var(--text-subtle)]">Required</span>
                   </div>
                   <div className="relative">
                     <input
@@ -257,7 +242,7 @@ export default function LoginForm({ csrfToken }: { csrfToken: string }) {
                           className="lm-input w-full px-4 text-[13px]"
                           autoFocus
                         />
-                        <p className="mt-1.5 text-[10px] text-[var(--text-subtle)]">
+                        <p className="mt-1.5 text-[11px] text-[var(--text-subtle)]">
                           Enter the code from your authenticator app, or a backup code.
                         </p>
 

@@ -1,5 +1,4 @@
 
-import Image from "next/image";
 import { Users } from "lucide-react";
 import { db } from "@repo/database";
 import { requireAdmin } from "@/lib/guards";
@@ -9,6 +8,15 @@ import Link from "next/link";
 import { Prisma } from "@prisma/client";
 
 export const dynamic = 'force-dynamic';
+
+// Local initials avatar: no third-party request, so student names are never sent off-site.
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = Array.from(parts[0])[0] ?? "";
+  const last = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
 
 export default async function StudentsPage(props: {
   searchParams: Promise<{ q?: string; page?: string }>;
@@ -74,7 +82,7 @@ export default async function StudentsPage(props: {
           <div>
             <div className="flex items-center gap-2.5">
               <h2 id="student-directory-title" className="text-[16px] font-bold tracking-[-0.02em] text-[var(--lm-ink-strong)]">Student directory</h2>
-              <span className="rounded-full bg-[var(--lm-teal-soft)] px-2 py-1 font-mono text-[10px] font-semibold text-[var(--lm-teal-deep)]">{totalCount} records</span>
+              <span className="rounded-full bg-[var(--lm-teal-soft)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--lm-teal-deep)]">{totalCount} records</span>
             </div>
             <p className="mt-1.5 text-[11px] text-[var(--lm-muted)]">All registered students across the platform.</p>
           </div>
@@ -85,11 +93,11 @@ export default async function StudentsPage(props: {
             <caption className="sr-only">Student directory</caption>
             <thead>
               <tr className="border-b border-[var(--lm-line)] bg-[var(--lm-paper-muted)]">
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Student Name</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Joined On</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Language</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Proficiency</th>
-                <th scope="col" className="px-5 py-2.5 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Student Name</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Joined On</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Language</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Proficiency</th>
+                <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--lm-line)]">
@@ -97,12 +105,12 @@ export default async function StudentsPage(props: {
                 <tr key={student.userId} className="group transition-colors hover:bg-[var(--lm-hover)]">
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lm-teal-soft)] overflow-hidden">
-                        <Image unoptimized width={96} height={96} src={`https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(student.name)}&backgroundColor=transparent`} alt="Avatar" className="w-full h-full object-cover" />
+                      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lm-teal-soft)] text-[12px] font-bold text-[var(--lm-teal-deep)]">
+                        {initialsOf(student.name)}
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-[12px] font-bold text-[var(--lm-ink)]">{student.name}</p>
-                        <p className="mt-0.5 truncate text-[10px] text-[var(--lm-subtle)]">{student.user.email}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-[var(--lm-subtle)]">{student.user.email}</p>
                       </div>
                     </div>
                   </td>
@@ -118,7 +126,7 @@ export default async function StudentsPage(props: {
                     </span>
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <Link href={`/students/${student.userId}`} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">
+                    <Link href={`/students/${student.userId}`} prefetch={false} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">
                       View Profile
                     </Link>
                   </td>

@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import { Coins, Minus, Plus, ShieldCheck } from "lucide-react";
+import { formatInteger } from "@/lib/format";
 
 type Direction = "CREDIT" | "DEBIT";
 
 const MAX_SINGLE = 10_000;
 
-const inputClass =
-  "w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-indigo-500";
+const inputClass = "lm-input";
 
 /**
  * Two-step form: fill in the adjustment, then review it and confirm with your
@@ -82,8 +82,8 @@ export function CoinAdjustForm({
         return;
       }
       setSuccess(
-        `${direction === "CREDIT" ? "Added" : "Removed"} ${amountNum.toLocaleString("en-IN")} coins. ` +
-          `New spendable balance: ${data.balance.balance.toLocaleString("en-IN")}.`
+        `${direction === "CREDIT" ? "Added" : "Removed"} ${formatInteger(amountNum)} coins. ` +
+          `New spendable balance: ${formatInteger(data.balance.balance)}.`
       );
       setAmount("");
       setReason("");
@@ -99,18 +99,18 @@ export function CoinAdjustForm({
   if (requestId) {
     return (
       <div className="space-y-3">
-        <div className="rounded border border-yellow-500/30 bg-yellow-900/20 p-3 text-sm">
-          <p className="text-yellow-300 font-semibold mb-1">Confirm adjustment</p>
-          <p className="text-white">
+        <div className="rounded border lm-tone-warning p-3 text-sm">
+          <p className="text-[var(--warning)] font-semibold mb-1">Confirm adjustment</p>
+          <p className="text-[var(--text)]">
             {direction === "CREDIT" ? "Add" : "Remove"}{" "}
-            <span className="font-bold tabular-nums">{amountNum.toLocaleString("en-IN")}</span> coins{" "}
+            <span className="font-bold tabular-nums">{formatInteger(amountNum)}</span> coins{" "}
             {direction === "CREDIT" ? "to" : "from"} this account.
           </p>
-          <p className="text-gray-400 text-xs mt-1 break-words">Reason: {reason.trim()}</p>
+          <p className="text-[var(--text-muted)] text-xs mt-1 break-words">Reason: {reason.trim()}</p>
         </div>
 
         <label className="block">
-          <span className="text-xs text-gray-400">Your admin password</span>
+          <span className="text-xs text-[var(--text-muted)]">Your admin password</span>
           <input
             type="password"
             autoComplete="current-password"
@@ -122,7 +122,7 @@ export function CoinAdjustForm({
 
         {showTotp && (
           <label className="block">
-            <span className="text-xs text-gray-400">Authenticator code</span>
+            <span className="text-xs text-[var(--text-muted)]">Authenticator code</span>
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -134,14 +134,14 @@ export function CoinAdjustForm({
           </label>
         )}
 
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
 
         <div className="flex gap-2">
           <button
             type="button"
             onClick={cancelReview}
             disabled={submitting}
-            className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 px-4 rounded text-sm transition-colors disabled:opacity-50"
+            className="lm-button-secondary flex-1"
           >
             Back
           </button>
@@ -149,7 +149,7 @@ export function CoinAdjustForm({
             type="button"
             onClick={confirm}
             disabled={submitting || !password || (showTotp && totpCode.length !== 6)}
-            className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="lm-button-primary flex-1 disabled:cursor-not-allowed"
           >
             <ShieldCheck size={16} /> {submitting ? "Applying…" : "Confirm"}
           </button>
@@ -160,7 +160,7 @@ export function CoinAdjustForm({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-semibold text-white flex items-center gap-2">
+      <p className="text-sm font-semibold text-[var(--text)] flex items-center gap-2">
         <Coins size={16} /> Adjust coins
       </p>
 
@@ -173,9 +173,9 @@ export function CoinAdjustForm({
             className={`flex items-center justify-center gap-1.5 py-2 rounded text-sm border transition-colors ${
               direction === d
                 ? d === "CREDIT"
-                  ? "bg-green-900/40 border-green-500/50 text-green-300"
-                  : "bg-red-900/40 border-red-500/50 text-red-300"
-                : "bg-gray-800 border-gray-700 text-gray-400 hover:text-white"
+                  ? "lm-tone-success"
+                  : "lm-tone-danger"
+                : "bg-[var(--surface-2)] border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text)]"
             }`}
           >
             {d === "CREDIT" ? <Plus size={14} /> : <Minus size={14} />}
@@ -185,7 +185,7 @@ export function CoinAdjustForm({
       </div>
 
       <label className="block">
-        <span className="text-xs text-gray-400">Coins (1 – {MAX_SINGLE.toLocaleString("en-IN")})</span>
+        <span className="text-xs text-[var(--text-muted)]">Coins (1 – {formatInteger(MAX_SINGLE)})</span>
         <input
           type="number"
           min={1}
@@ -197,11 +197,11 @@ export function CoinAdjustForm({
         />
       </label>
       {debitTooLarge && (
-        <p className="text-xs text-red-400">Only {spendable.toLocaleString("en-IN")} spendable coins can be removed.</p>
+        <p className="text-xs text-[var(--danger)]">Only {formatInteger(spendable)} spendable coins can be removed.</p>
       )}
 
       <label className="block">
-        <span className="text-xs text-gray-400">Reason (shown in the ledger and audit log)</span>
+        <span className="text-xs text-[var(--text-muted)]">Reason (shown in the ledger and audit log)</span>
         <textarea
           rows={2}
           maxLength={500}
@@ -213,23 +213,23 @@ export function CoinAdjustForm({
       </label>
       {/* Say why Review is disabled instead of leaving the admin guessing. */}
       {!reasonValid && (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-[var(--text-muted)]">
           {reason.trim().length === 0
             ? "A reason is required (at least 10 characters)."
             : `${10 - reason.trim().length} more character${10 - reason.trim().length === 1 ? "" : "s"} needed.`}
         </p>
       )}
       {!amountValid && amount !== "" && (
-        <p className="text-xs text-red-400">Enter a whole number from 1 to {MAX_SINGLE.toLocaleString("en-IN")}.</p>
+        <p className="text-xs text-[var(--danger)]">Enter a whole number from 1 to {formatInteger(MAX_SINGLE)}.</p>
       )}
 
-      {success && <p className="text-sm text-green-400">{success}</p>}
+      {success && <p className="text-sm text-[var(--success)]">{success}</p>}
 
       <button
         type="button"
         onClick={openReview}
         disabled={!canReview}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="lm-button-primary w-full disabled:cursor-not-allowed"
       >
         Review
       </button>

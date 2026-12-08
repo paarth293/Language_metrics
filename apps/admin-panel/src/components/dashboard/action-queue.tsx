@@ -30,7 +30,7 @@ export function ActionQueue({ items }: { items: QueueItem[] }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-bold text-[var(--lm-ink)]">{item.label}</span>
-                <span className="mt-1 block truncate text-[10px] text-[var(--lm-subtle)]">{item.detail}</span>
+                <span className="mt-1 block truncate text-[11px] text-[var(--lm-subtle)]">{item.detail}</span>
               </span>
               <span className="lm-mono text-[11px] font-semibold text-[var(--lm-muted)]">{item.value}</span>
               <ArrowRight size={15} className="text-[var(--lm-subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--lm-teal)]" aria-hidden="true" />

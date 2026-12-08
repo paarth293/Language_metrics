@@ -22,7 +22,7 @@ function DocLabel({ type }: { type: string }) {
   if (!meta) return <>{type}</>;
   return (
     <span className="inline-flex items-center gap-2">
-      <meta.icon className="h-4 w-4 text-gray-400" aria-hidden />
+      <meta.icon className="h-4 w-4 text-[var(--text-muted)]" aria-hidden />
       {meta.label}
     </span>
   );
@@ -32,41 +32,43 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
   const admin = await requireAdmin();
   const { id } = await params;
 
-  const teacher = await db.teacherProfile.findUnique({
-    where: { userId: id },
-    include: {
-      user: true,
-      documents: true,
-    }
-  });
+  // Both lookups only need the route id, so fetch them together.
+  const [teacher, payouts] = await Promise.all([
+    db.teacherProfile.findUnique({
+      where: { userId: id },
+      include: {
+        user: true,
+        documents: true,
+      }
+    }),
+    db.payout.findMany({
+      where: { teacherId: id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+  ]);
 
   if (!teacher) {
     return notFound();
   }
 
-  const payouts = await db.payout.findMany({
-    where: { teacherId: id },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-  });
-
   const cardStyle = {
     background: "var(--lm-surface)",
-    border: "1px solid var(--lm-border2)",
+    border: "1px solid var(--border-strong)",
   };
 
   return (
     <div className="p-7 space-y-6 pb-10">
       <div className="flex items-center gap-4">
-        <Link href="/teachers" className="p-2 hover:bg-gray-800 rounded transition-colors text-gray-400 hover:text-white">
+        <Link href="/teachers" aria-label="Back to teachers" className="p-2 hover:bg-[var(--surface-inset)] rounded transition-colors text-[var(--text-muted)] hover:text-[var(--text)]">
           <ArrowLeft size={18} />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">{teacher.name}&apos;s Profile</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)] mb-1">{teacher.name}&apos;s Profile</h1>
           <div className="flex items-center gap-2 text-[13px]">
-            <span style={{ color: "var(--lm-text-muted)" }}>Teacher Management</span>
-            <span style={{ color: "var(--lm-text-subtle)" }}>/</span>
-            <span style={{ color: "var(--lm-text-muted)" }}>{teacher.name}</span>
+            <span style={{ color: "var(--text-muted)" }}>Teacher Management</span>
+            <span style={{ color: "var(--text-subtle)" }}>/</span>
+            <span style={{ color: "var(--text-muted)" }}>{teacher.name}</span>
           </div>
         </div>
       </div>
@@ -74,31 +76,31 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">
           <div style={cardStyle} className="rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-white mb-4">Basic Information</h2>
+            <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Basic Information</h2>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <p className="text-gray-500 mb-1">Email</p>
-                <p className="text-white">{teacher.user.email}</p>
+                <p className="text-[var(--text-subtle)] mb-1">Email</p>
+                <p className="text-[var(--text)]">{teacher.user.email}</p>
               </div>
               <div>
-                <p className="text-gray-500 mb-1">Gender</p>
-                <p className="text-white">{teacher.gender || "Not specified"}</p>
+                <p className="text-[var(--text-subtle)] mb-1">Gender</p>
+                <p className="text-[var(--text)]">{teacher.gender || "Not specified"}</p>
               </div>
               <div>
-                <p className="text-gray-500 mb-1">Experience Level</p>
-                <p className="text-white capitalize">{teacher.experienceLevel.toLowerCase()}</p>
+                <p className="text-[var(--text-subtle)] mb-1">Experience Level</p>
+                <p className="text-[var(--text)] capitalize">{teacher.experienceLevel.toLowerCase()}</p>
               </div>
               <div>
-                <p className="text-gray-500 mb-1">Primary Language</p>
-                <p className="text-white capitalize">{teacher.language?.replace(/_/g, " ") || "Not specified"}</p>
+                <p className="text-[var(--text-subtle)] mb-1">Primary Language</p>
+                <p className="text-[var(--text)] capitalize">{teacher.language?.replace(/_/g, " ") || "Not specified"}</p>
               </div>
             </div>
             {(teacher.languages && teacher.languages.length > 0) && (
               <div className="mt-3">
-                <p className="text-gray-500 mb-1 text-sm">All Languages</p>
+                <p className="text-[var(--text-subtle)] mb-1 text-sm">All Languages</p>
                 <div className="flex flex-wrap gap-1.5">
                   {teacher.languages.map((lang: string) => (
-                    <span key={lang} className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-900/30 text-indigo-300 border border-indigo-700/30">
+                    <span key={lang} className="px-2 py-0.5 rounded-full text-xs font-medium lm-tone-info border">
                       {lang.replace(/_/g, " ")}
                     </span>
                   ))}
@@ -107,37 +109,37 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
             )}
             
             <div className="mt-3">
-              <p className="text-gray-500 mb-1 text-sm">Bio</p>
-              <p className="text-white text-sm bg-gray-800/50 p-3 rounded">{teacher.bio || "No bio provided."}</p>
+              <p className="text-[var(--text-subtle)] mb-1 text-sm">Bio</p>
+              <p className="text-[var(--text)] text-sm bg-[var(--surface-2)] p-3 rounded">{teacher.bio || "No bio provided."}</p>
             </div>
           </div>
 
           <div style={cardStyle} className="rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-white mb-4">Verification Documents</h2>
+            <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Verification Documents</h2>
             {teacher.documents.length === 0 ? (
-              <p className="text-sm text-gray-400">No documents uploaded.</p>
+              <p className="text-sm text-[var(--text-muted)]">No documents uploaded.</p>
             ) : (
               <ul className="space-y-3">
                 {teacher.documents.map((doc) => (
-                  <li key={doc.id} className="flex items-center justify-between p-3 bg-gray-800 rounded border border-gray-700">
+                  <li key={doc.id} className="flex items-center justify-between p-3 bg-[var(--surface-2)] rounded border border-[var(--border-strong)]">
                     <div>
-                      <p className="text-sm font-medium text-white">
+                      <p className="text-sm font-medium text-[var(--text)]">
                         <DocLabel type={doc.type} />
                       </p>
                       <a 
                         href={doc.url.startsWith('http') ? doc.url : `${process.env.NEXT_PUBLIC_APP_URL || ''}${doc.url}`}
                         target="_blank" 
                         rel="noreferrer" 
-                        className="text-xs text-indigo-400 hover:underline"
+                        className="text-xs text-[var(--brand-gold-text)] hover:underline"
                       >
                         View Document
                       </a>
                     </div>
                     <div>
                       <span className={`text-xs font-semibold px-2 py-1 rounded ${
-                        doc.status === 'APPROVED' ? 'bg-green-900/30 text-green-400' :
-                        doc.status === 'REJECTED' ? 'bg-red-900/30 text-red-400' :
-                        'bg-yellow-900/30 text-yellow-400'
+                        doc.status === 'APPROVED' ? 'lm-tone-success' :
+                        doc.status === 'REJECTED' ? 'lm-tone-danger' :
+                        'lm-tone-warning'
                       }`}>
                         {doc.status}
                       </span>
@@ -151,13 +153,13 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
 
         <div className="space-y-6">
           <div style={cardStyle} className="rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-white mb-4">Admin Actions</h2>
-            <div className="mb-6 pb-6 border-b border-gray-700">
-              <p className="text-sm text-gray-400 mb-2">Current Status:</p>
+            <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Admin Actions</h2>
+            <div className="mb-6 pb-6 border-b border-[var(--border-strong)]">
+              <p className="text-sm text-[var(--text-muted)] mb-2">Current Status:</p>
               <span className={`text-sm font-bold px-3 py-1.5 rounded-full ${
-                  teacher.status === 'APPROVED' ? 'bg-green-900/50 text-green-400 border border-green-500/30' :
-                  teacher.status === 'REJECTED' ? 'bg-red-900/50 text-red-400 border border-red-500/30' :
-                  'bg-yellow-900/50 text-yellow-400 border border-yellow-500/30'
+                  teacher.status === 'APPROVED' ? 'lm-tone-success border' :
+                  teacher.status === 'REJECTED' ? 'lm-tone-danger border' :
+                  'lm-tone-warning border'
                 }`}>
                   {teacher.status}
               </span>
@@ -168,7 +170,7 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
                 "use server";
                 await updateTeacherStatus(teacher.userId, "APPROVED");
               }}>
-                <button type="submit" disabled={teacher.status === 'APPROVED'} className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 text-white py-2 px-4 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <button type="submit" disabled={teacher.status === 'APPROVED'} className="lm-button-success w-full disabled:cursor-not-allowed">
                   <CheckCircle size={16} /> Approve Teacher
                 </button>
               </form>
@@ -177,7 +179,7 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
                 "use server";
                 await updateTeacherStatus(teacher.userId, "REJECTED");
               }}>
-                <button type="submit" disabled={teacher.status === 'REJECTED'} className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white py-2 px-4 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <button type="submit" disabled={teacher.status === 'REJECTED'} className="lm-button-danger w-full disabled:cursor-not-allowed">
                   <XCircle size={16} /> Reject / Suspend
                 </button>
               </form>
@@ -186,7 +188,7 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
                 "use server";
                 await updateTeacherStatus(teacher.userId, "INTERVIEW_SCHEDULED");
               }}>
-                <button type="submit" disabled={teacher.status === 'INTERVIEW_SCHEDULED'} className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white py-2 px-4 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <button type="submit" disabled={teacher.status === 'INTERVIEW_SCHEDULED'} className="lm-button-primary w-full disabled:cursor-not-allowed">
                   <Clock size={16} /> Schedule Interview
                 </button>
               </form>

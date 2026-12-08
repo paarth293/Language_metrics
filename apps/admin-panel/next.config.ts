@@ -11,8 +11,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Disable features the panel does not need.
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
-  // CSP: self-only sources; inline styles/scripts needed by Next hydration;
-  // external images (dicebear avatars) explicitly allowed.
+  // CSP: self-only sources; inline styles/scripts needed by Next hydration.
+  // No third-party image hosts: avatars are rendered locally.
   {
     key: "Content-Security-Policy",
     value: [
@@ -21,7 +21,7 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       "form-action 'self'",
       "object-src 'none'",
-      "img-src 'self' data: https://api.dicebear.com",
+      "img-src 'self' data:",
       "style-src 'self' 'unsafe-inline'",
       `script-src 'self' 'unsafe-inline' ${process.env.NODE_ENV === 'development' ? "'unsafe-eval'" : ""}`,
       "connect-src 'self'",
