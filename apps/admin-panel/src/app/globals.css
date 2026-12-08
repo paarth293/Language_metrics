@@ -7,38 +7,65 @@
 }
 
 /* =====================================================
-   Language Metrics Admin — aligned with main app palette
+   Language Metrics Admin — design tokens
+
+   Every foreground/background pair below was measured
+   against WCAG 2.2 AA (text 4.5:1, UI components 3:1).
+   Do not introduce raw hex values in components: add a
+   token here instead so contrast stays auditable.
    ===================================================== */
 
 :root {
   color-scheme: light;
 
-  /* --- Brand (matches teacher-web) --- */
-  --brand-gold:        #c7982f;
+  /* --- Brand --- */
+  --brand-gold:        #c7982f;   /* fills, accent bars — never body text on light */
   --brand-gold-soft:   #d8b45e;
   --brand-gold-pale:   #edd99a;
+  --brand-gold-text:   #80590d;   /* gold used as text/links: 6.3:1 on white */
   --brand-navy:        #16223f;
   --brand-navy-2:      #1e2f57;
   --brand-cream:       #f8f4ea;
   --brand-cream-2:     #f2ecdd;
 
-  /* --- Semantic (light) --- */
+  /* --- Surfaces (page → panel → inset are always visibly distinct) --- */
   --bg:                #f8f4ea;
   --bg-subtle:         #f2ecdd;
   --surface:           #ffffff;
   --surface-2:         #faf7ef;
   --surface-inset:     #f2ecdd;
-  --border:            rgba(22, 34, 63, 0.10);
-  --border-strong:     rgba(22, 34, 63, 0.18);
-  --text:              #16223f;
-  --text-muted:        #5a6478;
-  --text-subtle:       #8a93a6;
-  --success:           #0f9d6b;
-  --warning:           #c7982f;
-  --danger:            #dc4c4c;
-  --info:              #3b6bdb;
+  --on-brand-navy:     #f8f4ea;   /* text on navy panels */
+  --on-brand-navy-muted: #c9d1e3; /* 9.9:1 on navy */
 
-  --shadow-sm:   0 4px 20px -4px rgba(22,34,63,.12);
+  /* --- Lines --- */
+  --border:            rgba(22, 34, 63, 0.14);
+  --border-strong:     rgba(22, 34, 63, 0.26);
+  --border-control:    #7a8196;   /* input/select/checkbox boundaries, ≥3:1 on white + cream */
+
+  /* --- Text --- */
+  --text:              #16223f;   /* 15.7:1 on white */
+  --text-muted:        #4f5a70;   /*  7.2:1 on white, 6.0:1 on inset */
+  --text-subtle:       #626b80;   /*  5.3:1 on white, 4.5:1 on inset — the floor for any text */
+  --on-gold:           #16223f;   /*  navy on brand gold: 5.96:1 */
+
+  --focus-ring:        #16223f;
+
+  /* --- Status system (text / solid / soft / border). Always pair colour with a label or icon. --- */
+  --success:           #0b6b49;  --success-solid: #0b7a53;  --success-soft: #e3f5ec;  --success-border: #8fd0b3;
+  --warning:           #7a5200;  --warning-solid: #8f5200;  --warning-soft: #fdf1cf;  --warning-border: #e2c06a;
+  --danger:            #b42318;  --danger-solid:  #b42318;  --danger-soft:  #fde8e6;  --danger-border:  #f1a9a2;
+  --info:              #1d4ed8;  --info-solid:    #1d4ed8;  --info-soft:    #e6eefc;  --info-border:    #a9c0f0;
+  --neutral:           #4b5468;  --neutral-soft:  #eceef3;  --neutral-border: #c5cad6;
+  --pending:           #6b4fb3;  --pending-soft:  #eee9fb;  --pending-border: #c9bcec;
+
+  /* --- Data-viz series (all ≥3:1 on white) --- */
+  --chart-1:           #8a6414;
+  --chart-2:           #1d4ed8;
+  --chart-3:           #0b7a53;
+  --chart-4:           #6b4fb3;
+  --chart-muted:       #6b7a8d;
+
+  --shadow-sm:   0 1px 2px rgba(22,34,63,.06), 0 4px 16px -6px rgba(22,34,63,.12);
   --shadow-md:   0 8px 40px -8px rgba(22,34,63,.18);
   --shadow-lg:   0 20px 60px -20px rgba(22,34,63,.28);
 
@@ -56,18 +83,17 @@
   --lm-muted:          var(--text-muted);
   --lm-subtle:         var(--text-subtle);
 
-  /* Teal aliases → gold (keeps status classes working) */
   --lm-teal:           var(--brand-gold);
-  --lm-teal-deep:      #a07824;
-  --lm-teal-soft:      #fef3d6;
+  --lm-teal-deep:      var(--brand-gold-text);
+  --lm-teal-soft:      #fdf1cf;
   --lm-teal-wash:      #fef8eb;
 
-  --lm-amber:          #b8843b;
-  --lm-amber-soft:     #f7ecda;
-  --lm-red:            #c46d67;
-  --lm-red-soft:       #f9e8e7;
-  --lm-blue:           #597b9f;
-  --lm-blue-soft:      #eaf0f7;
+  --lm-amber:          var(--warning);
+  --lm-amber-soft:     var(--warning-soft);
+  --lm-red:            var(--danger);
+  --lm-red-soft:       var(--danger-soft);
+  --lm-blue:           var(--info);
+  --lm-blue-soft:      var(--info-soft);
 
   --lm-font-sans: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --lm-font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -83,32 +109,46 @@
   --surface:       #18233c;
   --surface-2:     #1e2b48;
   --surface-inset: #0f1728;
-  --border:        rgba(248,244,234,.10);
-  --border-strong: rgba(248,244,234,.18);
+  --on-brand-navy: #f3efe4;
+  --on-brand-navy-muted: #b6c0d6;
+
+  --border:         rgba(248,244,234,.16);
+  --border-strong:  rgba(248,244,234,.28);
+  --border-control: #7f8ba3;
+
   --text:          #f3efe4;
-  --text-muted:    #9aa6bd;
-  --text-subtle:   #6b7688;
+  --text-muted:    #b4bed2;
+  --text-subtle:   #8f9bb2;
+  --on-gold:       #16223f;
+  --focus-ring:    #f0cf7e;
 
   --brand-gold:       #e0b24a;
   --brand-gold-soft:  #f0cf7e;
   --brand-gold-pale:  #4a3d1a;
+  --brand-gold-text:  #f0cf7e;
   --brand-navy:       #16223f;
   --brand-navy-2:     #1a2d55;
   --brand-cream:      #f8f4ea;
   --brand-cream-2:    #f2ecdd;
 
-  --success: #34d399;
-  --warning: #e0b24a;
-  --danger:  #f87171;
-  --info:    #5a86f5;
+  --success: #6ee7b7;  --success-solid: #0b7a53;  --success-soft: #0f3a2c;  --success-border: #1f6b50;
+  --warning: #f0cf7e;  --warning-solid: #8f5200;  --warning-soft: #3a2e12;  --warning-border: #7a6221;
+  --danger:  #fca5a5;  --danger-solid:  #b42318;  --danger-soft:  #3f1d1d;  --danger-border:  #8a3a3a;
+  --info:    #93b4ff;  --info-solid:    #1d4ed8;  --info-soft:    #14264f;  --info-border:    #31509a;
+  --neutral: #c4ccdb;  --neutral-soft:  #26324d;  --neutral-border: #46526e;
+  --pending: #c4b5fd;  --pending-soft:  #2d2450;  --pending-border: #54479a;
+
+  --chart-1: #e0b24a;
+  --chart-2: #7aa2ff;
+  --chart-3: #4ade9a;
+  --chart-4: #b79cff;
+  --chart-muted: #8f9bb2;
 
   --shadow-sm: none;
   --shadow-md: 0 8px 40px -12px rgba(0,0,0,.6);
   --shadow-lg: 0 24px 70px -30px rgba(0,0,0,.7);
 
-  /* lm-* aliases in dark */
-  --lm-teal:      var(--brand-gold);
-  --lm-teal-deep: #f0cf7e;
+  --lm-teal-deep: var(--brand-gold-text);
   --lm-teal-soft: #4a3d1a;
   --lm-teal-wash: #3a2e12;
 }
@@ -150,18 +190,19 @@
   }
 
   ::selection {
-    background: var(--brand-gold);
-    color: #fff;
+    background: var(--brand-gold-pale);
+    color: var(--brand-navy);
   }
 
+  /* Solid, high-contrast focus ring (3:1+ against both page and panel). */
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--brand-gold) 40%, transparent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-subtle); }
@@ -174,17 +215,17 @@
     color: var(--text);
   }
 
-  /* Panel cards */
+  /* Panel cards: white on cream with a visible edge + shadow */
   .lm-panel {
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: 12px;
     background: var(--surface);
     box-shadow: var(--shadow-sm);
   }
 
-  /* Form controls */
+  /* ---------- Form controls ---------- */
   .lm-control {
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: 8px;
     background: var(--surface);
     color: var(--text);
@@ -192,82 +233,166 @@
   }
 
   .lm-control:hover {
-    border-color: var(--border-strong);
     background: var(--surface-inset);
   }
 
-  .lm-input {
+  .lm-input,
+  .lm-select,
+  .lm-textarea {
+    width: 100%;
     min-height: 40px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-control);
     border-radius: 8px;
-    background: var(--surface-inset);
+    background: var(--surface);
     color: var(--text);
+    padding: 8px 12px;
+    font-size: 13px;
     transition: border-color 140ms ease, box-shadow 140ms ease;
   }
 
-  .lm-input::placeholder {
+  .lm-input::placeholder,
+  .lm-textarea::placeholder {
     color: var(--text-subtle);
+    opacity: 1;
   }
 
-  .lm-input:hover {
-    border-color: var(--border-strong);
+  .lm-input:hover,
+  .lm-select:hover,
+  .lm-textarea:hover {
+    border-color: var(--text-muted);
   }
 
-  .lm-input:focus {
-    border-color: var(--brand-gold);
-    background: var(--surface);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-gold) 18%, transparent);
+  .lm-input:focus,
+  .lm-select:focus,
+  .lm-textarea:focus {
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-gold) 35%, transparent);
     outline: none;
   }
 
-  /* Buttons */
-  .lm-button-primary {
+  .lm-input[aria-invalid="true"],
+  .lm-select[aria-invalid="true"],
+  .lm-textarea[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  .lm-input:disabled,
+  .lm-select:disabled,
+  .lm-textarea:disabled {
+    cursor: not-allowed;
+    background: var(--surface-inset);
+    color: var(--text-subtle);
+    border-style: dashed;
+  }
+
+  .lm-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .lm-help {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .lm-error-text {
+    margin-top: 6px;
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  /* ---------- Buttons ---------- */
+  .lm-button-primary,
+  .lm-button-secondary,
+  .lm-button-success,
+  .lm-button-warning,
+  .lm-button-danger,
+  .lm-button-ghost {
     display: inline-flex;
     min-height: 40px;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    border: 1px solid var(--brand-gold);
+    border: 1px solid transparent;
     border-radius: 8px;
-    background: var(--brand-gold);
-    color: #ffffff;
+    padding: 0 16px;
     font-size: 13px;
     font-weight: 700;
-    transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
   }
 
+  .lm-button-primary {
+    border-color: var(--brand-gold);
+    background: var(--brand-gold);
+    color: var(--on-gold);
+  }
   .lm-button-primary:hover {
-    background: #a07824;
-    border-color: #a07824;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-gold) 28%, transparent);
-    transform: translateY(-1px);
-  }
-
-  .lm-button-primary:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-    transform: none;
+    background: var(--brand-gold-soft);
+    border-color: var(--brand-gold-soft);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-gold) 30%, transparent);
   }
 
   .lm-button-secondary {
-    display: inline-flex;
-    min-height: 40px;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    border-color: var(--border-control);
     background: var(--surface);
-    color: var(--text-muted);
-    font-size: 13px;
+    color: var(--text);
     font-weight: 600;
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+  .lm-button-secondary:hover {
+    background: var(--surface-inset);
+    border-color: var(--text-muted);
   }
 
-  .lm-button-secondary:hover {
-    border-color: var(--border-strong);
+  .lm-button-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .lm-button-ghost:hover {
     background: var(--surface-inset);
     color: var(--text);
+  }
+
+  .lm-button-success { background: var(--success-solid); border-color: var(--success-solid); color: #fff; }
+  .lm-button-warning { background: var(--warning-solid); border-color: var(--warning-solid); color: #fff; }
+  .lm-button-danger  { background: var(--danger-solid);  border-color: var(--danger-solid);  color: #fff; }
+  .lm-button-success:hover,
+  .lm-button-warning:hover,
+  .lm-button-danger:hover {
+    filter: brightness(0.9);
+  }
+
+  .lm-button-sm {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  /* One unmistakable — and still readable — disabled look for every button variant:
+     a flat neutral fill with muted text, instead of a faded copy of the active colour. */
+  .lm-button-primary:disabled,
+  .lm-button-secondary:disabled,
+  .lm-button-success:disabled,
+  .lm-button-warning:disabled,
+  .lm-button-danger:disabled,
+  .lm-button-ghost:disabled,
+  [aria-disabled="true"].lm-button-primary,
+  [aria-disabled="true"].lm-button-secondary {
+    cursor: not-allowed;
+    border-color: var(--border-strong);
+    background: var(--surface-inset);
+    color: var(--text-subtle);
+    box-shadow: none;
+    filter: none;
   }
 
   .lm-icon-button {
@@ -288,12 +413,12 @@
     color: var(--text);
   }
 
-  /* Typography */
+  /* ---------- Typography ---------- */
   .lm-kicker {
-    color: var(--text-subtle);
-    font-size: 10px;
+    color: var(--text-muted);
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     line-height: 1.2;
     text-transform: uppercase;
   }
@@ -321,7 +446,7 @@
 
   .lm-caption {
     color: var(--text-subtle);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
   }
 
@@ -330,51 +455,76 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Status badges */
+  /* ---------- Status badges (colour + dot + always a text label) ---------- */
   .lm-status {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    border: 1px solid transparent;
     border-radius: 999px;
-    padding: 4px 9px;
-    font-size: 10px;
+    padding: 4px 10px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;
   }
 
   .lm-status::before {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 999px;
     background: currentColor;
     content: "";
-    opacity: 0.75;
   }
 
-  .lm-status--teal {
-    background: #fef3d6;
-    color: #a07824;
-  }
+  .lm-status--success { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+  .lm-status--warning,
+  .lm-status--amber   { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning); }
+  .lm-status--danger,
+  .lm-status--red     { background: var(--danger-soft);  border-color: var(--danger-border);  color: var(--danger); }
+  .lm-status--info,
+  .lm-status--blue    { background: var(--info-soft);    border-color: var(--info-border);    color: var(--info); }
+  .lm-status--pending { background: var(--pending-soft); border-color: var(--pending-border); color: var(--pending); }
+  .lm-status--neutral,
+  .lm-status--slate   { background: var(--neutral-soft); border-color: var(--neutral-border); color: var(--neutral); }
+  .lm-status--teal,
+  .lm-status--gold    { background: var(--lm-teal-soft); border-color: var(--brand-gold-pale); color: var(--brand-gold-text); }
 
-  .lm-status--amber {
-    background: var(--lm-amber-soft);
-    color: var(--lm-amber);
-  }
+  /* Colour-only tones for chips that already have their own shape/size.
+     Pair with a visible text label (never colour alone). */
+  .lm-tone-success { background: var(--success-soft); color: var(--success); border-color: var(--success-border); }
+  .lm-tone-warning { background: var(--warning-soft); color: var(--warning); border-color: var(--warning-border); }
+  .lm-tone-danger  { background: var(--danger-soft);  color: var(--danger);  border-color: var(--danger-border); }
+  .lm-tone-info    { background: var(--info-soft);    color: var(--info);    border-color: var(--info-border); }
+  .lm-tone-pending { background: var(--pending-soft); color: var(--pending); border-color: var(--pending-border); }
+  .lm-tone-neutral { background: var(--neutral-soft); color: var(--neutral); border-color: var(--neutral-border); }
 
-  .lm-status--red {
-    background: var(--lm-red-soft);
-    color: var(--lm-red);
+  /* ---------- Alerts ---------- */
+  .lm-alert {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    border: 1px solid var(--neutral-border);
+    border-left-width: 4px;
+    border-radius: 10px;
+    background: var(--neutral-soft);
+    color: var(--text);
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
   }
+  .lm-alert--success { background: var(--success-soft); border-color: var(--success-border); border-left-color: var(--success); }
+  .lm-alert--warning { background: var(--warning-soft); border-color: var(--warning-border); border-left-color: var(--warning); }
+  .lm-alert--danger  { background: var(--danger-soft);  border-color: var(--danger-border);  border-left-color: var(--danger); }
+  .lm-alert--info    { background: var(--info-soft);    border-color: var(--info-border);    border-left-color: var(--info); }
 
-  .lm-status--blue {
-    background: var(--lm-blue-soft);
-    color: var(--lm-blue);
-  }
-
-  .lm-status--slate {
-    background: var(--surface-2);
+  /* ---------- Tables ---------- */
+  .lm-th {
     color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
 
   /* Empty state icon */
@@ -384,10 +534,10 @@
     width: 40px;
     align-items: center;
     justify-content: center;
-    border: 1px dashed var(--border-strong);
+    border: 1px dashed var(--border-control);
     border-radius: 12px;
     background: var(--surface-inset);
-    color: var(--text-subtle);
+    color: var(--text-muted);
   }
 
   /* Skeleton shimmer */
@@ -399,34 +549,15 @@
 
   /* SVG chart helpers */
   .lm-chart-grid {
-    stroke: var(--border);
+    stroke: var(--border-strong);
     stroke-width: 1;
   }
 
   .lm-chart-label {
-    fill: var(--text-subtle);
+    fill: var(--text-muted);
     font-family: var(--lm-font-mono);
-    font-size: 10px;
+    font-size: 11px;
   }
-
-  /* Legacy compat overrides — keep old pages working */
-  .text-white          { color: var(--text) !important; }
-  .text-gray-200,
-  .text-gray-300,
-  .text-gray-400       { color: var(--text-muted) !important; }
-  .text-gray-500       { color: var(--text-subtle) !important; }
-  .bg-gray-800,
-  .bg-gray-800\/50     { background-color: var(--surface-2) !important; }
-  .border-gray-700     { border-color: var(--border-strong) !important; }
-  .text-indigo-400     { color: var(--brand-gold) !important; }
-  .border-indigo-500   { border-color: var(--brand-gold) !important; }
-  .bg-indigo-600       { background-color: var(--brand-gold) !important; }
-  .hover\:bg-gray-700:hover,
-  .hover\:bg-gray-800:hover { background-color: var(--surface-inset) !important; }
-  .hover\:bg-indigo-500:hover { background-color: #a07824 !important; }
-  .hover\:text-white:hover    { color: var(--text) !important; }
-  .focus\:border-indigo-500:focus { border-color: var(--brand-gold) !important; }
-  .lm-legacy-action    { color: var(--brand-gold) !important; }
 }
 
 @keyframes lm-shimmer {
