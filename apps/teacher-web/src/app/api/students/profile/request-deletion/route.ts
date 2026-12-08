@@ -2,15 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { revokeAllRefreshSessions } from "@/lib/redis-session";
+import { rateLimitRedis } from "@/lib/rate-limit";
 
 // POST - Request account deletion (soft-delete / flag for admin)
 export async function POST(request: NextRequest) {
   const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
 
-  try {
-    const userId = auth.user.sub;
+  const userId = auth.user.sub;
 
+  // Low-frequency, deliberate action: a light limit stops abuse or a retry
+  // loop without ever getting in a real user's way.
+  const isLimited = await rateLimitRedis(userId, "request-deletion", { windowMs: 60_000, max: 3 });
+  if (isLimited) {
+    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+  }
+
+  try {
     // Check if there are active bookings
     const activeBookings = await prisma.booking.count({
       where: {
