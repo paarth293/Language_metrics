@@ -1,0 +1,1666 @@
+{
+  "env": {
+    "server": "http://localhost:3001",
+    "note": "local machine, production build, remote production DB, read-only"
+  },
+  "authz": {
+    "unauthPages": [
+      {
+        "route": "/",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/analytics",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/students",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/teachers",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/admin-users",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/languages",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/courses",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/classes",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/payments",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/invoices",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/payouts",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/complaints",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/reviews",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/recordings",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/coupons",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/notifications",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/live",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/security",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/settings",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/settings/change-password",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/legal",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/audit-logs",
+        "status": 307,
+        "location": "/login"
+      },
+      {
+        "route": "/__does-not-exist__",
+        "status": 307,
+        "location": "/login"
+      }
+    ],
+    "unauthApis": [
+      {
+        "method": "GET",
+        "url": "/api/admin/live/rooms",
+        "status": 401
+      },
+      {
+        "method": "GET",
+        "url": "/api/admin/live/costs",
+        "status": 401
+      },
+      {
+        "method": "GET",
+        "url": "/api/admin/live/review",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/invoices/sync",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/payments/x/refund",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/payments/x/invoice",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/users/x/coins",
+        "status": 403
+      },
+      {
+        "method": "PATCH",
+        "url": "/api/payouts/x",
+        "status": 401
+      },
+      {
+        "method": "PATCH",
+        "url": "/api/teachers/x",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/teachers/x/status",
+        "status": 401
+      },
+      {
+        "method": "GET",
+        "url": "/api/admin/invoices/x/download",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/invoices/x/resend",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/live/rooms/x/end",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/admin/live/rooms/x/kick",
+        "status": 401
+      },
+      {
+        "method": "GET",
+        "url": "/api/health",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "url": "/api/auth/refresh",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "url": "/api/auth/logout",
+        "status": 200
+      }
+    ],
+    "securityHeaders": {
+      "strict-transport-security": "present",
+      "x-frame-options": "present",
+      "x-content-type-options": "present",
+      "content-security-policy": "present",
+      "referrer-policy": "present",
+      "permissions-policy": "present"
+    }
+  },
+  "cookies": [
+    {
+      "name": "csrf_token",
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Strict",
+      "path": "/",
+      "expiresInSec": "session"
+    },
+    {
+      "name": "lm_admin_access_token",
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Strict",
+      "path": "/",
+      "expiresInSec": 900
+    },
+    {
+      "name": "lm_admin_refresh_token",
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Strict",
+      "path": "/",
+      "expiresInSec": 604800
+    }
+  ],
+  "crawl": [
+    {
+      "route": "/",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/",
+      "loadMs": 12895,
+      "h1": "Executive Overview",
+      "title": "Admin | Language Metrics",
+      "requests": 43,
+      "nonStatic": 16,
+      "dups": [
+        "GET /_next/static/chunks/173hfjnmsvkv9.js x2",
+        "GET /_next/static/chunks/1wr6xgp-8b016.js x2",
+        "GET /_next/static/media/3fe682a82f50d426-s.0vfdmo25voy_0.woff2 x2",
+        "GET /teachers x6",
+        "GET /complaints x4",
+        "GET /payouts x4",
+        "GET /_next/static/media/6ab0db14f70d8ed6-s.1_0gbi-gsbqmd.woff2 x2",
+        "GET / x2",
+        "GET /_next/image x2"
+      ],
+      "failed": [
+        "GET /teachers?filter=pending&_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /complaints?_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /payouts?_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED",
+        "GET /complaints?_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED",
+        "GET /payouts?_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED",
+        "GET /teachers?_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /?_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /complaints?_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /payouts?_rsc=5CB68i4pnAekjehf net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED",
+        "GET /complaints?_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED",
+        "GET /payouts?_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Export report",
+          "disabled": true,
+          "type": "button",
+          "inForm": false
+        }
+      ],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/analytics",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/analytics",
+      "loadMs": 4785,
+      "h1": "Reports & Analytics",
+      "title": "Admin | Language Metrics",
+      "requests": 25,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=ix5_aAief6TvBg04 net::ERR_ABORTED",
+        "GET /?_rsc=Dt318okBLJyNDlfE net::ERR_ABORTED"
+      ],
+      "console": [
+        "warning: The resource http://localhost:3001/_next/image?url=%2Fbrand%2Flogo-full.png&w=48&q=75 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure "
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Export Report",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        }
+      ],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/students",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/students",
+      "loadMs": 2367,
+      "h1": "Student Management",
+      "title": "Admin | Language Metrics",
+      "requests": 26,
+      "nonStatic": 4,
+      "dups": [
+        "GET /students x2",
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=rMa-l06imp-y3Yy3 net::ERR_ABORTED",
+        "GET /?_rsc=ItZx__FbSPhgqA2e net::ERR_ABORTED",
+        "GET /students?_rsc=ItZx__FbSPhgqA2e net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 20,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/teachers",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/teachers",
+      "loadMs": 2186,
+      "h1": "Teacher approvals",
+      "title": "Admin | Language Metrics",
+      "requests": 28,
+      "nonStatic": 6,
+      "dups": [
+        "GET /teachers x4",
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=lZJAwXbTFbPIN5vi net::ERR_ABORTED",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=suspended&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 7,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/teachers?filter=pending",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/teachers?filter=pending",
+      "loadMs": 2237,
+      "h1": "Teacher approvals",
+      "title": "Admin | Language Metrics",
+      "requests": 29,
+      "nonStatic": 7,
+      "dups": [
+        "GET /teachers x5",
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=lZJAwXbTFbPIN5vi net::ERR_ABORTED",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=suspended&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/teachers?filter=suspended",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/teachers?filter=suspended",
+      "loadMs": 2257,
+      "h1": "Teacher approvals",
+      "title": "Admin | Language Metrics",
+      "requests": 28,
+      "nonStatic": 6,
+      "dups": [
+        "GET /teachers x4",
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=lZJAwXbTFbPIN5vi net::ERR_ABORTED",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=suspended&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/admin-users",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/admin-users",
+      "loadMs": 4479,
+      "h1": "Admin Users & Permissions",
+      "title": "Admin | Language Metrics",
+      "requests": 25,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Invite Admin",
+          "disabled": false,
+          "type": "button",
+          "inForm": false
+        }
+      ],
+      "tableRows": 3,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/languages",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/languages",
+      "loadMs": 2314,
+      "h1": "Language Management",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=rTU3AD8QTlSI68j3 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Active",
+          "disabled": false,
+          "type": "submit",
+          "inForm": true
+        },
+        {
+          "t": "Add Language",
+          "disabled": false,
+          "type": "submit",
+          "inForm": true
+        }
+      ],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/courses",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/courses",
+      "loadMs": 3734,
+      "h1": "Course Management",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Published",
+          "disabled": false,
+          "type": "submit",
+          "inForm": true
+        },
+        {
+          "t": "Create Course",
+          "disabled": false,
+          "type": "submit",
+          "inForm": true
+        }
+      ],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/classes",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/classes",
+      "loadMs": 2285,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=fZnsnuC1cnyQ35wC net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/classes?filter=all",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/classes?filter=all",
+      "loadMs": 2279,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=fZnsnuC1cnyQ35wC net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/classes?filter=completed",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/classes?filter=completed",
+      "loadMs": 4309,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET /_next/image x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=fZnsnuC1cnyQ35wC net::ERR_ABORTED"
+      ],
+      "console": [
+        "warning: The resource http://localhost:3001/_next/image?url=%2Fbrand%2Flogo-full.png&w=48&q=75 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure ",
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/payments",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/payments",
+      "loadMs": 3724,
+      "h1": "Payments & Revenue Management",
+      "title": "Admin | Language Metrics",
+      "requests": 25,
+      "nonStatic": 4,
+      "dups": [
+        "GET /payments x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=1NKIoxxttgamasZa net::ERR_ABORTED",
+        "GET /?_rsc=v1BQ1SQAmqRFaw1K net::ERR_ABORTED",
+        "GET /payments?_rsc=v1BQ1SQAmqRFaw1K net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 7,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/invoices",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/invoices",
+      "loadMs": 1783,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=dmilGK4Yd_PKCx09 net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/payouts",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/payouts",
+      "loadMs": 2690,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=ctKg8bdUdm0xr11s net::ERR_ABORTED",
+        "GET /?_rsc=ZpPtbKbOr1D4sPct net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/payouts?filter=all",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/payouts?filter=all",
+      "loadMs": 2634,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=ctKg8bdUdm0xr11s net::ERR_ABORTED",
+        "GET /?_rsc=ZpPtbKbOr1D4sPct net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/complaints",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/complaints",
+      "loadMs": 2557,
+      "h1": "Dispute Management",
+      "title": "Admin | Language Metrics",
+      "requests": 27,
+      "nonStatic": 6,
+      "dups": [
+        "GET /complaints x4",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /complaints?filter=all&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=resolved&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=open&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/complaints?filter=resolved",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/complaints?filter=resolved",
+      "loadMs": 2632,
+      "h1": "Dispute Management",
+      "title": "Admin | Language Metrics",
+      "requests": 27,
+      "nonStatic": 6,
+      "dups": [
+        "GET /complaints x4",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=open&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=all&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=resolved&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 4,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/reviews",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/reviews",
+      "loadMs": 2537,
+      "h1": "Reviews & Ratings",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=viAWsxivAtCSlMr5 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/recordings",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/recordings",
+      "loadMs": 1957,
+      "h1": "Class Recordings",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=jgZUMEgP51i8L8kU net::ERR_ABORTED",
+        "GET /?_rsc=CnjkXt9052AF4SZS net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/coupons",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/coupons",
+      "loadMs": 3295,
+      "h1": "Coupons & Offers",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=sFKvN12XpBqeM7N0 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Create Coupon",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        }
+      ],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/notifications",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/notifications",
+      "loadMs": 2292,
+      "h1": "Communication Management",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=FxIb9Zh5xrkPNSW4 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "New Notification",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        }
+      ],
+      "tableRows": 1,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/live",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/live",
+      "loadMs": 1962,
+      "h1": "Live Classes",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=MTj2NC-7G28rXwox net::ERR_ABORTED",
+        "GET /?_rsc=IvqPl1cgWbJb_-8V net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/security",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/security",
+      "loadMs": 2713,
+      "h1": "Platform Security & Monitoring",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=fnwVng-GVjgcrNKj net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/settings",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/settings",
+      "loadMs": 1968,
+      "h1": "Platform Settings",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=j-_vjoKOn8bxlRO7 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Save Settings",
+          "disabled": false,
+          "type": "submit",
+          "inForm": true
+        }
+      ],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/settings/change-password",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/settings/change-password",
+      "loadMs": 1623,
+      "h1": "Change your password",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=rYsAvFwk6AiIDiLU net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Update password",
+          "disabled": false,
+          "type": "submit",
+          "inForm": true
+        }
+      ],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/legal",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/legal",
+      "loadMs": 1601,
+      "h1": "Legal & Compliance",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=Ce2CY1ZwtJdoKusD net::ERR_ABORTED",
+        "GET /?_rsc=7BrQyoUIzX06Hp1d net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [
+        {
+          "t": "Teacher AgreementsManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Student TermsManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Privacy PolicyManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Refund PolicyManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Teacher Code of ConductManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Platform RulesManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "BGV RecordsManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Consent RecordsManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Recording ConsentManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "Invoice RecordsManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        },
+        {
+          "t": "GST RecordsManage",
+          "disabled": false,
+          "type": "submit",
+          "inForm": false
+        }
+      ],
+      "tableRows": 0,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/audit-logs",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/audit-logs",
+      "loadMs": 3658,
+      "h1": "Audit Log",
+      "title": "Admin | Language Metrics",
+      "requests": 23,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=djxdnE8fhhRCZs_k net::ERR_ABORTED",
+        "GET /?_rsc=uxBMg9ZvCLlzHdiH net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 200,
+      "http4xx5xx": []
+    },
+    {
+      "route": "/__does-not-exist__",
+      "vp": "",
+      "status": 404,
+      "finalUrl": "/__does-not-exist__",
+      "loadMs": 1339,
+      "h1": "Page Not Found",
+      "title": "Admin | Language Metrics",
+      "requests": 22,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=s1SVIQIH_I6rR1jL net::ERR_ABORTED",
+        "GET /?_rsc=rMa-l06imp-y3Yy3 net::ERR_ABORTED",
+        "GET /?_rsc=ItZx__FbSPhgqA2e net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": [
+        "404 GET /__does-not-exist__"
+      ]
+    },
+    {
+      "route": "/students/[id] (from /students)",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/students/db197a5d-d077-4970-976f-593b5e22a1c7",
+      "loadMs": 2765,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 25,
+      "nonStatic": 4,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /students?_rsc=ItZx__FbSPhgqA2e net::ERR_ABORTED",
+        "GET /?_rsc=O8kqvnYCyypMjBNf net::ERR_ABORTED",
+        "GET /?_rsc=8o6-TaBLPvQatX6J net::ERR_ABORTED",
+        "GET /?_rsc=lZJAwXbTFbPIN5vi net::ERR_ABORTED",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": [],
+      "actualHref": "[redacted-id]"
+    },
+    {
+      "route": "/teachers/[id] (from /teachers)",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/teachers/bc3a866f-497e-454f-83dd-6bf84ede2c1d",
+      "loadMs": 2128,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 27,
+      "nonStatic": 6,
+      "dups": [
+        "GET /teachers x3",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=suspended&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /?_rsc=X5tAKmLpskjNL1hu net::ERR_ABORTED",
+        "GET /?_rsc=lZJAwXbTFbPIN5vi net::ERR_ABORTED",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=pending&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=suspended&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /?_rsc=v1BQ1SQAmqRFaw1K net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": [],
+      "actualHref": "[redacted-id]"
+    },
+    {
+      "route": "/teachers?filter=pending -> detail",
+      "note": "no rows to open"
+    },
+    {
+      "route": "/payments/[id] (from /payments)",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/payments/83e3c0fc-3188-4624-83e1-7cd494bc1621",
+      "loadMs": 2293,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 25,
+      "nonStatic": 4,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /payments?_rsc=v1BQ1SQAmqRFaw1K net::ERR_ABORTED",
+        "GET /?_rsc=KfV32f2KlgXYVN9O net::ERR_ABORTED",
+        "GET /?_rsc=X81lq3BJTrAZx2sw net::ERR_ABORTED",
+        "GET /?_rsc=fZnsnuC1cnyQ35wC net::ERR_ABORTED",
+        "GET /?_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": [],
+      "actualHref": "[redacted-id]"
+    },
+    {
+      "route": "/classes?filter=all -> detail",
+      "note": "no rows to open"
+    },
+    {
+      "route": "/complaints/[id] (from /complaints?filter=all)",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/complaints/4faa32ef-5f63-41f4-baaa-4df258b34c3e",
+      "loadMs": 4184,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 26,
+      "nonStatic": 6,
+      "dups": [
+        "GET /complaints x3",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /complaints?filter=all&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=open&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /complaints?filter=resolved&_rsc=Tg6FCc13_p20m7g0 net::ERR_ABORTED",
+        "GET /?_rsc=rM3StW78lIkIgHKM net::ERR_ABORTED",
+        "GET /?_rsc=XTaYIoxXm1Bh4rOG net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": [],
+      "actualHref": "[redacted-id]"
+    },
+    {
+      "route": "/students?page=abc",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/students?page=abc",
+      "loadMs": 2877,
+      "h1": "Something went wrong",
+      "title": "Admin | Language Metrics",
+      "requests": 24,
+      "nonStatic": 3,
+      "dups": [
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=ItZx__FbSPhgqA2e net::ERR_ABORTED"
+      ],
+      "console": [
+        "error: Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+      ],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 0,
+      "http4xx5xx": [],
+      "kind": "bad-pagination-input"
+    },
+    {
+      "route": "/students?page=99999",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/students?page=99999",
+      "loadMs": 4006,
+      "h1": "Student Management",
+      "title": "Admin | Language Metrics",
+      "requests": 26,
+      "nonStatic": 5,
+      "dups": [
+        "GET /students x3",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=ItZx__FbSPhgqA2e net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 1,
+      "http4xx5xx": [],
+      "kind": "bad-pagination-input"
+    },
+    {
+      "route": "/teachers?page=-3",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/teachers?page=-3",
+      "loadMs": 3419,
+      "h1": "Teacher approvals",
+      "title": "Admin | Language Metrics",
+      "requests": 28,
+      "nonStatic": 7,
+      "dups": [
+        "GET /teachers x5",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /students?_rsc=LlnMXrmmKr1yN9Nc net::ERR_ABORTED",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED",
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 7,
+      "http4xx5xx": [],
+      "kind": "bad-pagination-input"
+    },
+    {
+      "route": "/payments?page=0",
+      "vp": "",
+      "status": 200,
+      "finalUrl": "/payments?page=0",
+      "loadMs": 3513,
+      "h1": "Payments & Revenue Management",
+      "title": "Admin | Language Metrics",
+      "requests": 25,
+      "nonStatic": 4,
+      "dups": [
+        "GET /payments x2",
+        "GET / x2"
+      ],
+      "failed": [
+        "GET /?_rsc=tXyZJ52UQVBCVsD3 net::ERR_ABORTED"
+      ],
+      "console": [],
+      "pageErrors": [],
+      "badText": [],
+      "scrollOverflowX": 0,
+      "mainOverflowX": 0,
+      "wide": [],
+      "smallTargets": 0,
+      "unlabelled": 0,
+      "deadLinks": [],
+      "buttons": [],
+      "tableRows": 7,
+      "http4xx5xx": [],
+      "kind": "bad-pagination-input"
+    }
+  ],
+  "nav": [],
+  "resp": [],
+  "search": [
+    {
+      "route": "/students",
+      "loadRscFetches": [
+        "GET /students",
+        "GET /?_rsc=rMa-l06imp-y3Yy3",
+        "GET /?_rsc=ItZx__FbSPhgqA2e",
+        "GET /students?_rsc=ItZx__FbSPhgqA2e"
+      ],
+      "afterTypingRequests": [
+        "GET /students?q=ani&_rsc=LlnMXrmmKr1yN9Nc 200"
+      ],
+      "urlAfter": "/students?q=ani",
+      "rowsAfter": 1,
+      "nextPageMs": 1615,
+      "urlPage2": "/students?page=2"
+    },
+    {
+      "route": "/teachers",
+      "loadRscFetches": [
+        "GET /teachers",
+        "GET /?_rsc=lZJAwXbTFbPIN5vi",
+        "GET /?_rsc=PZIHdn9yC6GXVT_V",
+        "GET /teachers?filter=approved&_rsc=PZIHdn9yC6GXVT_V",
+        "GET /teachers?filter=pending&_rsc=PZIHdn9yC6GXVT_V",
+        "GET /teachers?filter=suspended&_rsc=PZIHdn9yC6GXVT_V"
+      ],
+      "afterTypingRequests": [
+        "GET /teachers?q=ani&_rsc=P7ZBuGM7lp4n5QWd 200"
+      ],
+      "urlAfter": "/teachers?q=ani",
+      "rowsAfter": 1,
+      "pagination": "single page of results (no Next control)"
+    },
+    {
+      "route": "/payments",
+      "loadRscFetches": [
+        "GET /payments",
+        "GET /?_rsc=1NKIoxxttgamasZa",
+        "GET /?_rsc=v1BQ1SQAmqRFaw1K",
+        "GET /payments?_rsc=v1BQ1SQAmqRFaw1K"
+      ],
+      "pagination": "single page of results (no Next control)"
+    }
+  ],
+  "logout": {
+    "ms": 6826,
+    "landedOn": "/login",
+    "cookiesAfter": [],
+    "replayOldRefreshStatus": 401,
+    "replayOldRefreshSetsAccess": false,
+    "protectedPageAfter": {
+      "status": 307,
+      "location": "/login"
+    }
+  },
+  "login": {
+    "finalPath": "/",
+    "ms": 25882,
+    "totpPrompt": false
+  }
+}
