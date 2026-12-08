@@ -1,5 +1,4 @@
 
-import Image from "next/image";
 import { Users } from "lucide-react";
 import { db } from "@repo/database";
 import { requireAdmin } from "@/lib/guards";
@@ -9,6 +8,15 @@ import Link from "next/link";
 import { Prisma } from "@prisma/client";
 
 export const dynamic = 'force-dynamic';
+
+// Local initials avatar: no third-party request, so student names are never sent off-site.
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = Array.from(parts[0])[0] ?? "";
+  const last = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] ?? "") : "";
+  return (first + last).toUpperCase();
+}
 
 export default async function StudentsPage(props: {
   searchParams: Promise<{ q?: string; page?: string }>;
@@ -97,8 +105,8 @@ export default async function StudentsPage(props: {
                 <tr key={student.userId} className="group transition-colors hover:bg-[var(--lm-hover)]">
                   <td className="px-5 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lm-teal-soft)] overflow-hidden">
-                        <Image unoptimized width={96} height={96} src={`https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(student.name)}&backgroundColor=transparent`} alt="Avatar" className="w-full h-full object-cover" />
+                      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lm-teal-soft)] text-[12px] font-bold text-[var(--lm-teal-deep)]">
+                        {initialsOf(student.name)}
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-[12px] font-bold text-[var(--lm-ink)]">{student.name}</p>
