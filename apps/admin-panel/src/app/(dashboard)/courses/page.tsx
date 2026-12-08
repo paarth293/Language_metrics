@@ -1,4 +1,4 @@
-import { db } from "@repo/database";
+﻿import { db } from "@repo/database";
 import { requireAdmin } from "@/lib/guards";
 import { Plus, CheckCircle, XCircle } from "lucide-react";
 import { addCourse, toggleCourseStatus } from "./actions";
@@ -9,16 +9,16 @@ export const dynamic = 'force-dynamic';
 export default async function CoursesPage() {
   await requireAdmin();
   
-  const courses = await db.course.findMany({
-    include: { language: true },
-    orderBy: { createdAt: 'desc' }
-  });
-  
-
-  const languages = await db.language.findMany({
-    where: { status: "ACTIVE" },
-    orderBy: { name: 'asc' }
-  });
+  const [courses, languages] = await Promise.all([
+    db.course.findMany({
+      include: { language: true },
+      orderBy: { createdAt: 'desc' }
+    }),
+    db.language.findMany({
+      where: { status: "ACTIVE" },
+      orderBy: { name: 'asc' }
+    }),
+  ]);
   const cardStyle = {
     background: "var(--lm-surface)",
     border: "1px solid var(--border-strong)",
