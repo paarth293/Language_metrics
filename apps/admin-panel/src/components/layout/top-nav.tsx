@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, LogOut, Menu, Moon, Search, Sun } from "lucide-react";
+import Link from "next/link";
+import { Bell, LogOut, Menu, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import type { SessionUser } from "@/lib/rbac";
@@ -10,106 +11,91 @@ const emptySubscribe = () => () => undefined;
 interface TopNavProps {
   admin: SessionUser;
   onMenuClick: () => void;
-  unreadCount?: number;
+  menuOpen?: boolean;
 }
 
-export function TopNav({ admin, onMenuClick, unreadCount: initialUnreadCount }: TopNavProps) {
+/** "SUPER_ADMIN" → "Super admin". */
+function roleLabel(roleKey: string | null | undefined): string {
+  if (!roleKey) return "Admin";
+  const text = roleKey.toLowerCase().replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function TopNav({ admin, onMenuClick, menuOpen = false }: TopNavProps) {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const unreadCount = initialUnreadCount ?? 0;
 
   const initials = admin.name
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
-    .join("") || "SA";
+    .join("") || "A";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/80 px-4 backdrop-blur-md md:px-6">
-      {/* Left: hamburger + search */}
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-strong)] bg-[var(--surface)] px-4 md:px-6">
+      {/* Left: menu button (drawer navigation below 1024px) */}
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="lm-icon-button h-9 min-h-9 w-9 min-w-9 lg:hidden"
+          className="lm-icon-button h-10 w-10 lg:hidden"
           onClick={onMenuClick}
           aria-label="Open navigation"
+          aria-expanded={menuOpen}
+          aria-controls="admin-sidebar"
         >
-          <Menu size={18} aria-hidden="true" />
+          <Menu size={20} aria-hidden="true" />
         </button>
-
-        <div className="relative hidden md:block">
-          <Search
-            size={15}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            aria-label="Search"
-            placeholder="Search…"
-            className="lm-input h-9 w-56 pl-9 pr-4 text-[13px] lg:w-72"
-          />
-        </div>
+        <p className="text-[13px] font-semibold text-[var(--text)] lg:hidden">Language Metrics</p>
       </div>
 
       {/* Right: theme, notifications, user */}
       <div className="flex items-center gap-1.5">
-        {/* Theme toggle */}
         {mounted ? (
           <button
             type="button"
-            className="lm-icon-button h-9 min-h-9 w-9 min-w-9"
+            className="lm-icon-button h-10 w-10"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           >
             {theme === "dark"
-              ? <Sun size={17} strokeWidth={1.8} aria-hidden="true" />
-              : <Moon size={17} strokeWidth={1.8} aria-hidden="true" />}
+              ? <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
+              : <Moon size={18} strokeWidth={1.8} aria-hidden="true" />}
           </button>
         ) : (
-          <span className="lm-icon-button h-9 min-h-9 w-9 min-w-9" aria-hidden="true">
-            <Moon size={17} strokeWidth={1.8} />
+          <span className="lm-icon-button h-10 w-10" aria-hidden="true">
+            <Moon size={18} strokeWidth={1.8} />
           </span>
         )}
 
-        {/* Notifications */}
-        <button
-          type="button"
-          className="lm-icon-button relative h-9 min-h-9 w-9 min-w-9"
-          aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
-        >
-          <Bell size={17} strokeWidth={1.8} aria-hidden="true" />
-          {unreadCount > 0 && (
-            <span className="absolute right-1.5 top-1.5 flex h-2 w-2 rounded-full bg-[var(--danger)]">
-              <span className="absolute inset-0 animate-ping rounded-full bg-[var(--danger)] opacity-60" />
-            </span>
-          )}
-        </button>
+        <Link href="/notifications" className="lm-icon-button h-10 w-10" aria-label="Notifications">
+          <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
+        </Link>
 
-        {/* Divider */}
-        <div className="mx-1 hidden h-7 w-px bg-[var(--border)] md:block" aria-hidden="true" />
+        <div className="mx-1 hidden h-7 w-px bg-[var(--border-strong)] md:block" aria-hidden="true" />
 
-        {/* User */}
         <div className="flex items-center gap-2.5 md:ml-1">
           <div className="hidden text-right md:block">
-            <p className="text-[12px] font-semibold leading-tight text-[var(--text)]">{admin.name}</p>
-            <p className="text-[10px] leading-tight text-[var(--text-subtle)] capitalize">{admin.roleKey?.toLowerCase()}</p>
+            <p className="text-[13px] font-semibold leading-tight text-[var(--text)]">{admin.name}</p>
+            <p className="text-[12px] leading-tight text-[var(--text-muted)]">{roleLabel(admin.roleKey)}</p>
           </div>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-gold)_15%,transparent)] text-[11px] font-bold text-[var(--brand-navy)]">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lm-teal-soft)] text-[12px] font-bold text-[var(--text)] ring-1 ring-[var(--brand-gold-pale)]"
+            aria-hidden="true"
+          >
             {initials}
           </span>
           <button
             type="button"
             title="Sign out"
             aria-label="Sign out"
-            className="hidden md:flex lm-icon-button h-8 min-h-8 w-8 min-w-8 hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] hover:text-[var(--danger)]"
+            className="lm-icon-button hidden h-10 w-10 md:flex hover:!bg-[var(--danger-soft)] hover:!text-[var(--danger)]"
             onClick={async () => {
               const { logoutAction } = await import("@/app/login/actions");
               await logoutAction();
             }}
           >
-            <LogOut size={15} aria-hidden="true" />
+            <LogOut size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
