@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut, X } from "lucide-react";
 import clsx from "clsx";
 import type { SessionUser } from "@/lib/rbac";
@@ -20,15 +21,33 @@ function initialsOf(name: string): string {
 
 export function Sidebar({ admin, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const modules = visibleModules(admin);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const prefetched = useRef(new Set<string>());
+
+  // Every sidebar link is dynamic and its layout re-checks the admin session, so
+  // viewport prefetching fired ~16 server renders on every page load. Prefetch only
+  // the link the admin is actually about to use (hover, keyboard focus, touch).
+  const prefetchOnIntent = (href: string) => {
+    if (prefetched.current.has(href)) return;
+    prefetched.current.add(href);
+    router.prefetch(href);
+  };
+
+  // Move focus into the drawer when it opens.
+  useEffect(() => {
+    if (isOpen) closeButtonRef.current?.focus();
+  }, [isOpen]);
 
   return (
     <aside
       id="admin-sidebar"
       aria-label="Admin sidebar"
       className={clsx(
-        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)] transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:shadow-none",
-        isOpen ? "translate-x-0" : "-translate-x-full"
+        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-lg)] transition-[transform,visibility] duration-300 ease-in-out lg:static lg:translate-x-0 lg:shadow-none",
+        // Closed drawer is also hidden from focus order and assistive tech below lg.
+        isOpen ? "translate-x-0" : "-translate-x-full max-lg:invisible"
       )}
     >
       {/* Logo */}
@@ -54,6 +73,7 @@ export function Sidebar({ admin, isOpen, onClose }: SidebarProps) {
 
         {/* Mobile close */}
         <button
+          ref={closeButtonRef}
           type="button"
           className="lm-icon-button h-10 w-10 lg:hidden"
           onClick={onClose}
@@ -79,6 +99,10 @@ export function Sidebar({ admin, isOpen, onClose }: SidebarProps) {
                   <li key={`${link.href}-${link.label}`}>
                     <Link
                       href={link.href}
+                      prefetch={false}
+                      onMouseEnter={() => prefetchOnIntent(link.href)}
+                      onFocus={() => prefetchOnIntent(link.href)}
+                      onTouchStart={() => prefetchOnIntent(link.href)}
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
                       className={clsx(
