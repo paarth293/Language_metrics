@@ -7,6 +7,7 @@ import { Sidebar, isNavActive } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useAuth } from "@/lib/auth-client";
 import { dashboardPathFor, loginPathForRole } from "@/lib/auth-routes";
+import { isSignOutIntentional } from "@/lib/sign-out-intent";
 import type { Role } from "@/types";
 
 const DateOfBirthPrompt = dynamic(
@@ -53,6 +54,9 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
     if (isLoading || authError) return;
     if (user) hadUser.current = true;
     if (!user) {
+      // A deliberate sign-out is routed by logout() itself; redirecting here too
+      // would show "Your session expired" for something the person just did.
+      if (isSignOutIntentional()) return;
       const params = new URLSearchParams({ next: `${window.location.pathname}${window.location.search}` });
       if (hadUser.current) params.set("reason", "session_expired");
       router.replace(`${loginPathForRole(requiredRole)}?${params.toString()}`);
