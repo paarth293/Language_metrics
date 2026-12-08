@@ -16,7 +16,7 @@ export function MetricCard({ metric }: { metric: DashboardMetric; index: number 
     <article
       className={clsx(
         "lm-panel flex min-h-[112px] flex-col justify-between p-5",
-        metric.tone === "teal" && "border-[var(--brand-gold)]/30 bg-[var(--brand-navy)] text-white"
+        metric.tone === "teal" && "border-[var(--brand-gold)]/40 bg-[var(--brand-navy)] text-[var(--on-brand-navy)]"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -31,7 +31,7 @@ export function MetricCard({ metric }: { metric: DashboardMetric; index: number 
         <span
           className={clsx(
             "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-            metric.tone === "teal" && "bg-white/10 text-[var(--brand-gold)]",
+            metric.tone === "teal" && "bg-white/10 text-[var(--brand-gold-soft)]",
             metric.tone === "amber" && "bg-[var(--lm-amber-soft)] text-[var(--lm-amber)]",
             metric.tone === "default" && "bg-[var(--surface-2)] text-[var(--text-muted)]"
           )}
@@ -45,15 +45,15 @@ export function MetricCard({ metric }: { metric: DashboardMetric; index: number 
           <p
             className={clsx(
               "lm-mono text-[24px] font-semibold tracking-[-0.04em]",
-              metric.tone === "teal" ? "text-white" : "text-[var(--text)]"
+              metric.tone === "teal" ? "text-[var(--on-brand-navy)]" : "text-[var(--text)]"
             )}
           >
             {metric.value}
           </p>
           <p
             className={clsx(
-              "mt-1 truncate text-[10px]",
-              metric.tone === "teal" ? "text-white/50" : "text-[var(--text-subtle)]"
+              "mt-1 truncate text-[11px]",
+              metric.tone === "teal" ? "text-[var(--on-brand-navy-muted)]" : "text-[var(--text-muted)]"
             )}
           >
             {metric.helper}
@@ -62,11 +62,11 @@ export function MetricCard({ metric }: { metric: DashboardMetric; index: number 
         {metric.delta ? (
           <span
             className={clsx(
-              "shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold",
+              "shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold",
               metric.tone === "amber"
                 ? "bg-[var(--lm-amber-soft)] text-[var(--lm-amber)]"
                 : metric.tone === "teal"
-                ? "bg-white/10 text-[var(--brand-gold)]"
+                ? "bg-white/10 text-[var(--brand-gold-pale)]"
                 : "bg-[var(--surface-2)] text-[var(--text-muted)]"
             )}
           >
