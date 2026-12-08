@@ -114,7 +114,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ q?: 
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <Link href={`/payments/${payment.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">
+                      <Link href={`/payments/${payment.id}`} prefetch={false} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">
                         View
                       </Link>
                     </td>
