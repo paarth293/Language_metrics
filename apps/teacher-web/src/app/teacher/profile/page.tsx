@@ -10,14 +10,20 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
 import { CURRENCIES, getCurrencyInfo } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-// Matches the 20% actually applied server-side (see api/students/*/book routes).
-const COMMISSION_RATE = 0.2;
+// The same constant booking applies server-side, so the preview can't drift.
+const COMMISSION_RATE = PLATFORM_COMMISSION_PCT / 100;
+
+/** "04554" → "4554", but "0", "0.5" and "" are left alone. */
+const stripLeadingZeros = (value: string) => value.replace(/^0+(?=\d)/, "");
+/** A saved rate (minor units) as the text shown in its input; 0 shows the placeholder. */
+const rateToText = (minor: number | undefined) => (minor ? String(minor / 100) : "");
 
 const DOC_TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   EDUCATION: { label: "Qualification Certificate", icon: GraduationCap },
@@ -94,8 +100,12 @@ export default function TeacherProfileSettings() {
   const [demoVideoUrl, setDemoVideoUrl] = useState("");
 
   // Rates
-  const [hourlyRate, setHourlyRate] = useState(0);
-  const [courseRate, setCourseRate] = useState(0);
+  // Held as text so typing never fights the field (a numeric state kept the
+  // initial "0" and turned a typed 4554 into "04554"); the numbers are derived.
+  const [hourlyRateText, setHourlyRateText] = useState("");
+  const [courseRateText, setCourseRateText] = useState("");
+  const hourlyRate = Number(hourlyRateText) || 0;
+  const courseRate = Number(courseRateText) || 0;
   const [currency, setCurrency] = useState("INR");
 
   // Availability
@@ -136,8 +146,8 @@ export default function TeacherProfileSettings() {
       setDocuments(p.documents || []);
 
       const rates = p.rates || [];
-      setHourlyRate((rates.find((r) => r.type === "HOURLY")?.amount || 0) / 100);
-      setCourseRate((rates.find((r) => r.type === "COURSE")?.amount || 0) / 100);
+      setHourlyRateText(rateToText(rates.find((r) => r.type === "HOURLY")?.amount));
+      setCourseRateText(rateToText(rates.find((r) => r.type === "COURSE")?.amount));
       // Both rates share one currency in this UI; fall back to whichever rate has one set.
       setCurrency(rates.find((r) => r.currency)?.currency || "INR");
       setAvailability(p.availability || []);
@@ -389,8 +399,9 @@ export default function TeacherProfileSettings() {
                 <Input
                   type="number"
                   min={0}
-                  value={hourlyRate}
-                  onChange={(e) => setHourlyRate(Number(e.target.value))}
+                  placeholder="0"
+                  value={hourlyRateText}
+                  onChange={(e) => setHourlyRateText(stripLeadingZeros(e.target.value))}
                 />
                 <div className="mt-2.5 p-3.5 bg-surface-inset rounded-xl border border-border/50 text-[12px] space-y-2">
                   <div className="flex justify-between font-medium">
@@ -410,8 +421,9 @@ export default function TeacherProfileSettings() {
                 <Input
                   type="number"
                   min={0}
-                  value={courseRate}
-                  onChange={(e) => setCourseRate(Number(e.target.value))}
+                  placeholder="0"
+                  value={courseRateText}
+                  onChange={(e) => setCourseRateText(stripLeadingZeros(e.target.value))}
                 />
                 <div className="mt-2.5 p-3.5 bg-surface-inset rounded-xl border border-border/50 text-[12px] space-y-2">
                   <div className="flex justify-between font-medium">

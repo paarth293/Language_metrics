@@ -11,7 +11,10 @@ import { invalidateResource } from "@repo/ui/resource-cache";
 interface Rate {
   id: string;
   type: string;
+  /** Minor units of the teacher's currency (₹212 → 21200) — not coins. */
   amount: number;
+  /** Coins held for this rate (1 hour, or the fixed course price); null if unpriceable. */
+  coins: number | null;
   currency: string;
   displayAmount: number;
   displayCurrency: string;
@@ -160,7 +163,7 @@ export default function BookClassPage() {
   }
 
   const selectedPrice =
-    selectedRate === DEMO ? demo?.coins : rates.find((r) => r.id === selectedRate)?.amount;
+    selectedRate === DEMO ? demo?.coins : rates.find((r) => r.id === selectedRate)?.coins ?? undefined;
   const canAfford = selectedPrice !== undefined && balance >= selectedPrice;
 
   // Nothing to book against: say so rather than rendering an empty form.
@@ -270,10 +273,8 @@ export default function BookClassPage() {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-brand">{rate.amount} coins</div>
-                {rate.currency !== rate.displayCurrency && (
-                  <div className="text-[11px] text-text-muted">≈ {formatMoney(rate.displayAmount, rate.displayCurrency)}</div>
-                )}
+                <div className="font-bold text-brand">{rate.coins ?? "—"} coins</div>
+                <div className="text-[11px] text-text-muted">≈ {formatMoney(rate.displayAmount, rate.displayCurrency)}</div>
               </div>
             </label>
           ))}

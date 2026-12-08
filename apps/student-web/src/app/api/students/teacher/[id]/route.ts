@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, hasUsedDemo } from "@repo/live-classes";
+import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, classPrice, hasUsedDemo, rateInInrPaise } from "@repo/live-classes";
 import { isUuid } from "@repo/live-classes/ids";
 import { sanitizeOrFallback } from "@/lib/sanitize";
 import { convertMinorUnitsSafe } from "@repo/currency";
@@ -91,10 +91,16 @@ export async function GET(
       rates: await Promise.all(
         teacher.rates.map(async (r) => {
           const display = await convertMinorUnitsSafe(r.amount, r.currency, studentCurrency);
+          // What booking will hold: coins (1 coin = ₹1) for an hour, or the
+          // fixed course price. Null if the exchange rate is unavailable.
+          const coins = await rateInInrPaise(r)
+            .then((paise) => classPrice({ type: r.type, amount: paise }, 60))
+            .catch(() => null);
           return {
             id: r.id,
             type: r.type,
             amount: r.amount,
+            coins,
             currency: r.currency,
             displayAmount: display.amount,
             displayCurrency: display.currency,

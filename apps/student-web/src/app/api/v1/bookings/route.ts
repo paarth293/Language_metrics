@@ -4,6 +4,7 @@ import { requireMobileAuth } from "@/lib/auth-mobile";
 import {
   CreateBookingRequestSchema,
   BookingDetailSchema,
+  PLATFORM_COMMISSION_PCT,
   type BookingDetail,
 } from "@repo/api-contracts";
 import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
@@ -12,8 +13,10 @@ import { InsufficientCoinsError, getCoinBalance } from "@repo/database";
 import {
   BookingError,
   assertTeacherFree,
+  classPrice,
   holdCoinsForSession,
   lockTeacherCalendar,
+  rateInInrPaise,
 } from "@repo/live-classes";
 
 /**
@@ -86,11 +89,20 @@ export async function POST(request: NextRequest) {
         // 2. Determine coin price (default 500 coins per hour)
         const hourlyRateRow =
           teacher.rates?.find((r) => r.type === "HOURLY") ?? teacher.rates?.[0];
-        const hourlyRate =
+        // Rates are minor units (paise) of the teacher's currency; 1 coin = ₹1.
+        const totalCost =
           hourlyRateRow && Number(hourlyRateRow.amount) > 0
-            ? Math.round(Number(hourlyRateRow.amount))
-            : 500;
-        const totalCost = Math.round((hourlyRate * durationMinutes) / 60);
+            ? classPrice(
+                {
+                  type: "HOURLY",
+                  amount: await rateInInrPaise({
+                    amount: Math.round(Number(hourlyRateRow.amount)),
+                    currency: hourlyRateRow.currency,
+                  }),
+                },
+                durationMinutes
+              )
+            : Math.round((500 * durationMinutes) / 60);
 
         // 3. Balance check. Read from the materialised CoinAccount rather
         //    than summing the user's entire CoinTransaction history — that
@@ -111,7 +123,7 @@ export async function POST(request: NextRequest) {
         await assertTeacherFree(tx, teacherId, start, end);
 
         // 5. Calculate platform commission
-        const commissionPct = 20;
+        const commissionPct = PLATFORM_COMMISSION_PCT;
         const commissionAmount = Math.round((totalCost * commissionPct) / 100);
         const teacherEarnings = totalCost - commissionAmount;
 

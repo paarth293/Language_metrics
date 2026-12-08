@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, hasUsedDemo } from "@repo/live-classes";
+import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, classPrice, hasUsedDemo, rateInInrPaise } from "@repo/live-classes";
 import { isUuid } from "@repo/live-classes/ids";
+import { convertMinorUnitsSafe } from "@repo/currency";
+import { sanitizeOrFallback } from "@/lib/sanitize";
+import { getStudentCurrency } from "@/lib/student-currency";
 
 export const dynamic = "force-dynamic";
 
@@ -24,14 +27,17 @@ export async function GET(
     }
 
     // Fetch teacher profile with all relations
-    const teacher = await db.teacherProfile.findUnique({
-      where: { userId: id },
-      include: {
-        rates: true,
-        availability: true,
-        reviews: true,
-      },
-    });
+    const [teacher, studentCurrency] = await Promise.all([
+      db.teacherProfile.findUnique({
+        where: { userId: id },
+        include: {
+          rates: true,
+          availability: true,
+          reviews: true,
+        },
+      }),
+      getStudentCurrency(auth.user.sub),
+    ]);
 
     if (!teacher) {
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
@@ -61,24 +67,42 @@ export async function GET(
     return NextResponse.json({
       teacher: {
         id: teacher.userId,
-        name: teacher.name,
+        name: sanitizeOrFallback(teacher.name, "Teacher"),
         avatarUrl: teacher.avatarUrl,
-        bio: teacher.bio,
+        bio: sanitizeOrFallback(teacher.bio, ""),
         experienceLevel: teacher.experienceLevel,
         language: teacher.language,
         languages: teacher.languages,
         demoVideoUrl: teacher.demoVideoUrl,
       },
-      rates: teacher.rates.map((r) => ({
-        id: r.id,
-        type: r.type,
-        amount: r.amount,
-      })),
+      // `amount`/`currency` are the teacher's own, in minor units (₹212 is
+      // 21200) — the booking flow prices in these, so they are never shown
+      // raw. `displayAmount`/`displayCurrency` are the same rate converted to
+      // the viewing student's currency; that is what the page formats.
+      rates: await Promise.all(
+        teacher.rates.map(async (r) => {
+          const display = await convertMinorUnitsSafe(r.amount, r.currency, studentCurrency);
+          // What booking will hold: coins (1 coin = ₹1) for an hour, or the
+          // fixed course price. Null if the exchange rate is unavailable.
+          const coins = await rateInInrPaise(r)
+            .then((paise) => classPrice({ type: r.type, amount: paise }, 60))
+            .catch(() => null);
+          return {
+            id: r.id,
+            type: r.type,
+            amount: r.amount,
+            coins,
+            currency: r.currency,
+            displayAmount: display.amount,
+            displayCurrency: display.currency,
+          };
+        })
+      ),
       reviews: teacher.reviews.map((r) => ({
         id: r.id,
         rating: r.rating,
-        comment: r.comment,
-        studentName: reviewerMap.get(r.studentId) || "Student",
+        comment: sanitizeOrFallback(r.comment, ""),
+        studentName: sanitizeOrFallback(reviewerMap.get(r.studentId), "Student"),
         createdAt: r.createdAt,
       })),
       availability: teacher.availability.map((s) => ({
@@ -91,6 +115,7 @@ export async function GET(
         totalReviews: teacher.reviews.length,
         averageRating: Math.round(avgRating * 10) / 10,
       },
+      studentCurrency,
       demo: { coins: DEMO_CLASS_COINS, minutes: DEMO_CLASS_MINUTES, available: !demoUsed },
     });
   } catch (error) {
