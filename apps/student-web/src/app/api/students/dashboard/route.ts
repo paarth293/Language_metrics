@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getCoinBalance } from "@repo/database";
 import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
 
 /**
@@ -8,7 +9,7 @@ import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
  * Returns comprehensive dashboard data for the authenticated student.
  */
 export async function GET(request: Request) {
-  const auth = await requireAuth(request);
+  const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
 
   try {
@@ -55,10 +56,10 @@ export async function GET(request: Request) {
         },
         orderBy: { createdAt: "desc" },
       }),
-      db.coinTransaction.aggregate({
-        where: { userId },
-        _sum: { amount: true },
-      }),
+      // The balance is read from CoinAccount by primary key, as the wallet does.
+      // Summing the whole ledger here made every dashboard load slower as a
+      // student's history grew; auditCoinAccounts() keeps the two equal.
+      getCoinBalance(userId),
     ]);
 
     // If no profile yet, return empty defaults so the dashboard still renders
@@ -145,7 +146,7 @@ export async function GET(request: Request) {
         totalClasses,
         totalHours,
         uniqueTeachers,
-        coinBalance: coinBalance._sum.amount || 0,
+        coinBalance: coinBalance.balance,
         monthlyClasses,
         streak: Math.min(completedSessions.length, 30),
       },
