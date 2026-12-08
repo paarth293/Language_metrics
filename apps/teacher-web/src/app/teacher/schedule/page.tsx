@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { MetricCard } from "@/components/dashboard/MetricCard";
+import { formatCount } from "@/lib/format";
 import { useNow } from "@/lib/class-join";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
@@ -188,18 +190,18 @@ export default function TeacherSchedule() {
 
       {/* ── Week at a glance ─────────────────────────── */}
       {loadedWeek !== weekKey && !loadError ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
           <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
           <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
           <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           <NextUpTile session={stats.next} now={now} weekIsPast={weekIsPast} />
-          <StatTile icon={CalendarDays} label="Classes" value={String(stats.classes)} sub="this week" />
-          <StatTile icon={Timer} label="Teaching" value={stats.minutes ? formatDuration(stats.minutes) : "0h"} sub="booked" />
-          <StatTile icon={Users} label="Students" value={String(stats.students)} sub={stats.students === 1 ? "learner" : "learners"} />
+          <MetricCard icon={CalendarDays} label="Classes" value={formatCount(stats.classes)} helper="this week" accentColor="var(--color-brand)" accentBg="var(--color-brand-subtle)" />
+          <MetricCard icon={Timer} label="Teaching" value={stats.minutes ? formatDuration(stats.minutes) : "0h"} helper="booked" accentColor="var(--color-brand)" accentBg="var(--color-brand-subtle)" />
+          <MetricCard icon={Users} label="Students" value={formatCount(stats.students)} helper={stats.students === 1 ? "learner" : "learners"} accentColor="var(--color-trust)" accentBg="var(--color-trust-subtle)" />
         </div>
       )}
 
@@ -342,35 +344,6 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
     >
       {children}
     </button>
-  );
-}
-
-function StatTile({
-  icon: Icon,
-  label,
-  value,
-  sub,
-}: {
-  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
-  label: string;
-  value: string;
-  sub: string;
-}) {
-  return (
-    <article className="lm-panel flex flex-col justify-between p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-text-subtle leading-tight">
-          {label}
-        </h3>
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand">
-          <Icon size={16} strokeWidth={1.8} />
-        </span>
-      </div>
-      <div className="flex items-end gap-2">
-        <span className="font-mono text-[32px] font-semibold text-text leading-none">{value}</span>
-        <span className="text-[13px] font-medium text-text-muted mb-1">{sub}</span>
-      </div>
-    </article>
   );
 }
 
