@@ -10,6 +10,10 @@ export interface InvoiceConfig {
   prefix: string;
   sellerName: string;
   sellerGstin: string | null;
+  /** Optional, shown in the invoice header when configured. */
+  sellerPan: string | null;
+  sellerPhone: string | null;
+  sellerEmail: string | null;
   sellerAddress: string;
   sellerState: string;
   sacCode: string;
@@ -60,12 +64,18 @@ export function getInvoiceConfig(env: Record<string, string | undefined> = proce
   const rawPrefix = (env.INVOICE_PREFIX ?? "").trim();
   const prefix = rawPrefix || "LM";
   const sellerGstin = (env.INVOICE_SELLER_GSTIN ?? "").trim() || null;
+  const sellerPan = (env.INVOICE_SELLER_PAN ?? "").trim() || null;
+  const sellerPhone = (env.INVOICE_SELLER_PHONE ?? "").trim() || null;
+  const sellerEmail = (env.INVOICE_SELLER_EMAIL ?? "").trim() || null;
 
   return {
     enabled,
     prefix,
     sellerName,
     sellerGstin,
+    sellerPan,
+    sellerPhone,
+    sellerEmail,
     sellerAddress,
     sellerState,
     sacCode,

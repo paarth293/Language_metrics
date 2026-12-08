@@ -199,6 +199,9 @@ function buildPdfDataFromInvoice(
     status: invoice.status === "DRAFT" || invoice.status === "PDF_FAILED" ? "ISSUED" : invoice.status,
     sellerName: config.sellerName,
     sellerGstin: config.sellerGstin,
+    sellerPan: config.sellerPan,
+    sellerPhone: config.sellerPhone,
+    sellerEmail: config.sellerEmail,
     sellerAddress: config.sellerAddress,
     sellerState: config.sellerState,
     sacCode: invoice.sacCode ?? config.sacCode,
@@ -435,7 +438,7 @@ async function deliverInvoiceEmail(
   config: InvoiceConfig,
   cachedPdf: Buffer | null,
   fallbackDescription: string,
-  options: { forceResend?: boolean; emailSender?: InvoiceEmailSender } = {},
+  options: { forceResend?: boolean; emailSender?: InvoiceEmailSender; paymentReference?: string | null } = {},
 ): Promise<{ emailStatus: InvoiceEmailStatus; sentNow: boolean; error?: string }> {
   if (!invoice.payerEmail) {
     if (invoice.emailStatus !== "SKIPPED") {
@@ -495,6 +498,7 @@ async function deliverInvoiceEmail(
       recipientName: invoice.payerName ?? "Customer",
       invoiceNumber: invoice.invoiceNumber,
       orderId: invoice.orderId,
+      paymentReference: options.paymentReference ?? null,
       issuedDateText: formatIstDate(invoice.createdAt),
       totalFormatted: formatPaise(invoice.totalAmount, invoice.currency),
       description,
@@ -604,7 +608,7 @@ export async function ensureInvoiceForPayment(
       config,
       pdfRes.pdfBuffer,
       fallbackDescription,
-      { emailSender: deps.emailSender },
+      { emailSender: deps.emailSender, paymentReference: payment.gatewayPaymentId },
     );
 
     if (emailRes.error) {
@@ -691,7 +695,11 @@ export async function retryInvoiceById(
       config,
       pdfRes.pdfBuffer,
       fallbackDescription,
-      { forceResend: options.forceResendEmail, emailSender: deps.emailSender },
+      {
+        forceResend: options.forceResendEmail,
+        emailSender: deps.emailSender,
+        paymentReference: invoice.payment?.gatewayPaymentId ?? null,
+      },
     );
 
     return {
