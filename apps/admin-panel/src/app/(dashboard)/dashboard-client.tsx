@@ -42,8 +42,24 @@ export function DashboardClient({ admin, children }: DashboardClientProps) {
     };
   }, []);
 
+  // Escape closes the mobile drawer.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
+
   return (
     <div className="lm-shell flex h-screen w-full overflow-hidden">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-[var(--brand-navy)] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-[var(--on-brand-navy)]"
+      >
+        Skip to main content
+      </a>
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
@@ -56,8 +72,8 @@ export function DashboardClient({ admin, children }: DashboardClientProps) {
       <Sidebar admin={admin} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <TopNav admin={admin} onMenuClick={() => setSidebarOpen(true)} />
-        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
+        <TopNav admin={admin} onMenuClick={() => setSidebarOpen(true)} menuOpen={sidebarOpen} />
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)] focus:outline-none">
           {children}
         </main>
       </div>
