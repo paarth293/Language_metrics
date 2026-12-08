@@ -99,3 +99,6 @@ scratch/
 .teacher-auth.json
 .admin-auth.json
 .student-auth.json
+
+# Audit screenshots may show real production user data - never commit
+AUDIT_REPORTS/data/*/screenshots/
