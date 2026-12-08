@@ -2,7 +2,7 @@
 
 **Branch:** `feat/invoice-generation`
 **Date:** 2026-12-01
-**Migration:** [20261201000000_add_invoice_generation/migration.sql](file:///c:/Users/PRIYANSHU/Language_metrics/packages/database/prisma/migrations/20261201000000_add_invoice_generation/migration.sql) (additive only; **not executed on any database**)
+**Migration:** [20261201000000_add_invoice_generation/migration.sql](../../../packages/database/prisma/migrations/20261201000000_add_invoice_generation/migration.sql) (additive only; **not executed on any database**)
 
 ---
 
@@ -11,13 +11,13 @@
 | Area | Decision Implemented |
 | :--- | :--- |
 | **Payment Gateway** | Cashfree (`COIN_PURCHASE`, `RECORDING_FEE`, `REGISTRATION_FEE`); legacy `razorpayOrderId` / `razorpayPaymentId` DB column mappings preserved unchanged (`@map(...)`) |
-| **Email Provider & Location** | Zoho Mail SMTP (`nodemailer` via `ZOHO_SMTP_HOST`/`ZOHO_EMAIL`/`ZOHO_APP_PASSWORD`) with Resend (`resend`) fallback via shared helper [`@repo/auth/invoice-email`](file:///c:/Users/PRIYANSHU/Language_metrics/packages/auth/src/invoice-email.ts), usable by `student-web`, `teacher-web`, `admin-panel`, and `@repo/live-classes` |
+| **Email Provider & Location** | Zoho Mail SMTP (`nodemailer` via `ZOHO_SMTP_HOST`/`ZOHO_EMAIL`/`ZOHO_APP_PASSWORD`) with Resend (`resend`) fallback via shared helper [`@repo/auth/invoice-email`](../../../packages/auth/src/invoice-email.ts), usable by `student-web`, `teacher-web`, `admin-panel`, and `@repo/live-classes` |
 | **Payers & Payment Types** | Students and teachers; coin purchases, recording purchases, and teacher registration fees (`BOOKING` coin spends and `refund:*` rows are excluded) |
 | **Tax Model** | Tax-inclusive extraction (`INVOICE_PRICES_TAX_INCLUSIVE="true"`) when `gstRatePct > 0`, ensuring `grossAmount + taxAmount === payment.amount` (integer paise). Intra-state splits into CGST + SGST; inter-state uses IGST |
 | **Missing Billing State** | Uses `INVOICE_DEFAULT_PLACE_OF_SUPPLY` from env and records `placeOfSupplySource = "DEFAULT_FALLBACK"` (`"USER_PROFILE"` when `StudentProfile.billingState` / `TeacherProfile.billingState` is populated) |
 | **Non-Blocking Settlement** | Payment settlement commits first; `verify-payment`, `cashfree/verify`, and `webhooks/cashfree` schedule `ensureInvoiceForPayment(paymentId)` via Next.js `after()`; failures never block or roll back `Payment.status = "SUCCESS"` |
 | **Idempotency & Recovery** | Transactional `InvoiceSequence` upsert per Indian FY (`LM/YYYY-YY/NNNNNN`) with `P2002` duplicate-key recovery + atomic `emailStatus = "SENDING"` claim; `cron/reconcile-payments` sweeps missed `SUCCESS` payments and retries `PDF_FAILED` / `FAILED_EMAIL` / stale `SENDING` |
-| **Private PDF Storage** | Separate private helper [`invoice-storage.ts`](file:///c:/Users/PRIYANSHU/Language_metrics/packages/live-classes/src/invoice-storage.ts) (never touches existing public `storage.ts` in `student-web` or `teacher-web`). Authenticated routes stream bytes (`Cache-Control: private, no-store`) or return bounded 30–300s signed URLs (`?mode=url`) |
+| **Private PDF Storage** | Separate private helper [`invoice-storage.ts`](../../../packages/live-classes/src/invoice-storage.ts) (never touches existing public `storage.ts` in `student-web` or `teacher-web`). Authenticated routes stream bytes (`Cache-Control: private, no-store`) or return bounded 30–300s signed URLs (`?mode=url`) |
 
 ---
 

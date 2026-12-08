@@ -22,10 +22,10 @@ export I_CONFIRM_NOT_PRODUCTION=yes
 export STUDENT_EMAILS=lt1@example.test,lt2@example.test   # seeded test accounts
 export STUDENT_PASSWORD='***'
 export TARGET_VUS=100
-k6 run audit/load-tests/02-discover-list.js
-TEACHER_IDS=<uuid>,<uuid> k6 run audit/load-tests/03-book-class.js
-CASHFREE_SANDBOX_CONFIRMED=yes PACK_BODY='{"coins":500}' TARGET_VUS=10 k6 run audit/load-tests/04-payment-create-order.js
-SESSION_IDS=<uuid>,<uuid> k6 run audit/load-tests/05-live-class-join.js
+k6 run tests/load/02-discover-list.js
+TEACHER_IDS=<uuid>,<uuid> k6 run tests/load/03-book-class.js
+CASHFREE_SANDBOX_CONFIRMED=yes PACK_BODY='{"coins":500}' TARGET_VUS=10 k6 run tests/load/04-payment-create-order.js
+SESSION_IDS=<uuid>,<uuid> k6 run tests/load/05-live-class-join.js
 ```
 
 While a test runs, watch: Supabase connection count and pooler errors, Upstash connection count and

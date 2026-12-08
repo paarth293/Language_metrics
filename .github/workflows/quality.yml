@@ -28,6 +28,28 @@ jobs:
       # until the Expo upgrade (follow-up).
       - run: npm run audit:web
 
+  # Production build of each web app. typecheck/test/lint do not catch
+  # build-only failures (server/client boundary errors, pages that fail to
+  # prerender), so a PR that cannot be deployed fails here instead of at
+  # deploy time. Runs without secrets: env validation happens at boot.
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [admin-panel, student-web, teacher-web]
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema=packages/database/prisma/schema.prisma
+      - run: npm run build -w ${{ matrix.app }}
+
   # #12: the payment-security suite (fake DB + fake Cashfree, no secrets).
   # Full history: 09-secret-scan checks every commit for payment secrets and
   # private keys (findings accepted in .gitleaksignore excepted).

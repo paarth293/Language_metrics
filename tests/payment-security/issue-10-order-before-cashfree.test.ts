@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { harness, jsonRequest } from "./harness/setup";
 
 // #10: the PaymentOrder row is saved (CREATED) before Cashfree is called, so
-// Cashfree never holds an order we have no record of. See audit/PLAN_10.md.
+// Cashfree never holds an order we have no record of. See docs/audits/working-notes/PLAN_10.md.
 vi.mock("@repo/database", async () => (await import("./harness/setup")).harness.database());
 vi.mock("@/lib/auth", async () => (await import("./harness/setup")).harness.auth());
 vi.mock("@/lib/rate-limit", () => ({ rateLimitRedis: async () => false }));
