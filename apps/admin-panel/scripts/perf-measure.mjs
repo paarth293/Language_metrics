@@ -15,6 +15,8 @@ const base = process.env.ADMIN_URL ?? "http://localhost:3001";
 const [stateFile, outFile] = process.argv.slice(2, 4);
 const flag = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : d; };
 const runs = Number(flag("runs", "3"));
+const navOnly = process.argv.includes("--nav-only");
+const dwell = Number(flag("dwell", "0")); // ms to hover a sidebar link before clicking (real users hover first)
 const vps = flag("vps", "1440x900,768x1024,390x844").split(",");
 const ROUTES = (flag("routes") ?? [
   "/", "/analytics", "/students", "/teachers", "/admin-users", "/languages", "/courses", "/classes",
@@ -39,7 +41,7 @@ const browser = await chromium.launch();
 let state = JSON.parse(fs.readFileSync(stateFile, "utf8")); // refresh tokens rotate: always continue from the newest cookies
 const out = { env: { server: base, runs, note: "local machine, production build, remote production database; not real-user data" }, pages: [], nav: [], drawer: [] };
 
-for (const vp of vps) {
+for (const vp of navOnly ? [] : vps) {
   const [w, h] = vp.split("x").map(Number);
   const mobile = w <= 430;
   for (const route of ROUTES) {
@@ -89,18 +91,19 @@ for (const vp of vps) {
   const page = await ctx.newPage();
   await page.goto(`${base}/`, { waitUntil: "load" });
   await page.waitForTimeout(1500);
-  const targets = ["/students", "/teachers", "/payments", "/courses", "/", "/analytics", "/audit-logs", "/"];
+  const targets = ["/students", "/teachers", "/payments", "/courses", "/", "/analytics", "/audit-logs", "/students", "/classes", "/reviews"];
   for (const t of targets) {
     const link = page.locator(`nav[aria-label="Admin navigation"] a[href="${t}"]`).first();
     if (!(await link.count())) continue;
     const reqs = []; const onReq = (r) => reqs.push(r.url().replace(base, "").slice(0, 80)); page.on("request", onReq);
+    if (dwell) { await link.hover(); await page.waitForTimeout(dwell); }
     const t0 = Date.now();
     await link.click();
     await page.waitForFunction((p) => location.pathname === p, t, { timeout: 30000 });
     await page.waitForFunction(() => document.querySelector("main h1"), null, { timeout: 30000 });
     const dt = Date.now() - t0;
     page.off("request", onReq);
-    out.nav.push({ to: t, ms: dt, requests: reqs.length });
+    out.nav.push({ to: t, ms: dt, requests: reqs.length, dwell });
     console.log(`nav → ${t.padEnd(12)} ${dt}ms (${reqs.length} requests)`);
     await page.waitForTimeout(400);
   }
