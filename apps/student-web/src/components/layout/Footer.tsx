@@ -40,7 +40,7 @@ const footerLinks = {
   Legal: [
     { label: "Privacy Policy", href: "/privacy" },
     { label: "Terms of Service", href: "/terms" },
-    { label: "Cancellation Policy", href: "/cancellation" },
+    { label: "Cancellation Policy", href: "/terms#payments-refunds" },
     { label: "Cookie Policy", href: "/cookies" },
   ],
 };

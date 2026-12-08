@@ -38,7 +38,7 @@ export default function TermsPage() {
             Language Metrics connects language learners with verified teachers for live video sessions. Students book classes using coins (virtual currency). Teachers receive payouts based on completed sessions. Abuse, harassment, or inappropriate behavior will result in account termination.
           </p>
 
-          <h2 className="font-display text-[20px] font-bold text-text mb-4">4. Payments & Refunds</h2>
+          <h2 id="payments-refunds" className="font-display text-[20px] font-bold text-text mb-4 scroll-mt-24">4. Payments & Refunds</h2>
           <p className="text-text-muted leading-relaxed mb-6">
             Coins are purchased through Cashfree and are non-refundable once used. If a teacher cancels a session, the student receives a full refund of coins. Cancellations within 12 hours of a session are non-refundable. See our <Link href="/faq" className="text-brand hover:underline">FAQ</Link> for details.
           </p>
