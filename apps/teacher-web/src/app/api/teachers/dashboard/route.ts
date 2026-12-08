@@ -17,7 +17,7 @@ function parseRange(url: URL, fromKey: string, toKey: string, fallback: () => [D
 }
 
 /**
- * GET /api/teachers/dashboard?weekStart&weekEnd&monthStart&monthEnd
+ * GET /api/teachers/dashboard?weekStart&weekEnd&monthStart&monthEnd&tzOffset
  * Bounds are the browser's local week and month, as ISO instants; without
  * them the server's own clock is used.
  */
@@ -38,6 +38,12 @@ export async function GET(request: Request) {
     const now = new Date();
     return [new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)];
   });
+  // Minutes east of UTC (e.g. 330 for India); absent means the server clock.
+  const tzParam = url.searchParams.get("tzOffset");
+  const tzOffsetMinutes = tzParam === null ? 0 : Number(tzParam);
+  if (!Number.isInteger(tzOffsetMinutes) || Math.abs(tzOffsetMinutes) > 14 * 60) {
+    return NextResponse.json({ message: "Invalid time zone offset." }, { status: 400 });
+  }
   if (!week || !month) {
     return NextResponse.json({ message: "Invalid date range." }, { status: 400 });
   }
@@ -48,6 +54,7 @@ export async function GET(request: Request) {
       weekEnd: week[1],
       monthStart: month[0],
       monthEnd: month[1],
+      tzOffsetMinutes,
     });
     return NextResponse.json(data, { status: 200 });
   } catch (err) {
