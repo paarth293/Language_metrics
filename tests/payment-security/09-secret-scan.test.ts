@@ -75,7 +75,7 @@ describe("9. secret scan", () => {
     };
     /**
      * Findings accepted in .gitleaksignore, the list gitleaks itself uses
-     * (#12, audit/PLAN_12.md), as "<commit>:<file>". Only that exact commit and
+     * (#12, docs/audits/working-notes/PLAN_12.md), as "<commit>:<file>". Only that exact commit and
      * file is skipped; a key anywhere else still fails.
      */
     const accepted = new Set(
