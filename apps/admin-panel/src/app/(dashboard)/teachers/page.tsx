@@ -107,7 +107,7 @@ export default async function TeachersPage(props: {
                     <td className="whitespace-nowrap px-5 py-3 text-[12px] text-[var(--lm-muted)]">{formatDate(teacher.createdAt)}</td>
                     <td className="px-5 py-3 text-[12px] text-[var(--lm-muted)]">{teacher.language || "Not specified"}</td>
                     <td className="px-5 py-3"><span className={statusClass(approvalStatus)}>{statusLabel(approvalStatus)}</span></td>
-                    <td className="px-5 py-3 text-right"><Link href={`/teachers/${teacher.userId}`} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">{approvalStatus === "PENDING" || approvalStatus === "REJECTED" ? "Review profile" : "View profile"}</Link></td>
+                    <td className="px-5 py-3 text-right"><Link href={`/teachers/${teacher.userId}`} prefetch={false} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">{approvalStatus === "PENDING" || approvalStatus === "REJECTED" ? "Review profile" : "View profile"}</Link></td>
                   </tr>
                 );
               })}
