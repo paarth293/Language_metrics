@@ -57,8 +57,10 @@ export default async function ComplaintsPage(props: { searchParams: Promise<{ fi
   const studentIds = complaintsData.map(c => c.studentId).filter(Boolean) as string[];
   const teacherIds = complaintsData.map(c => c.teacherId).filter(Boolean) as string[];
 
-  const students = await db.studentProfile.findMany({ where: { userId: { in: studentIds } }, select: { userId: true, name: true } });
-  const teachers = await db.teacherProfile.findMany({ where: { userId: { in: teacherIds } }, select: { userId: true, name: true } });
+  const [students, teachers] = await Promise.all([
+    db.studentProfile.findMany({ where: { userId: { in: studentIds } }, select: { userId: true, name: true } }),
+    db.teacherProfile.findMany({ where: { userId: { in: teacherIds } }, select: { userId: true, name: true } }),
+  ]);
 
   const complaints = complaintsData.map(c => ({
     ...c,
