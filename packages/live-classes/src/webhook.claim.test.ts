@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 
 import {
   claimWebhookEvent,
+  isUniqueViolation,
   WEBHOOK_RETRY_GRACE_MS,
   type WebhookEventStore,
 } from "./webhook";
@@ -149,4 +150,50 @@ describe("claimWebhookEvent", () => {
     // Strictly older than the cutoff is required, so exactly-at is not stale.
     assert.equal(await claim(store), "duplicate");
   });
+
+  it("rethrows a database failure instead of reporting a duplicate", async () => {
+    // Regression: the old bare catch turned ANY error into "duplicate", so a
+    // DB outage returned 200 and the provider never retried a lost event.
+    let reclaimCalls = 0;
+    const store: WebhookEventStore = {
+      async create() {
+        throw new Error("Can't reach database server at db:5432");
+      },
+      async reclaimStale() {
+        reclaimCalls++;
+        return 0;
+      },
+    };
+    await assert.rejects(() => claim(store), /Can't reach database server/);
+    assert.equal(reclaimCalls, 0, "must not fall through to the reclaim path");
+  });
+
+  it("still treats a Prisma P2002 error as a duplicate", async () => {
+    const store: WebhookEventStore = {
+      async create() {
+        throw Object.assign(new Error("clash"), { code: "P2002" });
+      },
+      async reclaimStale() {
+        return 0;
+      },
+    };
+    assert.equal(await claim(store), "duplicate");
+  });
 });
+
+describe("isUniqueViolation", () => {
+  it("recognises P2002 and the unique-constraint message", () => {
+    assert.equal(isUniqueViolation({ code: "P2002" }), true);
+    assert.equal(
+      isUniqueViolation(new Error("Unique constraint failed on the fields: (x)")),
+      true
+    );
+  });
+  it("rejects everything else", () => {
+    assert.equal(isUniqueViolation(new Error("timeout")), false);
+    assert.equal(isUniqueViolation({ code: "P1001" }), false);
+    assert.equal(isUniqueViolation(null), false);
+    assert.equal(isUniqueViolation("P2002"), false);
+  });
+});
+

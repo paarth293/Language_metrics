@@ -12,6 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { db } from "../src/index";
 import { credit, getCoinBalance } from "../src/coin-ledger";
+import { assertSafeTarget } from "./guard-target-db.mjs";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -19,6 +20,9 @@ function arg(name: string): string | undefined {
 }
 
 async function main() {
+  // Dry runs only read; refuse to WRITE to a remote database unless confirmed.
+  if (process.argv.includes("--apply")) assertSafeTarget("credit-coins");
+
   const email = arg("email")?.trim().toLowerCase();
   const amount = Number(arg("amount"));
   const reason = arg("reason")?.trim();

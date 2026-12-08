@@ -14,6 +14,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { assertSafeTarget } from "../../../packages/database/scripts/guard-target-db.mjs";
 
 const prisma = new PrismaClient();
 
@@ -23,6 +24,8 @@ function fail(msg) {
 }
 
 async function main() {
+  assertSafeTarget("create-admin");
+
   const email = process.env.ADMIN_EMAIL;
   const name = process.env.ADMIN_NAME || "Platform Admin";
   const password = process.env.ADMIN_PASSWORD;

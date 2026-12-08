@@ -74,6 +74,17 @@ export interface WebhookEventStore {
 }
 
 /**
+ * True when `err` is a unique-constraint violation: Prisma code P2002, or the
+ * Postgres/Prisma message text for stores that don't surface a code.
+ */
+export function isUniqueViolation(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const e = err as { code?: unknown; message?: unknown };
+  if (e.code === "P2002") return true;
+  return typeof e.message === "string" && /unique constraint/i.test(e.message);
+}
+
+/**
  * Decide whether this delivery may be processed.
  *
  * Three outcomes:
@@ -107,7 +118,13 @@ export async function claimWebhookEvent(
       eventType: params.eventType,
     });
     return "claimed";
-  } catch {
+  } catch (err) {
+    // Only a unique-index clash means "a row exists". Any other failure (DB
+    // down, pool exhausted, timeout) says nothing about the event, and
+    // treating it as a duplicate would return 200 and make the provider stop
+    // retrying an event we never recorded. Rethrow so the route answers 5xx.
+    if (!isUniqueViolation(err)) throw err;
+
     // The unique index rejected us, so a row exists. It is either finished
     // (processedAt set), still in flight, or abandoned by a failed attempt.
     const staleBefore = new Date(now.getTime() - graceMs);

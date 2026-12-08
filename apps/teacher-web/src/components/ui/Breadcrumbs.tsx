@@ -38,7 +38,10 @@ export function Breadcrumbs({ items, className = "" }: BreadcrumbsProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        // Escape "<" so a label containing "</script>" can't end the tag early.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
       <nav aria-label="Breadcrumb" className={`text-sm ${className}`}>
         <ol className="flex items-center gap-1.5 text-text-muted">

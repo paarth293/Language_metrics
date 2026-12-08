@@ -57,7 +57,16 @@ export async function readSession(): Promise<AdminSessionToken | null> {
   return verifySession(token);
 }
 
+/**
+ * Revoke every refresh session of `userId` (a teacher or student being
+ * rejected or suspended).
+ *
+ * This used to also call destroySession(), which clears the CURRENT REQUEST's
+ * cookies — i.e. the acting admin's own — so rejecting a teacher silently
+ * logged the admin out and revoked the admin's own refresh session. Callers
+ * pass another user's id; the caller's session is not this function's business.
+ * (Audit finding F-2.5.)
+ */
 export async function invalidateAllUserSessions(userId: string): Promise<void> {
   await revokeAllRefreshSessions(userId);
-  await destroySession();
 }
