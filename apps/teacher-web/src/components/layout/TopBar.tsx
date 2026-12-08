@@ -31,7 +31,7 @@ function useIsMac() {
 }
 
 const iconButton =
-  "relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-text-muted transition-colors hover:border-border hover:bg-surface-inset hover:text-text auth-focus";
+  "relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-transparent text-text-muted transition-colors hover:border-border hover:bg-surface-inset hover:text-text md:h-9 md:w-9 auth-focus";
 
 export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnreadCount }: TopBarProps) {
   const { theme, setTheme } = useTheme();
@@ -179,12 +179,12 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
 
         <Link
           href={profileHref}
-          className="flex items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-surface-inset md:ml-1 auth-focus"
+          className="flex min-h-11 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-surface-inset md:ml-1 md:min-h-0 auth-focus"
           aria-label="Your profile"
         >
           <span className="hidden text-right md:block">
             <span className="block text-[12px] font-semibold leading-tight text-text">{user?.name || "User"}</span>
-            <span className="block text-[10px] leading-tight text-text-subtle">
+            <span className="block text-[11px] leading-tight text-text-subtle">
               {user?.role === "TEACHER" ? "Teacher" : "Student"}
             </span>
           </span>
