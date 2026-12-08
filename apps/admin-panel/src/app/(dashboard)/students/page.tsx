@@ -126,7 +126,7 @@ export default async function StudentsPage(props: {
                     </span>
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <Link href={`/students/${student.userId}`} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">
+                    <Link href={`/students/${student.userId}`} prefetch={false} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">
                       View Profile
                     </Link>
                   </td>
