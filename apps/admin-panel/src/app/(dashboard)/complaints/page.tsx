@@ -112,7 +112,7 @@ export default async function ComplaintsPage(props: { searchParams: Promise<{ fi
           <div>
             <div className="flex items-center gap-2.5">
               <h2 id="complaints-directory-title" className="text-[16px] font-bold tracking-[-0.02em] text-[var(--lm-ink-strong)]">Tickets</h2>
-              <span className="rounded-full bg-[var(--lm-teal-soft)] px-2 py-1 font-mono text-[10px] font-semibold text-[var(--lm-teal-deep)]">{totalCount} records</span>
+              <span className="rounded-full bg-[var(--lm-teal-soft)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--lm-teal-deep)]">{totalCount} records</span>
             </div>
             <p className="mt-1.5 text-[11px] text-[var(--lm-muted)]">Latest complaints and dispute tickets.</p>
           </div>
@@ -123,12 +123,12 @@ export default async function ComplaintsPage(props: { searchParams: Promise<{ fi
             <caption className="sr-only">Complaints directory</caption>
             <thead>
               <tr className="border-b border-[var(--lm-line)] bg-[var(--lm-paper-muted)]">
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Ticket ID</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Subject</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Student</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Teacher</th>
-                <th scope="col" className="px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Status</th>
-                <th scope="col" className="px-5 py-2.5 text-right text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Ticket ID</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Subject</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Student</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Teacher</th>
+                <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Status</th>
+                <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--lm-line)]">
