@@ -35,9 +35,21 @@ export function Sidebar({ admin, isOpen, onClose }: SidebarProps) {
     router.prefetch(href);
   };
 
-  // Move focus into the drawer when it opens.
+  // Move focus into the drawer when it opens. The closed drawer is visibility:hidden and
+  // only becomes focusable once its transition has started, so retry for a few frames.
   useEffect(() => {
-    if (isOpen) closeButtonRef.current?.focus();
+    if (!isOpen) return;
+    let frame = 0;
+    let attempts = 0;
+    const focusClose = () => {
+      const button = closeButtonRef.current;
+      button?.focus();
+      if (button && document.activeElement !== button && attempts++ < 10) {
+        frame = requestAnimationFrame(focusClose);
+      }
+    };
+    frame = requestAnimationFrame(focusClose);
+    return () => cancelAnimationFrame(frame);
   }, [isOpen]);
 
   return (
