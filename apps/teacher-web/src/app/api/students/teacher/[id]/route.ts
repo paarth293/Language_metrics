@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, hasUsedDemo } from "@repo/live-classes";
+import { isUuid } from "@repo/live-classes/ids";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,9 @@ export async function GET(
 
   try {
     const { id } = await context.params;
+    if (!isUuid(id)) {
+      return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
+    }
 
     // Fetch teacher profile with all relations
     const teacher = await db.teacherProfile.findUnique({

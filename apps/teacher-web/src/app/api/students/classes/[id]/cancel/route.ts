@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { BookingNotCancellableError, cancelBookingAndReturnCoins } from "@repo/live-classes";
+import { BookingNotCancellableError, cancelBookingAndReturnCoins, isUuid } from "@repo/live-classes";
 
 // POST - Cancel a booking
 export async function POST(
@@ -14,6 +14,12 @@ export async function POST(
   try {
     const userId = auth.user.sub;
     const { id: bookingId } = await context.params;
+
+    // A path id that is not a UUID can never be a booking; without this the
+    // lookup below throws inside Prisma and the caller gets a 500.
+    if (!isUuid(bookingId)) {
+      return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
 
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },

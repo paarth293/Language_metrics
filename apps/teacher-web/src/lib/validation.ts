@@ -6,6 +6,8 @@
  * here; student-web's copy is larger.
  */
 
+import { isUuid } from "@repo/live-classes/ids";
+
 export type ValidationResult<T> =
   | { ok: true; data: T }
   | { ok: false; errors: string[] };
@@ -37,4 +39,26 @@ export function validateBookClass(body: unknown): ValidationResult<BookClassBody
   }
 
   return ok({ demo: false, rateId: body.rateId.trim() });
+}
+
+export interface NotificationUpdateBody {
+  notificationId?: string;
+}
+
+export function validateNotificationUpdate(
+  body: unknown
+): ValidationResult<NotificationUpdateBody> {
+  if (!isPlainObject(body)) return ok({});
+
+  if (body.notificationId === undefined || body.notificationId === null) return ok({});
+
+  if (typeof body.notificationId !== "string" || body.notificationId.trim().length === 0) {
+    return invalid(["notificationId must be a non-empty string."]);
+  }
+  // Notification.id is a @db.Uuid column: any other value makes Prisma throw (a 500).
+  if (!isUuid(body.notificationId.trim())) {
+    return invalid(["notificationId is not valid."]);
+  }
+
+  return ok({ notificationId: body.notificationId.trim() });
 }

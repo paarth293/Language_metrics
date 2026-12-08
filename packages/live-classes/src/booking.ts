@@ -22,6 +22,7 @@
  */
 import { InsufficientCoinsError, db, getCoinBalance, type Tx } from "@repo/database";
 import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, assertDemoAvailable } from "./demo";
+import { isUuid } from "./ids";
 import { holdCoinsForSession } from "./settlement";
 
 /** Zone assumed for teachers who have not saved one yet. */
@@ -232,6 +233,14 @@ export interface BookClassInput {
  */
 export async function bookClass(input: BookClassInput, now: Date = new Date()) {
   const { studentId, teacherId, rateId } = input;
+  // Both ids are @db.Uuid; a malformed one would make Prisma throw (a 500)
+  // where the honest answer is "no such teacher" or "no such rate".
+  if (!isUuid(teacherId)) {
+    throw new BookingError("TEACHER_NOT_AVAILABLE", "Teacher not found or not available", 404);
+  }
+  if (rateId !== null && !isUuid(rateId)) {
+    throw new BookingError("INVALID_RATE", "Invalid rate selected", 400);
+  }
   const isDemo = rateId === null;
   const durationMinutes = normaliseDuration(input.durationMinutes, isDemo);
 
@@ -330,6 +339,7 @@ export async function rescheduleClass(
   now: Date = new Date()
 ) {
   const { studentId, sessionId, newStart } = input;
+  if (!isUuid(sessionId)) throw new BookingError("SESSION_NOT_FOUND", "Class session not found.", 404);
   if (Number.isNaN(newStart.getTime()) || newStart <= now) {
     throw new BookingError("INVALID_SLOT", "The selected time must be in the future.", 400);
   }

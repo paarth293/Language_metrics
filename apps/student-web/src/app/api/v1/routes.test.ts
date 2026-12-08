@@ -286,6 +286,8 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
     });
   });
 
+  // Ids are real-shaped UUIDs: the live handlers answer 404 for anything else before querying
+  // (the columns are @db.Uuid), so "session-123"-style stand-ins would never reach the code under test.
   describe("POST /api/v1/classes/[id]/token", () => {
     it("returns scoped LiveKit WebRTC token for valid student", async () => {
       (verifyAccessToken as unknown as Mock).mockResolvedValue({
@@ -296,7 +298,7 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
 
       const now = new Date();
       (db.classSession.findUnique as unknown as Mock).mockResolvedValue({
-        id: "session-123",
+        id: "5e551011-0000-4000-8000-000000000123",
         status: "SCHEDULED",
         scheduledStart: new Date(now.getTime() - 5 * 60 * 1000),
         scheduledEnd: new Date(now.getTime() + 55 * 60 * 1000),
@@ -317,19 +319,19 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
 
       (db.classSession.update as unknown as Mock).mockResolvedValue({});
 
-      const req = new NextRequest("http://localhost/api/v1/classes/session-123/token", {
+      const req = new NextRequest("http://localhost/api/v1/classes/5e551011-0000-4000-8000-000000000123/token", {
         method: "POST",
         headers: { Authorization: "Bearer valid_token" },
       });
 
       const res = await getLiveKitTokenHandler(req, {
-        params: Promise.resolve({ id: "session-123" }),
+        params: Promise.resolve({ id: "5e551011-0000-4000-8000-000000000123" }),
       });
 
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.token).toBe("mock_livekit_token");
-      expect(json.roomName).toBe("class-session-123");
+      expect(json.roomName).toBe("class-5e551011-0000-4000-8000-000000000123");
       expect(json.participantIdentity).toBe(studentId);
     });
 
@@ -342,7 +344,7 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
 
       const now = new Date();
       (db.classSession.findUnique as unknown as Mock).mockResolvedValue({
-        id: "session-123",
+        id: "5e551011-0000-4000-8000-000000000123",
         status: "SCHEDULED",
         scheduledStart: new Date(now.getTime() - 5 * 60 * 1000),
         scheduledEnd: new Date(now.getTime() + 55 * 60 * 1000),
@@ -361,13 +363,13 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
         },
       });
 
-      const req = new NextRequest("http://localhost/api/v1/classes/session-123/token", {
+      const req = new NextRequest("http://localhost/api/v1/classes/5e551011-0000-4000-8000-000000000123/token", {
         method: "POST",
         headers: { Authorization: "Bearer valid_token" },
       });
 
       const res = await getLiveKitTokenHandler(req, {
-        params: Promise.resolve({ id: "session-123" }),
+        params: Promise.resolve({ id: "5e551011-0000-4000-8000-000000000123" }),
       });
 
       expect(res.status).toBe(403);
@@ -383,7 +385,7 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
       const now = new Date();
       (db.classSession.findUnique as unknown as Mock).mockResolvedValue(null);
       (db.classSession.findFirst as unknown as Mock).mockResolvedValue({
-        id: "session-456",
+        id: "5e551011-0000-4000-8000-000000000456",
         status: "SCHEDULED",
         scheduledStart: new Date(now.getTime() - 5 * 60 * 1000),
         scheduledEnd: new Date(now.getTime() + 55 * 60 * 1000),
@@ -403,18 +405,18 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
       });
       (db.classSession.update as unknown as Mock).mockResolvedValue({});
 
-      const req = new NextRequest("http://localhost/api/v1/classes/booking-1/token", {
+      const req = new NextRequest("http://localhost/api/v1/classes/b0000011-0000-4000-8000-000000000001/token", {
         method: "POST",
         headers: { Authorization: "Bearer valid_token" },
       });
 
       const res = await getLiveKitTokenHandler(req, {
-        params: Promise.resolve({ id: "booking-1" }),
+        params: Promise.resolve({ id: "b0000011-0000-4000-8000-000000000001" }),
       });
 
       expect(res.status).toBe(200);
       const json = await res.json();
-      expect(json.roomName).toBe("class-session-456");
+      expect(json.roomName).toBe("class-5e551011-0000-4000-8000-000000000456");
     });
 
     it("refuses to issue a token for a completed class", async () => {
@@ -426,7 +428,7 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
 
       const now = new Date();
       (db.classSession.findUnique as unknown as Mock).mockResolvedValue({
-        id: "session-789",
+        id: "5e551011-0000-4000-8000-000000000789",
         status: "COMPLETED",
         scheduledStart: new Date(now.getTime() - 5 * 60 * 1000),
         scheduledEnd: new Date(now.getTime() + 55 * 60 * 1000),
@@ -438,13 +440,13 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
         },
       });
 
-      const req = new NextRequest("http://localhost/api/v1/classes/session-789/token", {
+      const req = new NextRequest("http://localhost/api/v1/classes/5e551011-0000-4000-8000-000000000789/token", {
         method: "POST",
         headers: { Authorization: "Bearer valid_token" },
       });
 
       const res = await getLiveKitTokenHandler(req, {
-        params: Promise.resolve({ id: "session-789" }),
+        params: Promise.resolve({ id: "5e551011-0000-4000-8000-000000000789" }),
       });
 
       expect([409, 410]).toContain(res.status);

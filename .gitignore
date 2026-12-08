@@ -97,3 +97,5 @@ scratch/
 
 # Playwright signed-in session written by tests/e2e/teacher-journey.spec.ts: holds session cookies
 .teacher-auth.json
+.admin-auth.json
+.student-auth.json

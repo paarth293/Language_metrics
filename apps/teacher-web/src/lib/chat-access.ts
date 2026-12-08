@@ -1,3 +1,4 @@
+import { isUuid } from "@repo/live-classes/ids";
 import { prisma } from "@/lib/db";
 
 /**
@@ -38,6 +39,9 @@ function remember(key: string) {
 }
 
 export async function hasBooking(studentId: string, teacherId: string): Promise<boolean> {
+  // The counterpart id comes from the URL. A value that is not a UUID cannot
+  // belong to anyone, and querying with it makes Prisma throw (a 500).
+  if (!isUuid(studentId) || !isUuid(teacherId)) return false;
   const key = `${studentId}:${teacherId}`;
   const expiresAt = knownBookings.get(key);
   if (expiresAt !== undefined && expiresAt > Date.now()) return true;

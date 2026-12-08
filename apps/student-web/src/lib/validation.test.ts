@@ -142,11 +142,19 @@ describe("validation", () => {
     const r1 = validateNotificationUpdate({});
     expect(r1.ok).toBe(true);
 
-    expect(validateNotificationUpdate({ notificationId: "abc-123" }).ok).toBe(true);
-    expect(r1.ok).toBe(true);
+    // Notification.id is a @db.Uuid column, so only a UUID can be passed on to the query.
+    const id = "44444444-4444-4444-8444-444444444444";
+    const r2 = validateNotificationUpdate({ notificationId: ` ${id} ` });
+    expect(r2.ok && r2.data.notificationId).toBe(id);
+    expect(validateNotificationUpdate({ notificationId: "abc-123" }).ok).toBe(false);
 
     const r3 = validateNotificationUpdate({ notificationId: 12345 });
     expect(r3.ok).toBe(false);
+    expect(validateNotificationUpdate({ notificationId: "" }).ok).toBe(false);
+
+    // A missing, null or non-object body means "everything".
+    expect(validateNotificationUpdate(null).ok).toBe(true);
+    expect(validateNotificationUpdate({ notificationId: null }).ok).toBe(true);
   });
 
   it("validates change password", () => {

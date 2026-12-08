@@ -27,6 +27,7 @@ import {
 import { endClassRoom, ensureClassRoom, mintClassToken } from "@repo/livekit/server";
 
 import { evaluateJoin } from "./access";
+import { isUuid } from "./ids";
 import { checkBudgetGate } from "./usage";
 import { bookingWasNeverPaid, settleClassSession } from "./settlement";
 import { startRecording, stopRecording } from "./recording";
@@ -80,6 +81,13 @@ export async function handleTokenRequest(
     return {
       status: 400,
       body: { code: "SESSION_NOT_FOUND", message: "classSessionId is required." },
+    };
+  }
+
+  if (!isUuid(input.classSessionId)) {
+    return {
+      status: 404,
+      body: { code: "SESSION_NOT_FOUND", message: "This class could not be found." },
     };
   }
 
@@ -178,6 +186,7 @@ export async function handleSessionStatus(
   classSessionId: string
 ): Promise<HandlerResponse> {
   return safeHandler("handleSessionStatus", async () => {
+  if (!isUuid(classSessionId)) return { status: 404, body: { message: "Class not found." } };
   const session = await db.classSession.findUnique({
     where: { id: classSessionId },
     include: {
@@ -225,6 +234,7 @@ export async function handleMeter(
   classSessionId: string
 ): Promise<HandlerResponse> {
   return safeHandler("handleMeter", async () => {
+  if (!isUuid(classSessionId)) return { status: 404, body: { message: "Class not found." } };
   const session = await db.classSession.findUnique({
     where: { id: classSessionId },
     include: { booking: true, billing: true, participants: true },
@@ -317,6 +327,7 @@ export async function handleEndClass(
   classSessionId: string
 ): Promise<HandlerResponse> {
   return safeHandler("handleEndClass", async () => {
+  if (!isUuid(classSessionId)) return { status: 404, body: { message: "Class not found." } };
   const session = await db.classSession.findUnique({
     where: { id: classSessionId },
     include: { booking: { select: { teacherId: true } } },
@@ -346,6 +357,7 @@ export async function handleStartRecording(
   mode: "audio" | "video"
 ): Promise<HandlerResponse> {
   return safeHandler("handleStartRecording", async () => {
+  if (!isUuid(classSessionId)) return { status: 404, body: { message: "Class not found." } };
   if (user.role === "STUDENT") {
     return { status: 403, body: { message: "Only the teacher can start a recording." } };
   }
@@ -368,6 +380,7 @@ export async function handleStopRecording(
   classSessionId: string
 ): Promise<HandlerResponse> {
   return safeHandler("handleStopRecording", async () => {
+  if (!isUuid(classSessionId)) return { status: 404, body: { message: "Class not found." } };
   if (user.role === "STUDENT") {
     return { status: 403, body: { message: "Only the teacher can stop a recording." } };
   }

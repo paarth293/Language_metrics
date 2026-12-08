@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { exchangeGoogleCode } from "@/lib/oauth";
+import { exchangeGoogleCode, resolveAppOrigin } from "@/lib/oauth";
 import { signAccessToken, signRefreshToken, accessCookieOptions, refreshCookieOptions } from "@/lib/tokens";
 import { storeRefreshSession } from "@/lib/redis-session";
 import { db } from "@/lib/db";
 import type { Role } from "@/types";
 import { requestLogger } from "@repo/logger";
-
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 /**
  * GET /api/auth/oauth/callback/google?code=xxx&state=yyy
@@ -21,32 +19,34 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  // The host the user is on: the same one the flow started on and the one that holds the state cookie.
+  const appOrigin = resolveAppOrigin(request.nextUrl.origin);
   const code = searchParams.get("code");
   const state = searchParams.get("state");
   const storedNonce = request.cookies.get("oauth_state")?.value;
 
   // 1. Validate state parameter (CSRF protection)
   if (!code || !state || !storedNonce) {
-    return NextResponse.redirect(new URL("/login?error=oauth_missing", APP_URL));
+    return NextResponse.redirect(new URL("/login?error=oauth_missing", appOrigin));
   }
 
   const [nonce, role] = state.split(":");
   if (nonce !== storedNonce || !["student", "teacher"].includes(role ?? "")) {
-    return NextResponse.redirect(new URL("/login?error=oauth_invalid_state", APP_URL));
+    return NextResponse.redirect(new URL("/login?error=oauth_invalid_state", appOrigin));
   }
 
   // 2. Exchange code for Google user profile
   let googleUser: { sub: string; email: string; name: string; picture?: string };
   try {
-    googleUser = await exchangeGoogleCode(code);
+    googleUser = await exchangeGoogleCode(code, appOrigin);
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : "";
     if (errMsg === "GOOGLE_EMAIL_NOT_VERIFIED") {
       requestLogger(request).warn("[OAuth] Google account email is not verified.");
-      return NextResponse.redirect(new URL("/login?error=oauth_email_unverified", APP_URL));
+      return NextResponse.redirect(new URL("/login?error=oauth_email_unverified", appOrigin));
     }
     requestLogger(request).error("[OAuth] Google code exchange failed", { error: err });
-    return NextResponse.redirect(new URL("/login?error=oauth_exchange_failed", APP_URL));
+    return NextResponse.redirect(new URL("/login?error=oauth_exchange_failed", appOrigin));
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(
           new URL(
             `/login?error=oauth_role_conflict&existing_role=${existingRoleLabel}`,
-            APP_URL
+            appOrigin
           )
         );
       }
@@ -206,7 +206,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!userId) {
-    return NextResponse.redirect(new URL("/login?error=oauth_user_error", APP_URL));
+    return NextResponse.redirect(new URL("/login?error=oauth_user_error", appOrigin));
   }
 
   // 4. Issue auth cookies
@@ -239,7 +239,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const redirectResponse = NextResponse.redirect(new URL(destination, APP_URL));
+  const redirectResponse = NextResponse.redirect(new URL(destination, appOrigin));
   redirectResponse.cookies.set("lm_teacher_access_token", accessToken, accessCookieOptions);
   redirectResponse.cookies.set("lm_teacher_refresh_token", refreshToken, refreshCookieOptions);
   // Clear the OAuth state nonce

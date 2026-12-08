@@ -51,6 +51,27 @@ export function dashboardPathFor(role: Role): string {
   }
 }
 
+/**
+ * Where someone goes when they leave a live class, or when a class they were
+ * sent to no longer exists. Each role has its own list: sending a student to
+ * /teacher/sessions only bounces them through the proxy to their dashboard.
+ */
+export function classListPathFor(role: Role): string {
+  switch (role) {
+    case "STUDENT":
+      return "/student/classes";
+    case "ADMIN":
+      return "/admin/dashboard";
+    default:
+      return "/teacher/sessions";
+  }
+}
+
+/** The classroom page a role is meant to open; students use the page inside their own shell. */
+export function classroomPathFor(role: Role, classSessionId: string): string {
+  return role === "STUDENT" ? `/student/live/${classSessionId}` : `/live/${classSessionId}`;
+}
+
 function hasControlCharacter(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);

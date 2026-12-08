@@ -1,18 +1,22 @@
 import React from "react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { ArrowUp, ArrowDown } from "lucide-react";
+import { Sparkline } from "./Sparkline";
+
+export interface MetricTrend {
+  direction: "up" | "down" | "flat";
+  label: string;
+}
 
 export interface MetricCardProps {
   label: string;
   value: string | number;
-  /** Small caption under the value, as on the admin panel's metric cards. */
+  /** Small caption under the value. */
   helper?: string;
-  delta?: {
-    value: number;
-    trend: "up" | "down";
-  };
-  /** A short status chip instead of a numeric delta (e.g. "3 to review"). */
-  tag?: string;
+  /** Change against the previous period, shown as a coloured chip. */
+  trend?: MetricTrend | null;
+  /** A short series drawn along the bottom edge. */
+  spark?: number[];
   icon: React.ElementType;
   accentColor?: string;
   accentBg?: string;
@@ -20,70 +24,69 @@ export interface MetricCardProps {
   highlight?: boolean;
 }
 
+const TREND_STYLE = {
+  up: { chip: "bg-trust/10 text-trust", Icon: ArrowUpRight },
+  down: { chip: "bg-alert/10 text-alert", Icon: ArrowDownRight },
+  flat: { chip: "bg-surface-inset text-text-muted", Icon: ArrowRight },
+} as const;
+
 export function MetricCard({
   label,
   value,
   helper,
-  delta,
-  tag,
+  trend,
+  spark,
   icon: Icon,
   accentColor = "var(--color-action)",
   accentBg = "var(--color-action-subtle)",
   highlight,
 }: MetricCardProps) {
+  const t = trend ? TREND_STYLE[trend.direction] : null;
+
   return (
     <article
       className={cn(
-        "flex min-h-[112px] flex-col justify-between rounded-xl border p-5 shadow-level-1",
+        "group relative flex min-h-[132px] flex-col justify-between gap-3 overflow-hidden rounded-xl border p-5 shadow-level-1 transition-shadow duration-200 hover:shadow-level-2",
         highlight ? "border-gold/30 bg-navy text-cream" : "border-border bg-surface"
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <p
-          className={cn(
-            "text-[10px] font-bold uppercase leading-tight tracking-[0.16em]",
-            highlight ? "text-gold-soft" : "text-text-subtle"
-          )}
-        >
-          {label}
-        </p>
+      <div className="relative flex items-center justify-between gap-3">
+        <p className={cn("truncate text-[13px] font-medium leading-5", highlight ? "text-cream/75" : "text-text-muted")}>{label}</p>
         <span
-          className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", highlight && "bg-cream/10 text-gold")}
+          className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", highlight && "bg-cream/10 text-gold")}
           style={highlight ? undefined : { backgroundColor: accentBg, color: accentColor }}
         >
-          <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+          <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
         </span>
       </div>
 
-      <div className="mt-4 flex items-end justify-between gap-3">
+      <div className="relative flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className={cn("font-mono text-[24px] font-semibold leading-none tracking-[-0.04em]", highlight ? "text-cream" : "text-text")}>
+          <p className={cn("truncate font-mono text-[28px] font-semibold leading-none tracking-[-0.04em]", highlight ? "text-cream" : "text-text")}>
             {value}
           </p>
-          {helper && (
-            <p className={cn("mt-1.5 truncate text-[10px]", highlight ? "text-cream/55" : "text-text-subtle")}>{helper}</p>
-          )}
+          <div className="mt-2 flex min-w-0 items-center gap-2">
+            {t && trend && (
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
+                  highlight ? "bg-cream/10 text-gold-soft" : t.chip
+                )}
+              >
+                <t.Icon className="h-3 w-3" aria-hidden />
+                {trend.label}
+              </span>
+            )}
+            {helper && <p className={cn("truncate text-[12px] leading-4", highlight ? "text-cream/60" : "text-text-muted")}>{helper}</p>}
+          </div>
         </div>
-        {delta ? (
-          <span
-            className={cn(
-              "flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold",
-              delta.trend === "up" ? "bg-trust/10 text-trust" : "bg-alert/10 text-alert"
-            )}
-          >
-            {delta.trend === "up" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-            {delta.value}
-          </span>
-        ) : tag ? (
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold",
-              highlight ? "bg-cream/10 text-gold" : "bg-surface-inset text-text-muted"
-            )}
-          >
-            {tag}
-          </span>
-        ) : null}
+        {spark && spark.length > 1 && spark.some((v) => v > 0) && (
+          <Sparkline
+            values={spark}
+            color={highlight ? "var(--color-gold)" : accentColor}
+            className="h-10 w-20 shrink-0 opacity-80 transition-opacity group-hover:opacity-100"
+          />
+        )}
       </div>
     </article>
   );

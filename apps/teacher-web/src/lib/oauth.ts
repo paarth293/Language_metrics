@@ -20,10 +20,39 @@ async function googleFetch(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-function getConfig() {
+function httpOrigin(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The origin the user is actually on, for the Google redirect URI and for
+ * every redirect after sign-in.
+ *
+ * It used to come only from NEXT_PUBLIC_APP_URL, which is fixed when the app
+ * is built. One deployment can be reached on several hosts (the custom domain
+ * and the *.vercel.app one), and then the flow started on one host and Google
+ * sent the browser back to another: the state cookie, which belongs to the
+ * first host, was not there, so sign-in failed with "invalid state". Taking
+ * the origin from the request keeps start, callback and session cookies on
+ * the same host. Google only returns to redirect URIs registered for the
+ * client, so a host that is not registered fails at Google rather than
+ * sending the code anywhere else. The configured URL is the fallback when the
+ * request carries no usable origin.
+ */
+export function resolveAppOrigin(requestOrigin?: string, configured: string | undefined = process.env.NEXT_PUBLIC_APP_URL): string {
+  return httpOrigin(requestOrigin) ?? httpOrigin(configured) ?? "http://localhost:3000";
+}
+
+function getConfig(origin: string) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = resolveAppOrigin(origin);
   const privateKey = process.env.JWT_PRIVATE_KEY;
   const publicKey = process.env.JWT_PUBLIC_KEY;
   if (!clientId || !clientSecret) {
@@ -47,8 +76,8 @@ export interface GoogleUserInfo {
   email_verified: boolean;
 }
 
-export function getGoogleAuthUrl(state: string): string {
-  const { clientId, redirectUri } = getConfig();
+export function getGoogleAuthUrl(state: string, origin: string): string {
+  const { clientId, redirectUri } = getConfig(origin);
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -61,8 +90,8 @@ export function getGoogleAuthUrl(state: string): string {
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
 
-export async function exchangeGoogleCode(code: string): Promise<GoogleUserInfo> {
-  const { clientId, clientSecret, redirectUri } = getConfig();
+export async function exchangeGoogleCode(code: string, origin: string): Promise<GoogleUserInfo> {
+  const { clientId, clientSecret, redirectUri } = getConfig(origin);
 
   const tokenRes = await googleFetch(GOOGLE_TOKEN_URL, {
     method: "POST",

@@ -27,49 +27,11 @@ export async function GET(request: Request) {
       }
     }
 
-    let notifications = await db.notification.findMany({
+    const notifications = await db.notification.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
       take: limit,
     });
-
-    if (notifications.length === 0) {
-      try {
-        await db.notification.createMany({
-          data: [
-            {
-              userId,
-              type: "BOOKING_UPDATE",
-              title: "Upcoming English Session",
-              message: "Your live 1-on-1 English lesson starts in 30 minutes with Teacher Sarah!",
-              isRead: false,
-            },
-            {
-              userId,
-              type: "PAYMENT_UPDATE",
-              title: "Payment Received",
-              message: "Your purchase of 500 Learning Coins has been confirmed successfully.",
-              isRead: false,
-            },
-            {
-              userId,
-              type: "SYSTEM",
-              title: "Welcome to Language Metrics!",
-              message: "Explore top language teachers and start your live learning journey today.",
-              isRead: true,
-            },
-          ],
-        });
-
-        notifications = await db.notification.findMany({
-          where: { userId },
-          orderBy: { createdAt: "desc" },
-          take: limit,
-        });
-      } catch (seedErr) {
-        console.warn("Could not seed test notifications:", seedErr);
-      }
-    }
 
     // Use a separate COUNT query so the unreadCount is accurate even when the
     // list is paginated (the in-memory filter would under-count if there are
@@ -109,7 +71,8 @@ export async function PUT(request: Request) {
       );
     }
 
-    if (body.markUnread) {
+    // `body` can be `null` (valid JSON); only an object can carry the flag.
+    if (body && typeof body === "object" && (body as { markUnread?: unknown }).markUnread) {
       await db.notification.updateMany({
         where: { userId },
         data: { isRead: false },

@@ -22,7 +22,11 @@ export const POST = withServerErrorAlerts("teacher-web payments/verify-payment",
     const auth = await requireAuth(req, "STUDENT");
     if (auth.error) return auth.error;
     // Cashfree is the source of truth; the browser only says which order to check.
-    const { orderId } = await req.json();
+    // A body of `null` or a bare number is valid JSON but has no orderId to read.
+    // Destructuring it threw a TypeError, which came out as a 500 and counted as
+    // a server failure in the ops alert; verifyCoinPayment answers it with a 400.
+    const body: unknown = await req.json();
+    const orderId = body && typeof body === "object" ? (body as { orderId?: unknown }).orderId : undefined;
     const res = await verifyCoinPayment(auth.user.sub, orderId);
     enqueueInvoice(res?.paymentId);
     return NextResponse.json({ success: true });
