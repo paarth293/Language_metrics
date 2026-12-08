@@ -23,6 +23,7 @@ import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
+import { formatCoins, formatRupees, formatRupeesExact } from "@/lib/format";
 
 type EarningsData = {
   summary: {
@@ -80,9 +81,7 @@ type TeacherInvoiceItem = {
   createdAt: string;
 };
 
-function formatCurrency(amount: number): string {
-  return `₹${Math.round(amount / 100).toLocaleString("en-IN")}`;
-}
+const formatCurrency = formatRupees;
 
 const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; color: string; badge: "warning" | "info" | "success" | "danger" }> = {
   PENDING: { label: "Pending", icon: Clock, color: "text-warning", badge: "warning" },
@@ -360,7 +359,7 @@ export default function TeacherEarnings() {
                     </div>
                     <div className="flex items-baseline gap-2 mb-2">
                       <span className="font-display text-[48px] font-bold tabular-nums tracking-tight leading-none drop-shadow-sm">
-                        {wallet.balance}
+                        {formatCoins(wallet.balance)}
                       </span>
                       <Coins className="h-5 w-5 opacity-80" aria-hidden="true" />
                     </div>
@@ -430,7 +429,7 @@ export default function TeacherEarnings() {
                             </div>
                             
                             <div className={`text-[16px] font-bold flex items-center gap-1 font-display tracking-tight ${isPositive ? "text-trust" : "text-text"}`}>
-                              {isPositive ? "+" : ""}{tx.amount}
+                              {formatCoins(tx.amount, { signed: true })}
                               <Coins className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
                             </div>
                           </div>
@@ -484,7 +483,7 @@ export default function TeacherEarnings() {
                               {inv.invoiceNumber} · {inv.description}
                             </div>
                             <div className="text-[12px] text-text-muted font-medium">
-                              {new Date(inv.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })} · INR {(inv.totalAmount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {new Date(inv.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })} · {formatRupeesExact(inv.totalAmount)}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
