@@ -1,0 +1,395 @@
+{
+ "modelCount": 39,
+ "relationCount": 36,
+ "rels": [
+  {
+   "from": "StudentProfile",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "TeacherProfile",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "TeacherDocument",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "Interview",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "CoinTransaction",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "CoinAccount",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "AvailabilitySlot",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "TeacherRate",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "Booking",
+   "field": "student",
+   "to": "StudentProfile",
+   "fk": "studentId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "Booking",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "ClassSession",
+   "field": "booking",
+   "to": "Booking",
+   "fk": "bookingId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "LiveParticipantSession",
+   "field": "classSession",
+   "to": "ClassSession",
+   "fk": "classSessionId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "LiveParticipantSession",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "SessionBilling",
+   "field": "classSession",
+   "to": "ClassSession",
+   "fk": "classSessionId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "SessionBilling",
+   "field": "student",
+   "to": "StudentProfile",
+   "fk": "studentId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "SessionBilling",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "Payment",
+   "field": "booking",
+   "to": "Booking",
+   "fk": "bookingId",
+   "nullable": true,
+   "onDelete": "(default)",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "Payment",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "Payout",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "ChatMessage",
+   "field": "receiver",
+   "to": "User",
+   "fk": "receiverId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "ChatMessage",
+   "field": "sender",
+   "to": "User",
+   "fk": "senderId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "Review",
+   "field": "booking",
+   "to": "Booking",
+   "fk": "bookingId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "Review",
+   "field": "student",
+   "to": "StudentProfile",
+   "fk": "studentId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "Review",
+   "field": "teacher",
+   "to": "TeacherProfile",
+   "fk": "teacherId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "Notification",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "AdminAuditLog",
+   "field": "admin",
+   "to": "User",
+   "fk": "adminId",
+   "nullable": true,
+   "onDelete": "(default)",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "AdminUser",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "Course",
+   "field": "language",
+   "to": "Language",
+   "fk": "languageId",
+   "nullable": false,
+   "onDelete": "(default)",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "Invoice",
+   "field": "payment",
+   "to": "Payment",
+   "fk": "paymentId",
+   "nullable": true,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "Invoice",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "EmailVerificationCode",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "OAuthAccount",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "DeviceToken",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Cascade",
+   "indexed": false,
+   "kind": "1:N"
+  },
+  {
+   "from": "PaymentOrder",
+   "field": "user",
+   "to": "User",
+   "fk": "userId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:N"
+  },
+  {
+   "from": "PaymentPricingSnapshot",
+   "field": "order",
+   "to": "PaymentOrder",
+   "fk": "orderId",
+   "nullable": false,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:1"
+  },
+  {
+   "from": "PaymentPricingSnapshot",
+   "field": "rate",
+   "to": "ExchangeRate",
+   "fk": "exchangeRateId",
+   "nullable": true,
+   "onDelete": "Restrict",
+   "indexed": true,
+   "kind": "1:N"
+  }
+ ],
+ "softRefs": [
+  "CoinTransaction.classSessionId",
+  "CoinTransaction.bookingId",
+  "ClassSession.lkEgressId",
+  "WebhookEvent.eventId",
+  "Payment.gatewayOrderId",
+  "Payment.gatewayPaymentId",
+  "AdminAuditLog.actorId",
+  "LoginAttempt.adminUserId",
+  "SecurityEvent.actorUserId",
+  "Coupon.scopeTargetId",
+  "Invoice.orderId",
+  "Complaint.studentId",
+  "Complaint.teacherId",
+  "Complaint.bookingId",
+  "OAuthAccount.providerAccountId",
+  "PaymentOrder.orderId",
+  "PaymentOrder.paymentId",
+  "PaymentPricingSnapshot.userId"
+ ],
+ "unindexedFks": [
+  "TeacherDocument.teacherId",
+  "Interview.teacherId",
+  "Payment.bookingId",
+  "Payment.userId",
+  "Review.studentId",
+  "AdminAuditLog.adminId",
+  "DeviceToken.userId"
+ ]
+}
