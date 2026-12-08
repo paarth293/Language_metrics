@@ -27,6 +27,7 @@ import { clearCache, setCacheOwner } from "@repo/ui/resource-cache";
 import { registerResourceFetch } from "@repo/ui/useResource";
 import { fetchWithRefresh, SESSION_EXPIRED_EVENT } from "@/lib/fetch-with-refresh";
 import { postLoginPath } from "@/lib/auth-routes";
+import { clearSignOutIntent, markSignOutIntent } from "@/lib/sign-out-intent";
 import type { Role } from "@/types";
 
 export interface AuthUser {
@@ -168,6 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // The login route only issues a session to a verified account, but
           // its response body does not repeat that, so state it here.
           setUser({ ...data.user, emailVerified: true });
+          clearSignOutIntent();
           setAuthError(null);
           setCacheOwner(data.user.id);
           if (data.user.role === "ADMIN") {
@@ -192,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    markSignOutIntent();
     try {
       await fetch("/api/auth/logout", {
         method: "POST",
