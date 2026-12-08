@@ -14,6 +14,7 @@
  * (loads .env via node --env-file)
  */
 import { PrismaClient } from "@prisma/client";
+import { assertSafeTarget } from "../scripts/guard-target-db.mjs";
 
 const prisma = new PrismaClient();
 
@@ -114,6 +115,7 @@ async function seedAdminUser() {
 }
 
 async function main() {
+  assertSafeTarget("db:seed");
   console.log("🌱 Starting seed...\n");
 
   await seedPlatformSettings();
