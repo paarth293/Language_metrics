@@ -36,6 +36,20 @@ type DashboardRow = {
     name: string;
     avatarUrl: string | null;
   }>;
+  /** Oldest first; the last entry is the current month. */
+  earningsTrend: Array<{ monthStart: string; earnings: number; bookings: number }>;
+  recentReviews: Array<{
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    name: string;
+    avatarUrl: string | null;
+  }>;
+  /** Star value ("1".."5") to how many reviews gave it; missing stars have no key. */
+  ratingBreakdown: Record<string, number>;
+  unreadNotifications: number;
+  notifications: Array<{ id: string; type: string; title: string; message: string; isRead: boolean; createdAt: string }>;
 };
 
 type EarningsTotalsRow = {
@@ -142,8 +156,10 @@ export class TeacherService {
    */
   static async getDashboardData(
     teacherId: string,
-    range: { weekStart: Date; weekEnd: Date; monthStart: Date; monthEnd: Date }
+    range: { weekStart: Date; weekEnd: Date; monthStart: Date; monthEnd: Date; tzOffsetMinutes?: number }
   ) {
+    // Minutes east of UTC, as the browser reports it; 0 means the server clock.
+    const tz = range.tzOffsetMinutes ?? 0;
     // Timestamps are stored as UTC without a zone: compare against UTC wall
     // time, and tag outputs as UTC so the client parses them correctly.
     const [row] = await db.$queryRaw<DashboardRow[]>`
@@ -193,7 +209,43 @@ export class TeacherService {
                   st.name, st."avatarUrl"
              FROM mine m JOIN "StudentProfile" st ON st."userId" = m."studentId"
             ORDER BY m."createdAt" DESC LIMIT 5
-        ) x) AS "recentBookings"
+        ) x) AS "recentBookings",
+        -- Six months of earnings. Month edges are the teacher's LOCAL month
+        -- starts: shift to local wall time, truncate to the month, step back
+        -- whole months, shift back. Bucket 0 reuses the browser's own month
+        -- bounds, so it always equals "monthEarnings".
+        (SELECT COALESCE(json_agg(x ORDER BY x."monthStart"), '[]'::json) FROM (
+           SELECT b."monthStart" AT TIME ZONE 'UTC' AS "monthStart",
+                  COALESCE(SUM(m."teacherEarnings"), 0)::int AS earnings,
+                  COUNT(m.id)::int AS bookings
+             FROM (
+               SELECT CASE WHEN g.n = 0 THEN (${range.monthStart}::timestamptz AT TIME ZONE 'UTC')
+                           ELSE date_trunc('month', (${range.monthStart}::timestamptz AT TIME ZONE 'UTC') + make_interval(mins => ${tz}::int))
+                                - make_interval(months => g.n) - make_interval(mins => ${tz}::int) END AS "monthStart",
+                      CASE WHEN g.n = 0 THEN (${range.monthEnd}::timestamptz AT TIME ZONE 'UTC')
+                           WHEN g.n = 1 THEN (${range.monthStart}::timestamptz AT TIME ZONE 'UTC')
+                           ELSE date_trunc('month', (${range.monthStart}::timestamptz AT TIME ZONE 'UTC') + make_interval(mins => ${tz}::int))
+                                - make_interval(months => g.n - 1) - make_interval(mins => ${tz}::int) END AS "monthEnd"
+                 FROM generate_series(0, 5) AS g(n)
+             ) b
+             LEFT JOIN mine m ON m.status = 'COMPLETED' AND m."createdAt" >= b."monthStart" AND m."createdAt" < b."monthEnd"
+            GROUP BY b."monthStart"
+        ) x) AS "earningsTrend",
+        (SELECT COALESCE(json_agg(x ORDER BY x."createdAt" DESC), '[]'::json) FROM (
+           SELECT r.id, r.rating, r.comment, r."createdAt" AT TIME ZONE 'UTC' AS "createdAt", st.name, st."avatarUrl"
+             FROM "Review" r JOIN "StudentProfile" st ON st."userId" = r."studentId"
+            WHERE r."teacherId" = ${teacherId}::uuid
+            ORDER BY r."createdAt" DESC LIMIT 3
+        ) x) AS "recentReviews",
+        (SELECT COALESCE(json_object_agg(t.rating, t.c), '{}'::json) FROM (
+           SELECT rating, COUNT(*)::int AS c FROM "Review" WHERE "teacherId" = ${teacherId}::uuid GROUP BY rating
+        ) t) AS "ratingBreakdown",
+        (SELECT COUNT(*) FROM "Notification" WHERE "userId" = ${teacherId}::uuid AND "isRead" = false)::int AS "unreadNotifications",
+        (SELECT COALESCE(json_agg(x ORDER BY x."createdAt" DESC), '[]'::json) FROM (
+           SELECT id, type::text AS type, title, message, "isRead", "createdAt" AT TIME ZONE 'UTC' AS "createdAt"
+             FROM "Notification" WHERE "userId" = ${teacherId}::uuid
+            ORDER BY "createdAt" DESC LIMIT 4
+        ) x) AS "notifications"
     `;
 
     const toSession = (s: DashboardSessionRow) => {
@@ -234,6 +286,11 @@ export class TeacherService {
       weekSessions: row.weekSessions.map(toSession),
       nextSession: nextRow ? toSession(nextRow) : null,
       recentBookings: row.recentBookings,
+      earningsTrend: row.earningsTrend,
+      recentReviews: row.recentReviews,
+      ratingBreakdown: row.ratingBreakdown,
+      unreadNotifications: row.unreadNotifications,
+      notifications: row.notifications,
     };
   }
 
