@@ -68,7 +68,7 @@ export function TopNav({ admin, onMenuClick, menuOpen = false }: TopNavProps) {
           </span>
         )}
 
-        <Link href="/notifications" className="lm-icon-button h-10 w-10" aria-label="Notifications">
+        <Link href="/notifications" prefetch={false} className="lm-icon-button h-10 w-10" aria-label="Notifications">
           <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
         </Link>
 
