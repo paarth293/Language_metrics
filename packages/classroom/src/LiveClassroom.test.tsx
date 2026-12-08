@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   tracks: [] as unknown[],
   receivers: new Map<string, MockReceive>(),
+  canPlayAudio: true,
+  startAudio: vi.fn(),
 }));
 
 vi.mock("./hooks/usePrejoinDevices", () => ({
@@ -34,6 +36,7 @@ vi.mock("@livekit/components-react", () => ({
   useRoomContext: () => ({ disconnect: mocks.disconnect }),
   useTracks: () => mocks.tracks,
   useParticipants: () => [],
+  useAudioPlayback: () => ({ canPlayAudio: mocks.canPlayAudio, startAudio: mocks.startAudio }),
   useLocalParticipant: () => ({ localParticipant: { identity: "self" }, isMicrophoneEnabled: true, isCameraEnabled: false }),
   useDataChannel: (topic: string, receive: MockReceive) => {
     mocks.receivers.set(topic, receive);
@@ -47,6 +50,7 @@ beforeEach(() => {
   Element.prototype.scrollTo = vi.fn();
   mocks.tracks = [];
   mocks.receivers.clear();
+  mocks.canPlayAudio = true;
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
@@ -332,5 +336,113 @@ describe("shared classroom integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open whiteboard" }));
     expect(screen.getByText("Grammar rule")).toBeTruthy();
     expect(screen.getByText("Second line")).toBeTruthy();
+  });
+  it("keeps the class video mounted when the whiteboard opens and closes", async () => {
+    mocks.tracks = [
+      {
+        source: "camera",
+        participant: { identity: "tutor-1", name: "Tutor", isLocal: false },
+        publication: { track: { sid: "track-1" } },
+      },
+    ];
+    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ ...grant, role: "TEACHER" }) });
+    vi.stubGlobal("fetch", mocks.fetch);
+
+    render(<LiveClassroom classSessionId="wb-video" exitHref="/classes" />);
+    fireEvent.click(screen.getByRole("button", { name: "Join class" }));
+    await screen.findByRole("button", { name: "Open whiteboard" });
+
+    const before = document.querySelector("video");
+    expect(before).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open whiteboard" }));
+    expect(screen.getByTestId("whiteboard-canvas")).toBeTruthy();
+    expect(document.querySelector("video")).toBe(before);
+    fireEvent.click(screen.getByRole("button", { name: "Close whiteboard panel" }));
+    expect(document.querySelector("video")).toBe(before);
+  });
+
+  it("sends a long stroke as small deltas and splits an oversized commit", async () => {
+    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ ...grant, role: "TEACHER" }) });
+    vi.stubGlobal("fetch", mocks.fetch);
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+
+    render(<LiveClassroom classSessionId="wb-delta" exitHref="/classes" />);
+    fireEvent.click(screen.getByRole("button", { name: "Join class" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open whiteboard" }));
+    const canvas = screen.getByTestId("whiteboard-canvas");
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, width: 1600, height: 900, right: 1600, bottom: 900, x: 0, y: 0, toJSON: () => ({}),
+    });
+    mocks.send.mockClear();
+
+    fireEvent.pointerDown(canvas, { clientX: 10, clientY: 10, button: 0, pointerId: 1 });
+    for (let i = 1; i < 800; i++) {
+      now += 8; // ~120 Hz pointer, faster than the send throttle
+      fireEvent.pointerMove(canvas, { clientX: 10.3 + i, clientY: 10.7 + ((i * 7) % 880), buttons: 1, pointerId: 1 });
+    }
+    fireEvent.pointerUp(canvas, { clientX: 10, clientY: 10, pointerId: 1 });
+
+    const raw = mocks.send.mock.calls.filter((c) => c[0] === "lm-whiteboard");
+    for (const call of raw) expect((call[1] as Uint8Array).byteLength).toBeLessThanOrEqual(14_000);
+    for (const call of raw) expect(call[2]).toEqual({ reliable: true });
+
+    const sent = decodeWhiteboardMessages();
+    const appends = sent.filter((m) => m.type === "element-live-append");
+    expect(sent.filter((m) => m.type === "element-live")).toHaveLength(1);
+    expect(appends.length).toBeGreaterThan(10);
+    // Each delta continues exactly where the previous one stopped.
+    let expected = 1;
+    for (const a of appends) {
+      expect(a.start).toBe(expected);
+      expected += (a.points as unknown[]).length;
+    }
+    // The commit was over the packet limit, so it went out in chunks.
+    expect(sent.some((m) => m.type === "element-upsert")).toBe(false);
+    expect(sent.filter((m) => m.type === "snapshot-chunk").length).toBeGreaterThan(1);
+  }, 30_000);
+
+  it("rebuilds the teacher's stroke on the student from deltas and chunks", async () => {
+    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ ...grant, role: "STUDENT" }) });
+    vi.stubGlobal("fetch", mocks.fetch);
+    render(<LiveClassroom classSessionId="wb-student-delta" exitHref="/classes" />);
+    fireEvent.click(screen.getByRole("button", { name: "Join class" }));
+    await screen.findByRole("button", { name: "Open whiteboard" });
+    const teacher = { identity: "teacher-1", name: "Tutor", metadata: JSON.stringify({ role: "TEACHER" }) };
+    const receive = (m: unknown) =>
+      act(() => mocks.receivers.get("lm-whiteboard")?.({ payload: new TextEncoder().encode(JSON.stringify(m)), from: teacher }));
+
+    receive({ v: 1, type: "board-status", active: true });
+    const canvas = await screen.findByTestId("whiteboard-canvas");
+    const pathCount = () => canvas.querySelectorAll("path").length;
+    const basePaths = pathCount();
+
+    const stroke = { id: "s-1", kind: "pen", color: "#111827", width: 6, points: [{ x: 10, y: 10 }] };
+    receive({ v: 1, type: "element-live", pageId: "page-1", element: stroke });
+    receive({ v: 1, type: "element-live-append", pageId: "page-1", elementId: "s-1", start: 1, points: [{ x: 20, y: 20 }, { x: 30, y: 25 }] });
+    const live = canvas.querySelector('[data-live="true"] path, path[data-live="true"]') ?? canvas.querySelectorAll("path")[pathCount() - 1];
+    expect(pathCount()).toBe(basePaths + 1);
+    expect(live?.getAttribute("d")).toContain("30 25");
+
+    // A shape the teacher discards disappears for the student too.
+    receive({ v: 1, type: "element-live-clear", elementId: "s-1" });
+    expect(pathCount()).toBe(basePaths);
+
+    // A long commit arrives as chunks and is reassembled.
+    const long = { ...stroke, id: "s-2", points: Array.from({ length: 1500 }, (_, i) => ({ x: 10 + (i % 1500), y: 10 + ((i * 7) % 880) + 0.5 })) };
+    const json = JSON.stringify({ v: 1, type: "element-upsert", pageId: "page-1", element: long });
+    const parts = [json.slice(0, 20_000), json.slice(20_000)];
+    parts.forEach((data, index) => receive({ v: 1, type: "snapshot-chunk", syncId: "x", index, total: parts.length, data }));
+    expect(pathCount()).toBe(basePaths + 1);
+  });
+
+  it("offers to turn the sound back on when the browser blocks audio", async () => {
+    mocks.canPlayAudio = false;
+    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ ...grant, role: "STUDENT" }) });
+    vi.stubGlobal("fetch", mocks.fetch);
+    render(<LiveClassroom classSessionId="audio" exitHref="/classes" />);
+    fireEvent.click(screen.getByRole("button", { name: "Join class" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Turn sound on" }));
+    expect(mocks.startAudio).toHaveBeenCalledOnce();
   });
 });

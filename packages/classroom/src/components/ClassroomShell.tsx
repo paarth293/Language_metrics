@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRoomContext, useConnectionState } from "@livekit/components-react";
+import { useAudioPlayback, useRoomContext, useConnectionState } from "@livekit/components-react";
 import { ConnectionState } from "livekit-client";
-import { ArrowLeft, Maximize2, Minimize2, WifiOff } from "lucide-react";
+import { ArrowLeft, Maximize2, Minimize2, Volume2, WifiOff } from "lucide-react";
 import type { TokenResponse, Meter } from "../types";
 import { Stage } from "./Stage";
 import { ChatPanel } from "./ChatPanel";
@@ -32,6 +32,8 @@ export function ClassroomShell({
   const [unread, setUnread] = useState(0);
   const whiteboard = useWhiteboard(grant.role);
   const markRead = useCallback(() => setUnread(0), []);
+  const toggleVideoDock = useCallback(() => setVideoDockCollapsed((v) => !v), []);
+  const toggleVideoFit = useCallback(() => setVideoFit((v) => (v === "contain" ? "cover" : "contain")), []);
   const receiveMessage = useCallback(() => {
     if (!chatOpen) setUnread((count) => count + 1);
   }, [chatOpen]);
@@ -55,25 +57,26 @@ export function ClassroomShell({
       />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {whiteboard.boardOpen ? (
-          <div className="flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden bg-[#0f0c29]">
-            <WhiteboardPanel controller={whiteboard} />
-            <Stage
-              otherPartyName={grant.otherPartyName}
-              compact
-              collapsed={videoDockCollapsed}
-              onToggleCollapsed={() => setVideoDockCollapsed((v) => !v)}
-              onToggleFullscreen={onToggleFullscreen}
-            />
-          </div>
-        ) : (
+        {/* Stage keeps the same place in the tree whether or not the board is
+            open, so the class video is never torn down and re-attached. */}
+        <div
+          className={
+            whiteboard.boardOpen
+              ? "flex-1 flex flex-col lg:flex-row min-w-0 min-h-0 overflow-hidden bg-[#0f0c29]"
+              : "flex-1 flex min-w-0 min-h-0"
+          }
+        >
+          {whiteboard.boardOpen ? <WhiteboardPanel controller={whiteboard} /> : null}
           <Stage
             otherPartyName={grant.otherPartyName}
+            compact={whiteboard.boardOpen}
+            collapsed={videoDockCollapsed}
+            onToggleCollapsed={toggleVideoDock}
             videoFit={videoFit}
-            onToggleVideoFit={() => setVideoFit((v) => (v === "contain" ? "cover" : "contain"))}
+            onToggleVideoFit={toggleVideoFit}
             onToggleFullscreen={onToggleFullscreen}
           />
-        )}
+        </div>
         <ChatPanel
           selfName={grant.participantName}
           open={chatOpen}
@@ -81,6 +84,8 @@ export function ClassroomShell({
           onIncoming={receiveMessage}
         />
       </div>
+
+      <AudioUnblock />
 
       <Controls
         grant={grant}
@@ -99,6 +104,30 @@ export function ClassroomShell({
         onLeave={leave}
       />
     </>
+  );
+}
+
+/**
+ * Browsers refuse to start audio that no click or tap unlocked. That happens
+ * when the page joins without one, and again when the other person's
+ * microphone is re-subscribed after a network drop. Until now that failure
+ * was silent: the class went quiet and nothing on screen said why.
+ */
+function AudioUnblock() {
+  const { canPlayAudio, startAudio } = useAudioPlayback();
+  if (canPlayAudio) return null;
+  return (
+    <div role="alert" className="flex items-center justify-center gap-3 px-4 py-2 bg-amber-500/10 border-t border-amber-500/30 shrink-0">
+      <span className="text-sm text-text">Your browser paused the class sound.</span>
+      <button
+        type="button"
+        onClick={() => void startAudio()}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-medium hover:bg-brand-hover transition-colors"
+      >
+        <Volume2 className="w-3.5 h-3.5" />
+        Turn sound on
+      </button>
+    </div>
   );
 }
 

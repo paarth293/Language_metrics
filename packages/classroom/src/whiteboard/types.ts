@@ -76,6 +76,11 @@ export type WhiteboardWireMessage =
   | { v: 1; type: "snapshot-chunk"; syncId: string; index: number; total: number; data: string }
   | { v: 1; type: "element-upsert"; pageId: string; element: WhiteboardElement }
   | { v: 1; type: "element-live"; pageId: string; element: WhiteboardElement }
+  // The points a stroke in progress gained since the last message. Sending the
+  // whole stroke on every pointer move grew to megabits per second on a long
+  // stroke and starved the class audio of uplink.
+  | { v: 1; type: "element-live-append"; pageId: string; elementId: string; start: number; points: Point[] }
+  | { v: 1; type: "element-live-clear"; elementId: string }
   | { v: 1; type: "element-delete"; pageId: string; elementId: string }
   | { v: 1; type: "board-status"; active: boolean }
   | { v: 1; type: "laser"; point: Point | null }
