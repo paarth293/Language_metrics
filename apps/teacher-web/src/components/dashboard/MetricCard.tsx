@@ -62,7 +62,7 @@ export function MetricCard({
 
       <div className="relative flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className={cn("truncate font-mono text-[28px] font-semibold leading-none tracking-[-0.04em]", highlight ? "text-cream" : "text-text")}>
+          <p className={cn("lm-figure truncate text-[28px] font-semibold leading-none", highlight ? "text-cream" : "text-text")}>
             {value}
           </p>
           <div className="mt-2 flex min-w-0 items-center gap-2">
