@@ -64,6 +64,25 @@ type AvailabilitySlot = {
   endTime: string;
 };
 
+/** The profile photo, falling back to the initial when the URL is empty or fails to load. */
+function HeroAvatar({ src, name }: { src: string; name: string }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) {
+    return <span className="text-3xl font-display font-bold text-white">{name[0]?.toUpperCase() ?? "?"}</span>;
+  }
+  return (
+    <Image
+      unoptimized
+      width={96}
+      height={96}
+      src={src}
+      alt={name}
+      onError={() => setFailedSrc(src)}
+      className="w-full h-full object-cover"
+    />
+  );
+}
+
 export default function TeacherProfileSettings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -242,18 +261,14 @@ export default function TeacherProfileSettings() {
       )}
 
       {/* ── PROFILE HERO ───────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#231d5e] to-[#5046c8] p-[1px] shadow-level-2">
-        <div className="rounded-[15px] bg-gradient-to-br from-[#1a1547] to-[#0f0c29] p-6 relative overflow-hidden">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-navy to-accent p-[1px] shadow-level-2">
+        <div className="rounded-[15px] bg-gradient-to-br from-[var(--primitive-indigo-900)] to-[var(--primitive-indigo-950)] p-6 relative overflow-hidden">
           <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-white/5 blur-[50px] pointer-events-none" />
 
           <div className="flex items-start gap-6 relative z-10">
             <div className="relative group shrink-0">
               <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand to-brand-hover flex items-center justify-center overflow-hidden shadow-sm border border-white/10">
-                {avatarUrl ? (
-                  <Image unoptimized width={96} height={96} src={avatarUrl} alt={profileName} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-3xl font-display font-bold text-white">{profileName[0]?.toUpperCase()}</span>
-                )}
+                <HeroAvatar src={avatarUrl} name={profileName} />
               </div>
               <div className="absolute inset-0 rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer">
                 <Camera className="w-6 h-6 text-white" />
