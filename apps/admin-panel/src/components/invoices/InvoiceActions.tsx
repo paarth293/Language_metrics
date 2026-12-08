@@ -36,7 +36,7 @@ export function SyncInvoicesButton() {
   return (
     <div className="flex items-center gap-3">
       {msg && (
-        <span style={{ color: "var(--lm-text-muted)" }} className="text-[12px]">
+        <span style={{ color: "var(--text-muted)" }} className="text-[12px]">
           {msg}
         </span>
       )}
@@ -44,7 +44,7 @@ export function SyncInvoicesButton() {
         type="button"
         onClick={() => void handleSync()}
         disabled={busy}
-        style={{ background: "var(--lm-accent)", color: "#000" }}
+        style={{ background: "var(--brand-gold)", color: "var(--on-gold)" }}
         className="px-4 py-2 rounded-lg text-[13px] font-bold hover:opacity-90 transition-opacity disabled:opacity-60"
       >
         {busy ? "Syncing..." : "Generate Missing Invoices"}
@@ -97,8 +97,8 @@ export function InvoiceRowActions({
         href={`/api/admin/invoices/${encodeURIComponent(invoiceId)}/download`}
         target="_blank"
         rel="noopener noreferrer"
-        style={{ border: "1px solid var(--lm-border2)", color: "var(--lm-text-muted)" }}
-        className="px-3 py-1 rounded text-[12px] font-medium hover:bg-gray-700 hover:text-white transition-colors"
+        style={{ border: "1px solid var(--border-strong)", color: "var(--text-muted)" }}
+        className="px-3 py-1 rounded text-[12px] font-medium hover:bg-[var(--surface-inset)] hover:text-[var(--text)] transition-colors"
       >
         PDF
       </a>
@@ -107,14 +107,14 @@ export function InvoiceRowActions({
           type="button"
           onClick={() => void handleResend()}
           disabled={busy}
-          style={{ border: "1px solid var(--lm-border2)", color: "var(--lm-text-muted)" }}
-          className="px-3 py-1 rounded text-[12px] font-medium hover:bg-gray-700 hover:text-white transition-colors disabled:opacity-60"
+          style={{ border: "1px solid var(--border-strong)", color: "var(--text-muted)" }}
+          className="px-3 py-1 rounded text-[12px] font-medium hover:bg-[var(--surface-inset)] hover:text-[var(--text)] transition-colors disabled:opacity-60"
         >
           {busy ? "Sending..." : "Resend"}
         </button>
       )}
       {statusMsg && (
-        <span style={{ color: "var(--lm-text-subtle)" }} className="text-[11px]">
+        <span style={{ color: "var(--text-subtle)" }} className="text-[11px]">
           {statusMsg}
         </span>
       )}
@@ -207,7 +207,7 @@ export function PaymentInvoiceCard({
               Status: {invoice.status} · Email: {invoice.emailStatus}
             </p>
             {invoice.emailStatus === "FAILED_EMAIL" && invoice.lastError && !msg && (
-              <p className="text-[12px] text-[var(--lm-err)]">Last error: {invoice.lastError}</p>
+              <p className="text-[12px] text-[var(--danger)]">Last error: {invoice.lastError}</p>
             )}
             {msg && <p className="text-[12px] text-[var(--lm-muted)]">{msg}</p>}
           </div>
@@ -247,7 +247,7 @@ export function PaymentInvoiceCard({
               type="button"
               onClick={() => void handleGenerate()}
               disabled={busy || paymentStatus !== "SUCCESS"}
-              style={{ background: "var(--lm-accent)", color: "#000" }}
+              style={{ background: "var(--brand-gold)", color: "var(--on-gold)" }}
               className="px-3 py-1.5 rounded text-[12px] font-bold hover:opacity-90 disabled:opacity-50"
             >
               {busy ? "Generating..." : "Generate Invoice"}
