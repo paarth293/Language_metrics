@@ -25,7 +25,7 @@ import {
 import { useRouter } from "next/navigation";
 import { clearCache, setCacheOwner } from "@repo/ui/resource-cache";
 import { registerResourceFetch } from "@repo/ui/useResource";
-import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
+import { fetchWithRefresh, SESSION_EXPIRED_EVENT } from "@/lib/fetch-with-refresh";
 import type { Role } from "@/types";
 
 export interface AuthUser {
@@ -101,6 +101,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     init();
   }, [refreshUser]);
+
+  // fetchWithRefresh announces only when the refresh token itself was rejected.
+  // An outage (503) is never announced, so it cannot sign anyone out.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setUser(null);
+      setAuthError(null);
+      setCacheOwner(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, []);
 
   const login = useCallback(
     async (
