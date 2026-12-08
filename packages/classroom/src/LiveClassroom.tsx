@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react";
+import { DisconnectReason } from "livekit-client";
 import { QUALITY_PROFILES, buildConnectOptions, buildRoomOptions, type QualityProfileId } from "@repo/livekit/client";
 import type { LiveClassroomProps, TokenResponse, TokenError } from "./types";
 import { Prejoin } from "./components/Prejoin";
 import { ClassroomShell } from "./components/ClassroomShell";
 import { FullscreenSpinner, JoinBlocked } from "./components/States";
 import { useFullscreen } from "./hooks/useFullscreen";
+import { quietRoomTeardownLogs } from "./quiet-livekit-logs";
+
+quietRoomTeardownLogs();
 
 export type { LiveClassroomProps } from "./types";
 
@@ -103,9 +107,16 @@ export default function LiveClassroom({
         video={QUALITY_PROFILES[grant.profile].audioOnly ? false : true}
         options={buildRoomOptions(grant.profile)}
         connectOptions={buildConnectOptions()}
-        onDisconnected={() => {
+        onDisconnected={(reason) => {
           exitFullscreen();
           setJoined(false);
+          // The teacher ending the class deletes the room. Sending the student
+          // back to a "Join class" button would only fail (the class is
+          // settled), so say it has finished. Any other disconnect, such as a
+          // dropped connection, still returns to pre-join so they can rejoin.
+          if (reason === DisconnectReason.ROOM_DELETED) {
+            setError({ code: "SESSION_COMPLETED", message: "Your teacher has ended this class." });
+          }
         }}
         onError={(e) => setError({ code: "ROOM", message: e.message })}
         className="flex flex-col flex-1 min-h-0 h-full bg-bg"
