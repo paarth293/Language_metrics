@@ -1,7 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
+  Banknote,
   BarChart3,
+  Bell,
   BookOpen,
   CalendarDays,
   CreditCard,
@@ -10,9 +12,11 @@ import {
   Languages,
   LayoutDashboard,
   MessageSquareWarning,
+  Scale,
   ScrollText,
   Settings,
   Shield,
+  ShieldCheck,
   Star,
   UsersRound,
   Video,
@@ -89,7 +93,7 @@ export const adminModules: AdminModule[] = [
     contextLinks: [
       { href: "/payments", label: "Payments", icon: CreditCard, permission: "payments:view" },
       { href: "/invoices", label: "GST & invoices", icon: FileText, permission: "invoices:manage" },
-      { href: "/payouts", label: "Teacher payouts", icon: CreditCard, permission: "payouts:manage" },
+      { href: "/payouts", label: "Teacher payouts", icon: Banknote, permission: "payouts:manage" },
     ],
   },
   {
@@ -110,8 +114,8 @@ export const adminModules: AdminModule[] = [
       { href: "/complaints", label: "Complaints", icon: MessageSquareWarning, permission: "complaints:manage" },
       { href: "/reviews", label: "Reviews", icon: Star, permission: "reviews:view" },
       { href: "/recordings", label: "Recordings", icon: Video, permission: "recordings:manage" },
-      { href: "/notifications", label: "Notifications", icon: MessageSquareWarning, permission: "notifications:send" },
-      { href: "/security", label: "Security", icon: Shield, permission: "admin-users:manage" },
+      { href: "/notifications", label: "Notifications", icon: Bell, permission: "notifications:send" },
+      { href: "/security", label: "Security", icon: ShieldCheck, permission: "admin-users:manage" },
     ],
   },
   {
@@ -123,7 +127,7 @@ export const adminModules: AdminModule[] = [
     match: ["/legal", "/settings", "/audit-logs"],
     contextLinks: [
       { href: "/settings", label: "Settings", icon: Settings, permission: "settings:manage" },
-      { href: "/legal", label: "Legal & documents", icon: FileText, permission: "settings:manage" },
+      { href: "/legal", label: "Legal & documents", icon: Scale, permission: "settings:manage" },
       { href: "/audit-logs", label: "Audit logs", icon: ScrollText, permission: "audit:view" },
     ],
   },
@@ -139,15 +143,3 @@ export function isPathActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function activeModuleForPath(pathname: string, admin: SessionUser): AdminModule {
-  const visible = visibleModules(admin);
-  return (
-    visible.find((module) =>
-      module.match.some((match) => (match === "/" ? pathname === "/" : pathname.startsWith(match)))
-    ) ?? visible[0] ?? adminModules[0]
-  );
-}
-
-export function visibleContextLinks(module: AdminModule, admin: SessionUser): ContextLink[] {
-  return module.contextLinks.filter((link) => !link.permission || hasPermission(admin, link.permission));
-}
