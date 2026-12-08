@@ -1,0 +1,13 @@
+﻿import { chromium } from "playwright";
+const b = await chromium.launch(); const c = await b.newContext(); const p = await c.newPage();
+p.on("response", r => { if (r.url().includes("/api/")) console.log(r.status(), r.url(), Date.now()-t0); });
+p.on("console", m => console.log("console", m.type(), m.text().slice(0,200)));
+const t0 = Date.now();
+await p.goto("http://localhost:3002/login");
+await p.locator('input[type="email"]').fill(process.env.STUDENT_EMAIL);
+await p.locator('input[type="password"]').fill(process.env.STUDENT_PW);
+await p.locator('input[type="password"]').press("Enter");
+await p.waitForTimeout(25000);
+console.log(p.url(), await p.locator("body").innerText().then(t=>t.slice(0,300)));
+await p.screenshot({path:"AUDIT_REPORTS/data/student/screenshots/login-debug.png"});
+await b.close();
