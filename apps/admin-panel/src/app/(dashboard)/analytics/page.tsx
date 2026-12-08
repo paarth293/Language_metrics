@@ -40,38 +40,66 @@ export default async function AnalyticsPage() {
   let popularLangs: PopularLanguageRow[] = [];
 
   try {
-    completed = await db.classSession.count({ where: { status: "COMPLETED" } });
-    cancelled = await db.booking.count({ where: { status: "CANCELLED" } });
-    const totalRev = await db.payment.aggregate({ where: { status: "SUCCESS" }, _sum: { amount: true } });
-    totalRevenuePaise = totalRev._sum.amount ?? 0;
-
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    newStudents = await db.studentProfile.count({ where: { user: { createdAt: { gte: thirtyDaysAgo } } } });
-    students = await db.studentProfile.count();
-    teachers = await db.teacherProfile.count();
-    activeCourses = await db.course.count({ where: { published: true } });
 
-    const avgRating = await db.review.aggregate({ _avg: { rating: true } });
-    avgTeacherRating = avgRating._avg.rating ?? 0;
-
-    topTeachers = await db.teacherProfile.findMany({
-      orderBy: { reviews: { _count: "desc" } },
-      take: 5,
-      select: {
-        userId: true,
-        name: true,
-        status: true,
-        user: {
-          select: { email: true },
+    // The database sits behind a single-connection pooler (connection_limit=1), so queries
+    // are serialised and every statement costs a full network round trip. All eight scalar
+    // metrics are therefore computed in one read-only statement (same filters as the former
+    // per-metric Prisma queries) instead of eight, and the two list queries run alongside.
+    const [metricRows, topTeacherRows, languageRows] = await Promise.all([
+      db.$queryRaw<
+        Array<{
+          completed: number;
+          cancelled: number;
+          revenue: bigint;
+          new_students: number;
+          students: number;
+          teachers: number;
+          courses: number;
+          avg_rating: number | null;
+        }>
+      >`
+        SELECT
+          (SELECT COUNT(*) FROM "ClassSession" WHERE "status" = 'COMPLETED')::int AS completed,
+          (SELECT COUNT(*) FROM "Booking" WHERE "status" = 'CANCELLED')::int AS cancelled,
+          (SELECT COALESCE(SUM("amount"), 0) FROM "Payment" WHERE "status" = 'SUCCESS')::bigint AS revenue,
+          (SELECT COUNT(*) FROM "StudentProfile" sp JOIN "User" u ON u."id" = sp."userId" WHERE u."createdAt" >= ${thirtyDaysAgo})::int AS new_students,
+          (SELECT COUNT(*) FROM "StudentProfile")::int AS students,
+          (SELECT COUNT(*) FROM "TeacherProfile")::int AS teachers,
+          (SELECT COUNT(*) FROM "Course" WHERE "published" = true)::int AS courses,
+          (SELECT AVG("rating") FROM "Review")::float8 AS avg_rating
+      `,
+      db.teacherProfile.findMany({
+        orderBy: { reviews: { _count: "desc" } },
+        take: 5,
+        select: {
+          userId: true,
+          name: true,
+          status: true,
+          user: {
+            select: { email: true },
+          },
         },
-      },
-    });
+      }),
+      db.language.findMany({
+        where: { status: "ACTIVE" },
+        include: { _count: { select: { courses: true } } },
+        orderBy: { name: "asc" },
+      }),
+    ]);
 
-    popularLangs = await db.language.findMany({
-      where: { status: "ACTIVE" },
-      include: { _count: { select: { courses: true } } },
-      orderBy: { name: "asc" },
-    });
+    const row = metricRows[0];
+    if (!row) throw new Error("analytics metrics query returned no row");
+    completed = row.completed;
+    cancelled = row.cancelled;
+    totalRevenuePaise = Number(row.revenue);
+    newStudents = row.new_students;
+    students = row.students;
+    teachers = row.teachers;
+    activeCourses = row.courses;
+    avgTeacherRating = row.avg_rating ?? 0;
+    topTeachers = topTeacherRows;
+    popularLangs = languageRows;
   } catch (error) {
     loadError = true;
     log.error("[analytics] Failed to load analytics data", { error });
