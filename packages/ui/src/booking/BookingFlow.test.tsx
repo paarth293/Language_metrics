@@ -59,7 +59,9 @@ function renderFlow(fetchImpl: typeof fetch, props: Partial<React.ComponentProps
 
 /** The calendar cell for a date key, found by its accessible label. */
 const enabled = (el: HTMLElement) => !(el as HTMLButtonElement).disabled;
-const dayButton = (key: string) => screen.getByRole("button", { name: new RegExp(`^${longDate(key)}`) });
+// The (?!\d) stops "Tuesday, December 1" from also matching "Tuesday, December 15" in
+// locales that write the month before the day.
+const dayButton = (key: string) => screen.getByRole("button", { name: new RegExp(`^${longDate(key)}(?!\\d)`) });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
