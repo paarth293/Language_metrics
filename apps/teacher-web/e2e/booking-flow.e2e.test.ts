@@ -22,6 +22,8 @@ import { SignJWT, importPKCS8 } from "jose";
 const base = process.env.BOOKING_E2E_URL;
 const dbUrl = process.env.DATABASE_URL ?? "";
 
+// Response bodies are read loosely on purpose: the test asserts on the fields it cares about.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>;
 
 describe.skipIf(!base)("teacher availability → student booking, over HTTP", () => {
