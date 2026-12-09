@@ -116,6 +116,9 @@ export async function syncClassEarning(tx: Tx, input: ClassEarningInput): Promis
           commissionAmount: target.commission,
           teacherAmount: target.teacher,
           availableAt: earningAvailableAt(settledAt),
+          // Dated when the class settled, so a backfilled historical earning
+          // lands in the month it was earned, not the month it was recorded.
+          createdAt: settledAt,
           idempotencyKey: `earning:${classSessionId}`,
           source: input.source,
           note: input.note ?? null,
