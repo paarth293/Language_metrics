@@ -63,7 +63,7 @@ const VIEWS: Array<{ value: View; label: string }> = [
   { value: "completed", label: "Completed classes" },
   { value: "upcoming", label: "Upcoming classes" },
   { value: "pending", label: "Pending earnings" },
-  { value: "available", label: "Available to withdraw" },
+  { value: "available", label: "Ready for payout" },
   { value: "paid", label: "Paid out" },
 ];
 
