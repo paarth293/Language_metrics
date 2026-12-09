@@ -2,14 +2,15 @@
 
 import Image from "next/image";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Save, Clock, DollarSign, Loader2, AlertCircle, Plus, Trash2, CheckCircle2, FileText, Video, Shield, Camera, Edit3, GraduationCap, IdCard, ScrollText, Briefcase } from "lucide-react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { Save, Clock, DollarSign, Loader2, AlertCircle, Plus, Trash2, CheckCircle2, FileText, Video, Shield, Edit3, GraduationCap, IdCard, ScrollText, Briefcase } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Badge } from "@/components/ui/Badge";
-import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
+import { cn } from "@/lib/cn";
 import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
 import { CURRENCIES, getCurrencyInfo } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
@@ -33,11 +34,43 @@ const DOC_TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   OTHER: { label: "Other Document", icon: FileText },
 };
 
-const DOC_STATUS_COLORS: Record<string, "warning" | "success" | "danger"> = {
-  PENDING: "warning",
+const DOC_STATUS_TONES: Record<string, "pending" | "success" | "danger"> = {
+  PENDING: "pending",
   APPROVED: "success",
   REJECTED: "danger",
 };
+
+const SECTION_ICON_TONES = {
+  brand: "bg-brand-subtle text-brand",
+  gold: "bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]",
+  success: "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]",
+} as const;
+
+/** Card heading: an <h2> (the page title is the <h1>) with a tinted icon tile. */
+function SectionTitle({ icon: Icon, tone = "brand", children }: { icon: LucideIcon; tone?: keyof typeof SECTION_ICON_TONES; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-2.5 text-[16px] font-bold leading-none text-text">
+      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", SECTION_ICON_TONES[tone])}>
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      {children}
+    </h2>
+  );
+}
+
+/** A form control with its label programmatically linked (htmlFor/id), so it has an accessible name. */
+function Field({ label, hint, children }: { label: React.ReactNode; hint?: React.ReactNode; children: (id: string) => React.ReactNode }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[12px] font-bold uppercase tracking-[0.06em] text-text-muted">
+        {label}
+      </label>
+      {children(id)}
+      {hint}
+    </div>
+  );
+}
 
 type ProfileData = {
   profile: {
@@ -74,7 +107,7 @@ type AvailabilitySlot = {
 function HeroAvatar({ src, name }: { src: string; name: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src) {
-    return <span className="text-3xl font-display font-bold text-white">{name[0]?.toUpperCase() ?? "?"}</span>;
+    return <span className="text-3xl font-bold text-cream" aria-hidden="true">{name[0]?.toUpperCase() ?? "?"}</span>;
   }
   return (
     <Image
@@ -221,16 +254,27 @@ export default function TeacherProfileSettings() {
   // A skeleton only when the profile has never loaded in this session.
   if (isLoading) {
     return (
-      <div className="py-8 w-full">
-        <DashboardSkeleton />
+      <div className="flex w-full flex-col gap-6 pb-16" aria-busy="true" aria-label="Loading profile">
+        <div>
+          <Skeleton className="h-8 w-60" />
+          <Skeleton className="mt-3 h-5 w-80 max-w-full" />
+        </div>
+        <SkeletonCard className="h-[220px] sm:h-[168px]" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-1">
+            <SkeletonCard className="h-[330px]" />
+            <SkeletonCard className="h-[420px]" />
+          </div>
+          <SkeletonCard className="h-[760px] lg:col-span-2" />
+        </div>
       </div>
     );
   }
 
   if (!loaded) {
     return (
-      <div className="py-16 w-full text-center">
-        <AlertCircle className="mx-auto mb-3 h-10 w-10 text-alert" />
+      <div className="w-full py-16 text-center">
+        <AlertCircle className="mx-auto mb-3 h-10 w-10 text-alert" aria-hidden="true" />
         <p className="font-semibold text-text">Unable to load your profile</p>
         <p className="mt-1 text-[13px] text-text-muted">
           {loadError ? "Check your connection and try again." : ""}
@@ -241,225 +285,213 @@ export default function TeacherProfileSettings() {
   }
 
   return (
-    <div className="space-y-6 pb-16 h-full flex flex-col w-full">
-      {/* ── HEADER ─────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="lm-page-title">
-            Profile & Settings
-          </h1>
-          <p className="text-base text-text-muted mt-1">
-            Manage your public profile, rates, and availability
-          </p>
-        </div>
-        <Button onClick={handleSaveProfile} disabled={saving} variant="primary" className="flex items-center gap-2 shadow-sm">
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save Changes
-        </Button>
-      </div>
+    <div className="flex w-full flex-col gap-6 pb-16">
+      <PageHeader
+        title="Profile & Settings"
+        description="Manage your public profile, rates, and availability"
+        actions={
+          <Button onClick={handleSaveProfile} disabled={saving} variant="primary" className="gap-2">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            Save changes
+          </Button>
+        }
+      />
 
-      {/* Messages */}
+      {/* Messages — announced to screen readers when they appear */}
       {error && (
-        <div className="p-4 rounded-xl bg-alert/10 border border-alert/20 text-alert flex items-center gap-3 text-[14px] font-medium shadow-sm">
-          <AlertCircle className="w-5 h-5" /> {error}
+        <div role="alert" className="flex items-center gap-3 rounded-xl border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)] p-4 text-[14px] font-medium text-[var(--status-danger-fg)]">
+          <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" /> {error}
         </div>
       )}
       {successMsg && (
-        <div className="p-4 rounded-xl bg-trust/10 border border-trust/20 text-trust flex items-center gap-3 text-[14px] font-medium shadow-sm">
-          <CheckCircle2 className="w-5 h-5" /> {successMsg}
+        <div role="status" className="flex items-center gap-3 rounded-xl border border-[var(--status-success-edge)] bg-[var(--status-success-bg)] p-4 text-[14px] font-medium text-[var(--status-success-fg)]">
+          <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" /> {successMsg}
         </div>
       )}
 
-      {/* ── PROFILE HERO ───────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-navy to-accent p-[1px] shadow-level-2">
-        <div className="rounded-[15px] bg-gradient-to-br from-[var(--primitive-indigo-900)] to-[var(--primitive-indigo-950)] p-6 relative overflow-hidden">
-          <div className="absolute top-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-white/5 blur-[50px] pointer-events-none" />
-
-          <div className="flex items-start gap-6 relative z-10">
-            <div className="relative group shrink-0">
-              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand to-brand-hover flex items-center justify-center overflow-hidden shadow-sm border border-white/10">
-                <HeroAvatar src={avatarUrl} name={profileName} />
-              </div>
-              <div className="absolute inset-0 rounded-2xl bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer">
-                <Camera className="w-6 h-6 text-white" />
-              </div>
-            </div>
-
-            <div className="flex-1">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-y-4 gap-x-6">
-                <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Name</label>
-                  <div className="text-[18px] font-display text-white font-bold mt-0.5">{profileName}</div>
-                </div>
-                <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Email</label>
-                  <div className="text-[14px] text-white/90 font-medium mt-1">{profileEmail}</div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Status</label>
-                  <div className="mt-1">
-                    <Badge variant={profileStatus === "APPROVED" ? "success" : profileStatus === "REJECTED" ? "danger" : "warning"} className="text-[10px] uppercase font-bold tracking-wider">
-                      {profileStatus.replace(/_/g, " ")}
-                    </Badge>
-                  </div>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Experience</label>
-                  <div className="text-[14px] text-white/90 font-medium mt-1">{profileExperience}</div>
-                </div>
-                <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Languages</label>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {profileLanguages.length > 0 ? (
-                      profileLanguages.map((l) => (
-                        <Badge key={l} variant="default" className="text-[10px] uppercase font-bold tracking-wider bg-white/10 text-white/90 border-white/10 py-0.5">{l}</Badge>
-                      ))
-                    ) : (
-                      <span className="text-[13px] text-white/50 font-medium italic">Not set</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
+      {/* ── PROFILE SUMMARY ────────────────────────── */}
+      <section aria-label="Profile summary" className="rounded-xl border border-gold/30 bg-navy p-5 text-cream shadow-level-2 sm:p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-cream/10 ring-1 ring-cream/30">
+            <HeroAvatar src={avatarUrl} name={profileName} />
           </div>
+
+          <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+            <div className="col-span-2 min-w-0">
+              <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Name</dt>
+              <dd className="mt-0.5 truncate text-[18px] font-bold">{profileName}</dd>
+            </div>
+            <div className="col-span-2 min-w-0">
+              <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Email</dt>
+              <dd className="mt-1 truncate text-[14px] font-medium">{profileEmail}</dd>
+            </div>
+            <div>
+              <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Status</dt>
+              <dd className="mt-1">
+                <span className="lm-status" data-tone={profileStatus === "APPROVED" ? "success" : profileStatus === "REJECTED" ? "danger" : "pending"}>
+                  {profileStatus.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Experience</dt>
+              <dd className="mt-1 text-[14px] font-medium">{profileExperience}</dd>
+            </div>
+            <div className="col-span-2">
+              <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Languages</dt>
+              <dd className="mt-1 flex flex-wrap gap-1.5">
+                {profileLanguages.length > 0 ? (
+                  profileLanguages.map((l) => (
+                    <span key={l} className="rounded-full border border-cream/35 bg-cream/10 px-2.5 py-0.5 text-[12px] font-semibold text-cream">
+                      {l}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-[13px] font-medium italic text-cream/75">Not set</span>
+                )}
+              </dd>
+            </div>
+          </dl>
         </div>
-      </div>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* ── LEFT COLUMN ────────────────────────────── */}
         <div className="lg:col-span-1 space-y-6">
           {/* Bio */}
-          <Card className="border border-border/50 shadow-sm">
-            <CardHeader className="pb-4 border-b border-border/40">
-              <CardTitle className="text-[16px] font-bold text-text flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-brand/10 flex items-center justify-center">
-                  <Edit3 className="w-4 h-4 text-brand" />
-                </div>
-                Bio & Avatar
-              </CardTitle>
+          <Card>
+            <CardHeader className="border-b border-border pb-4">
+              <SectionTitle icon={Edit3}>Bio &amp; avatar</SectionTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-5">
-              <div>
-                <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">Avatar URL</label>
-                <Input
-                  type="url"
-                  placeholder="https://example.com/avatar.jpg"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">About Me</label>
-                <textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="Tell students about your teaching style, experience, and what makes you unique..."
-                  rows={5}
-                  maxLength={500}
-                  className="w-full rounded-xl border border-border bg-surface-inset px-4 py-3 text-[14px] text-text placeholder:text-text-subtle focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-all resize-none"
-                />
-                <p className="text-[11px] font-medium text-text-subtle mt-1.5 text-right">{bio.length}/500</p>
-              </div>
+              <Field label="Avatar URL">
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="url"
+                    placeholder="https://example.com/avatar.jpg"
+                    value={avatarUrl}
+                    onChange={(e) => setAvatarUrl(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                label="About me"
+                hint={<p className="mt-1.5 text-right text-[12px] font-medium text-text-muted">{bio.length}/500</p>}
+              >
+                {(id) => (
+                  <textarea
+                    id={id}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Tell students about your teaching style, experience, and what makes you unique..."
+                    rows={5}
+                    maxLength={500}
+                    className="w-full resize-none rounded-lg border border-border-control bg-surface-inset px-4 py-3 text-[14px] text-text transition-colors placeholder:text-text-muted focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
+                  />
+                )}
+              </Field>
             </CardContent>
           </Card>
 
           {/* Pricing */}
-          <Card className="border border-border/50 shadow-sm">
-            <CardHeader className="pb-4 border-b border-border/40">
-              <CardTitle className="text-[16px] font-bold text-text flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-gold/20 flex items-center justify-center">
-                  <DollarSign className="w-4 h-4 text-gold-950" />
-                </div>
-                Pricing
-              </CardTitle>
+          <Card>
+            <CardHeader className="border-b border-border pb-4">
+              <SectionTitle icon={DollarSign} tone="gold">Pricing</SectionTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-5">
-              <div>
-                <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">Currency</label>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-border bg-surface-inset px-3.5 text-[14px] text-text focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-all"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.symbol} {c.code} — {c.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-text-muted mt-1.5">
-                  Students see this converted to their own currency at the current exchange rate.
-                </p>
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">
-                  Hourly Rate ({currencySymbol})
-                </label>
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="0"
-                  value={hourlyRateText}
-                  onChange={(e) => setHourlyRateText(stripLeadingZeros(e.target.value))}
-                />
-                <div className="mt-2.5 p-3.5 bg-surface-inset rounded-xl border border-border/50 text-[12px] space-y-2">
-                  <div className="flex justify-between font-medium">
-                    <span className="text-text-muted">Platform fee ({COMMISSION_RATE * 100}%):</span>
-                    <span className="text-alert">-{currencySymbol}{(hourlyRate * COMMISSION_RATE).toFixed(0)}</span>
+              <Field
+                label="Currency"
+                hint={<p className="mt-1.5 text-[12px] text-text-muted">Students see this converted to their own currency at the current exchange rate.</p>}
+              >
+                {(id) => (
+                  <select
+                    id={id}
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-border-control bg-surface-inset px-3.5 text-[14px] text-text transition-colors focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35"
+                  >
+                    {CURRENCIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.symbol} {c.code} — {c.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field
+                label={`Hourly rate (${currencySymbol})`}
+                hint={
+                  <div className="mt-2.5 space-y-2 rounded-lg border border-border bg-surface-inset p-3.5 text-[13px]">
+                    <div className="flex justify-between font-medium">
+                      <span className="text-text-muted">Platform fee ({COMMISSION_RATE * 100}%):</span>
+                      <span className="text-alert">-{currencySymbol}{(hourlyRate * COMMISSION_RATE).toFixed(0)}</span>
+                    </div>
+                    <div className="flex justify-between border-t border-border pt-2 font-bold text-text">
+                      <span>You earn:</span>
+                      <span className="text-trust">{currencySymbol}{(hourlyRate * (1 - COMMISSION_RATE)).toFixed(0)}/hr</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between font-bold text-text border-t border-border/60 pt-2">
-                    <span>You earn:</span>
-                    <span className="text-trust">{currencySymbol}{(hourlyRate * (1 - COMMISSION_RATE)).toFixed(0)}/hr</span>
+                }
+              >
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    value={hourlyRateText}
+                    onChange={(e) => setHourlyRateText(stripLeadingZeros(e.target.value))}
+                  />
+                )}
+              </Field>
+              <Field
+                label={`Course rate (${currencySymbol})`}
+                hint={
+                  <div className="mt-2.5 space-y-2 rounded-lg border border-border bg-surface-inset p-3.5 text-[13px]">
+                    <div className="flex justify-between font-medium">
+                      <span className="text-text-muted">Platform fee ({COMMISSION_RATE * 100}%):</span>
+                      <span className="text-alert">-{currencySymbol}{(courseRate * COMMISSION_RATE).toFixed(0)}</span>
+                    </div>
+                    <div className="flex justify-between border-t border-border pt-2 font-bold text-text">
+                      <span>You earn:</span>
+                      <span className="text-trust">{currencySymbol}{(courseRate * (1 - COMMISSION_RATE)).toFixed(0)}/course</span>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">
-                  Course Rate ({currencySymbol})
-                </label>
-                <Input
-                  type="number"
-                  min={0}
-                  placeholder="0"
-                  value={courseRateText}
-                  onChange={(e) => setCourseRateText(stripLeadingZeros(e.target.value))}
-                />
-                <div className="mt-2.5 p-3.5 bg-surface-inset rounded-xl border border-border/50 text-[12px] space-y-2">
-                  <div className="flex justify-between font-medium">
-                    <span className="text-text-muted">Platform fee ({COMMISSION_RATE * 100}%):</span>
-                    <span className="text-alert">-{currencySymbol}{(courseRate * COMMISSION_RATE).toFixed(0)}</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-text border-t border-border/60 pt-2">
-                    <span>You earn:</span>
-                    <span className="text-trust">{currencySymbol}{(courseRate * (1 - COMMISSION_RATE)).toFixed(0)}/course</span>
-                  </div>
-                </div>
-              </div>
+                }
+              >
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    value={courseRateText}
+                    onChange={(e) => setCourseRateText(stripLeadingZeros(e.target.value))}
+                  />
+                )}
+              </Field>
             </CardContent>
           </Card>
 
           {/* Demo Video */}
-          <Card className="border border-border/50 shadow-sm">
-            <CardHeader className="pb-4 border-b border-border/40">
-              <CardTitle className="text-[16px] font-bold text-text flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-action/10 flex items-center justify-center">
-                  <Video className="w-4 h-4 text-action" />
-                </div>
-                Intro Video
-              </CardTitle>
+          <Card>
+            <CardHeader className="border-b border-border pb-4">
+              <SectionTitle icon={Video} tone="gold">Intro video</SectionTitle>
             </CardHeader>
             <CardContent className="pt-5 space-y-3">
-              <div>
-                <label className="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">Video URL</label>
-                <Input
-                  type="url"
-                  placeholder="YouTube or Vimeo URL"
-                  value={demoVideoUrl}
-                  onChange={(e) => setDemoVideoUrl(e.target.value)}
-                />
-              </div>
-              <p className="text-[12px] text-text-muted leading-relaxed">
+              <Field label="Video URL">
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="url"
+                    placeholder="YouTube or Vimeo URL"
+                    value={demoVideoUrl}
+                    onChange={(e) => setDemoVideoUrl(e.target.value)}
+                  />
+                )}
+              </Field>
+              <p className="text-[13px] leading-relaxed text-text-muted">
                 A short intro video helps students get to know you and increases booking chances.
               </p>
             </CardContent>
@@ -470,39 +502,35 @@ export default function TeacherProfileSettings() {
         <div className="lg:col-span-2 space-y-6">
 
           {/* Availability */}
-          <Card className="border border-border/50 shadow-sm h-fit">
-            <CardHeader className="pb-4 border-b border-border/40">
-              <CardTitle className="text-[16px] font-bold text-text flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-brand/10 flex items-center justify-center">
-                  <Clock className="w-4 h-4 text-brand" />
-                </div>
-                Weekly Availability
-              </CardTitle>
+          <Card className="h-fit">
+            <CardHeader className="border-b border-border pb-4">
+              <SectionTitle icon={Clock}>Weekly availability</SectionTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="divide-y divide-border/40">
+              <div className="divide-y divide-border">
                 {DAYS.map((dayName, dayIndex) => {
                   const daySlots = availability.filter((s) => s.dayOfWeek === dayIndex);
                   const isToday = new Date().getDay() === dayIndex;
                   return (
-                    <div key={dayIndex} className={`p-4 sm:p-5 transition-colors ${isToday ? "bg-brand/[0.02]" : "hover:bg-surface-inset/50"}`}>
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className={`text-[14px] font-bold flex items-center gap-2 ${isToday ? "text-brand" : "text-text"}`}>
+                    <div key={dayIndex} className={`p-4 sm:p-5 ${isToday ? "bg-brand-subtle/60" : ""}`}>
+                      <div className="mb-3 flex items-center justify-between">
+                        <h3 className={`flex items-center gap-2 text-[14px] font-bold ${isToday ? "text-brand" : "text-text"}`}>
                           {dayName}
-                          {isToday && <Badge variant="info" className="text-[9px] uppercase tracking-wider font-bold py-0.5 px-2">Today</Badge>}
+                          {isToday && <span className="lm-status" data-tone="info">Today</span>}
                         </h3>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => addSlot(dayIndex)}
-                          className="text-brand hover:text-brand hover:bg-brand/10 h-8 text-[12px] font-bold shadow-none"
+                          aria-label={`Add a time slot on ${dayName}`}
+                          className="h-9 text-[13px] font-bold text-brand shadow-none hover:bg-brand-subtle hover:text-brand"
                         >
-                          <Plus className="w-3.5 h-3.5 mr-1" /> Add Slot
+                          <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Add slot
                         </Button>
                       </div>
 
                       {daySlots.length === 0 ? (
-                        <p className="text-[13px] text-text-subtle font-medium italic">Unavailable on {dayName}s</p>
+                        <p className="text-[13px] font-medium italic text-text-muted">Unavailable on {dayName}s</p>
                       ) : (
                         <div className="space-y-2.5">
                           {daySlots.map((slot) => {
@@ -512,23 +540,27 @@ export default function TeacherProfileSettings() {
                                 <div className="flex items-center gap-2">
                                   <Input
                                     type="time"
+                                    aria-label={`${dayName} slot start time`}
                                     value={slot.startTime}
                                     onChange={(e) => updateSlot(globalIdx, "startTime", e.target.value)}
-                                    className="w-28 h-9 text-[13px] font-medium"
+                                    className="h-10 w-28 text-[13px] font-medium"
                                   />
-                                  <span className="text-[12px] font-bold text-text-muted">TO</span>
+                                  <span className="text-[12px] font-bold text-text-muted" aria-hidden="true">to</span>
                                   <Input
                                     type="time"
+                                    aria-label={`${dayName} slot end time`}
                                     value={slot.endTime}
                                     onChange={(e) => updateSlot(globalIdx, "endTime", e.target.value)}
-                                    className="w-28 h-9 text-[13px] font-medium"
+                                    className="h-10 w-28 text-[13px] font-medium"
                                   />
                                 </div>
                                 <button
+                                  type="button"
                                   onClick={() => removeSlot(globalIdx)}
-                                  className="w-9 h-9 flex items-center justify-center text-text-subtle hover:text-alert hover:bg-alert/10 rounded-lg transition-colors border border-transparent hover:border-alert/20"
+                                  aria-label={`Remove ${dayName} slot ${slot.startTime} to ${slot.endTime}`}
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-transparent text-text-muted transition-colors hover:border-[var(--status-danger-edge)] hover:bg-[var(--status-danger-bg)] hover:text-alert focus-ring"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </button>
                               </div>
                             );
@@ -543,20 +575,15 @@ export default function TeacherProfileSettings() {
           </Card>
 
           {/* Documents */}
-          <Card className="border border-border/50 shadow-sm">
-            <CardHeader className="pb-4 border-b border-border/40">
-              <CardTitle className="text-[16px] font-bold text-text flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-trust/10 flex items-center justify-center">
-                  <FileText className="w-4 h-4 text-trust" />
-                </div>
-                Documents & Verification
-              </CardTitle>
+          <Card>
+            <CardHeader className="border-b border-border pb-4">
+              <SectionTitle icon={FileText} tone="success">Documents &amp; verification</SectionTitle>
             </CardHeader>
             <CardContent className="pt-5">
               {documents.length === 0 ? (
-                <div className="text-center py-12 bg-surface-inset/50 rounded-xl border border-border/40">
-                  <div className="w-16 h-16 rounded-2xl bg-surface-inset flex items-center justify-center mx-auto mb-4 shadow-sm border border-border/60">
-                    <Shield className="w-7 h-7 text-text-subtle" />
+                <div className="rounded-xl border border-dashed border-border-strong bg-surface-inset py-12 text-center">
+                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-surface">
+                    <Shield className="h-7 w-7 text-text-muted" aria-hidden="true" />
                   </div>
                   <p className="text-[15px] text-text font-bold mb-1">No documents uploaded yet</p>
                   <p className="text-[13px] text-text-muted">Upload your qualifications and ID to get verified.</p>
@@ -565,30 +592,30 @@ export default function TeacherProfileSettings() {
                 <div className="space-y-3">
                   {documents.map((doc) => {
                     const typeInfo = DOC_TYPE_LABELS[doc.type] || DOC_TYPE_LABELS.OTHER;
-                    const statusColor = DOC_STATUS_COLORS[doc.status] || "warning";
+                    const statusTone = DOC_STATUS_TONES[doc.status] || "pending";
                     return (
-                      <div key={doc.id} className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-surface-inset border border-border/60 hover:border-brand/30 transition-colors group">
-                        <div className="w-12 h-12 rounded-xl bg-surface flex items-center justify-center text-[24px] shadow-sm shrink-0 border border-border/50 group-hover:scale-105 transition-transform">
+                      <div key={doc.id} className="flex flex-col gap-4 rounded-lg border border-border bg-surface-inset p-4 sm:flex-row sm:items-center">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
                           <typeInfo.icon className="h-6 w-6 text-brand" aria-hidden />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-[15px] font-bold text-text mb-0.5">{typeInfo.label}</div>
-                          <div className="text-[12px] text-text-muted font-medium">
+                          <div className="text-[13px] font-medium text-text-muted">
                             Uploaded {new Date(doc.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
-                            {doc.notes && <span className="block text-alert mt-0.5">Note: {doc.notes}</span>}
+                            {doc.notes && <span className="mt-0.5 block text-alert">Note: {doc.notes}</span>}
                           </div>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                          <Badge variant={statusColor} className="text-[10px] uppercase font-bold tracking-wider py-0.5 px-2">
-                            {doc.status}
-                          </Badge>
+                          <span className="lm-status" data-tone={statusTone}>
+                            {doc.status.charAt(0) + doc.status.slice(1).toLowerCase()}
+                          </span>
                           <a
                             href={doc.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[13px] text-brand font-bold hover:underline bg-brand/10 px-3 py-1.5 rounded-lg transition-colors hover:bg-brand/20"
+                            className="inline-flex min-h-10 items-center rounded-lg bg-brand-subtle px-3.5 text-[13px] font-bold text-brand transition-colors hover:underline focus-ring"
                           >
-                            View
+                            View<span className="sr-only"> {typeInfo.label} (opens in a new tab)</span>
                           </a>
                         </div>
                       </div>

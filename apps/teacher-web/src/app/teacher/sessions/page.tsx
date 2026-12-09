@@ -2,11 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { BookOpen, Video, Clock, CheckCircle2, XCircle, AlertCircle, Loader2, Search, Calendar } from "lucide-react";
+import { BookOpen, Video, Clock, CheckCircle2, XCircle, AlertCircle, Calendar } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchField } from "@/components/ui/SearchField";
+import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
+import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { canJoin, getJoinState, useNow } from "@/lib/class-join";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
@@ -34,11 +37,11 @@ type Booking = {
   completedSessions: number;
 };
 
-const STATUS_CONFIG: Record<string, { label: string; variant: string; icon: typeof Clock }> = {
-  PENDING: { label: "Pending", variant: "warning", icon: Clock },
-  CONFIRMED: { label: "Confirmed", variant: "info", icon: Calendar },
-  COMPLETED: { label: "Completed", variant: "success", icon: CheckCircle2 },
-  CANCELLED: { label: "Cancelled", variant: "danger", icon: XCircle },
+const STATUS_CONFIG: Record<string, { label: string; tone: string; icon: typeof Clock }> = {
+  PENDING: { label: "Pending", tone: "pending", icon: Clock },
+  CONFIRMED: { label: "Confirmed", tone: "info", icon: Calendar },
+  COMPLETED: { label: "Completed", tone: "success", icon: CheckCircle2 },
+  CANCELLED: { label: "Cancelled", tone: "danger", icon: XCircle },
 };
 
 type SessionsData = { upcoming: Booking[]; past: Booking[] };
@@ -57,13 +60,19 @@ export default function TeacherSessions() {
   const upcoming = data?.upcoming ?? [];
   const past = data?.past ?? [];
 
-  // A spinner only while there is nothing at all to show.
+  // A skeleton shaped like the list, only while there is nothing at all to show.
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 text-brand animate-spin" />
-          <span className="text-sm text-text-muted">Loading sessions…</span>
+      <div className="flex w-full flex-col gap-6 pb-16" aria-busy="true" aria-label="Loading sessions">
+        <div>
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="mt-3 h-5 w-64" />
+        </div>
+        <Skeleton className="h-11 w-full sm:max-w-md" />
+        <div className="space-y-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <SkeletonCard key={i} className="h-[104px]" />
+          ))}
         </div>
       </div>
     );
@@ -71,12 +80,15 @@ export default function TeacherSessions() {
 
   if (error && !data) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="text-center">
-          <AlertCircle className="w-10 h-10 text-danger mx-auto mb-3" />
-          <p className="text-text-muted">Failed to load sessions</p>
-          <Button variant="primary" className="mt-4" onClick={() => void refetch()}>Try again</Button>
-        </div>
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Card className="w-full max-w-sm">
+          <CardContent className="flex flex-col items-center p-8 text-center">
+            <AlertCircle className="mb-3 h-8 w-8 text-alert" aria-hidden="true" />
+            <h2 className="text-[15px] font-bold text-text">We couldn&apos;t load your sessions</h2>
+            <p className="mb-5 mt-1 text-[13px] text-text-muted">Check your connection and try again.</p>
+            <Button variant="primary" onClick={() => void refetch()}>Try again</Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -94,51 +106,25 @@ export default function TeacherSessions() {
     <div className="flex flex-col gap-6 pb-16 w-full">
       {isStale && <StaleDataNotice onRetry={() => void refetch()} updatedAt={updatedAt} />}
 
-      {/* Header */}
-      <div>
-        <h1 className="lm-page-title">Sessions</h1>
-        <p className="text-base text-text-muted mt-1">
-          {upcoming.length} upcoming · {past.length} past sessions
-        </p>
+      <PageHeader title="Sessions" description={`${upcoming.length} upcoming · ${past.length} past sessions`} />
+
+      {/* Tabs & search */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Tabs
+          label="Session list"
+          idPrefix="sessions"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: "upcoming", label: `Upcoming (${upcoming.length})` },
+            { value: "past", label: `Past (${past.length})` },
+          ]}
+        />
+        <SearchField label="Search sessions by student name" placeholder="Search by student name…" value={search} onChange={setSearch} className="flex-1 sm:max-w-xs" />
       </div>
 
-      {/* Tabs & Search */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex gap-1 bg-surface-inset p-1 rounded-xl">
-          <button
-            onClick={() => setTab("upcoming")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              tab === "upcoming"
-                ? "bg-surface text-text shadow-sm"
-                : "text-text-muted hover:text-text"
-            }`}
-          >
-            Upcoming ({upcoming.length})
-          </button>
-          <button
-            onClick={() => setTab("past")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              tab === "past"
-                ? "bg-surface text-text shadow-sm"
-                : "text-text-muted hover:text-text"
-            }`}
-          >
-            Past ({past.length})
-          </button>
-        </div>
-        <div className="relative flex-1 sm:max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle" />
-          <input
-            type="text"
-            placeholder="Search by student name…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-10 rounded-xl border border-border bg-surface pl-10 pr-4 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 transition-all"
-          />
-        </div>
-      </div>
-
-      {/* Sessions List */}
+      {/* Sessions list */}
+      <div role="tabpanel" id={tabPanelId("sessions", tab)} aria-labelledby={tabId("sessions", tab)}>
       {filtered.length === 0 ? (
         <Card>
           <CardContent className="p-12 text-center flex flex-col items-center">
@@ -183,7 +169,7 @@ export default function TeacherSessions() {
               <Card
                 key={booking.id}
                 className={`overflow-hidden transition-all ${
-                  isLive ? "border-trust shadow-md shadow-trust/10" : ""
+                  isLive ? "border-trust ring-1 ring-trust/40 shadow-level-2" : ""
                 }`}
               >
                 <CardContent className="p-0 sm:flex items-center">
@@ -198,13 +184,13 @@ export default function TeacherSessions() {
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-semibold text-text truncate">{booking.student.name}</h3>
-                        <Badge variant={statusConfig.variant as "default" | "success" | "warning" | "danger"} className="text-[10px]">
+                        <h2 className="truncate text-[15px] font-semibold text-text">{booking.student.name}</h2>
+                        <span className="lm-status" data-tone={statusConfig.tone}>
                           {statusConfig.label}
-                        </Badge>
-                        <Badge variant={booking.type === "DEMO" ? "warning" : "default"} className="text-[10px]">
+                        </span>
+                        <span className="lm-status" data-tone={booking.type === "DEMO" ? "warning" : "neutral"}>
                           {booking.type.charAt(0) + booking.type.slice(1).toLowerCase()}
-                        </Badge>
+                        </span>
                       </div>
                       <div className="text-sm text-text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                         <span className="flex items-center gap-1">
@@ -235,7 +221,7 @@ export default function TeacherSessions() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-stretch justify-center gap-2 border-t border-border bg-surface-inset/30 p-5 sm:w-[210px] sm:shrink-0 sm:self-stretch sm:border-l sm:border-t-0">
+                  <div className="flex flex-col items-stretch justify-center gap-2 border-t border-border bg-surface-inset/60 p-5 sm:w-[210px] sm:shrink-0 sm:self-stretch sm:border-l sm:border-t-0">
                     <div className="text-center text-xs text-text-muted">
                       {booking.completedSessions} of {booking.totalSessions} completed
                     </div>
@@ -272,6 +258,7 @@ export default function TeacherSessions() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

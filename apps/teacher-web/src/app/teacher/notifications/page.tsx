@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
+import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
@@ -35,12 +38,18 @@ type Toast = {
   kind: "error" | "success";
 };
 
-const NOTIFICATION_ICONS: Record<string, { icon: typeof Bell; color: string; bg: string }> = {
-  SYSTEM: { icon: Settings, color: "text-brand", bg: "bg-brand/10" },
-  BOOKING_UPDATE: { icon: Calendar, color: "text-trust", bg: "bg-trust/10" },
-  PAYMENT_UPDATE: { icon: CreditCard, color: "text-amber-600", bg: "bg-amber-100" },
-  CHAT_MESSAGE: { icon: MessageSquare, color: "text-brand", bg: "bg-brand/10" },
-  VERIFICATION_UPDATE: { icon: Shield, color: "text-trust", bg: "bg-trust/10" },
+const TILE = {
+  brand: "bg-brand-subtle text-brand",
+  success: "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]",
+  warning: "bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]",
+} as const;
+
+const NOTIFICATION_ICONS: Record<string, { icon: typeof Bell; tile: string }> = {
+  SYSTEM: { icon: Settings, tile: TILE.brand },
+  BOOKING_UPDATE: { icon: Calendar, tile: TILE.success },
+  PAYMENT_UPDATE: { icon: CreditCard, tile: TILE.warning },
+  CHAT_MESSAGE: { icon: MessageSquare, tile: TILE.brand },
+  VERIFICATION_UPDATE: { icon: Shield, tile: TILE.success },
 };
 
 function timeAgo(dateStr: string): string {
@@ -78,24 +87,26 @@ function broadcastUnreadCount(count: number) {
 function ToastList({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: string) => void }) {
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 max-w-sm">
+    <div className="fixed bottom-6 right-4 z-50 flex max-w-sm flex-col gap-3 sm:right-6" aria-live="polite">
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`flex items-start gap-3 rounded-xl border px-4 py-3 shadow-md backdrop-blur-sm animate-in slide-in-from-right-4 duration-300 ${
+          role={t.kind === "error" ? "alert" : "status"}
+          className={`flex items-start gap-3 rounded-xl border px-4 py-3 shadow-level-2 ${
             t.kind === "error"
-              ? "bg-danger/10 border-danger/20 text-danger"
-              : "bg-trust/10 border-trust/20 text-trust"
+              ? "border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]"
+              : "border-[var(--status-success-edge)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)]"
           }`}
         >
-          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <p className="text-sm font-medium flex-1">{t.message}</p>
+          <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <p className="flex-1 text-sm font-medium">{t.message}</p>
           <button
+            type="button"
             onClick={() => onDismiss(t.id)}
-            className="flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity"
-            aria-label="Dismiss"
+            className="-m-2 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface/60 focus-ring"
+            aria-label="Dismiss notification message"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       ))}
@@ -206,16 +217,19 @@ export default function TeacherNotifications() {
     return acc;
   }, {} as Record<string, Notification[]>);
 
-  // A spinner only when the list has never loaded in this session.
+  // A skeleton shaped like the list, only when it has never loaded in this session.
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative">
-            <div className="w-12 h-12 rounded-full border-[3px] border-brand/20 border-t-brand animate-spin" />
-            <div className="absolute inset-0 w-12 h-12 rounded-full border-[3px] border-transparent border-t-gold animate-spin" style={{ animationDirection: "reverse", animationDuration: "1.5s" }} />
-          </div>
-          <span className="text-sm text-text-muted font-medium">Loading notifications...</span>
+      <div className="flex w-full max-w-3xl flex-col gap-6" aria-busy="true" aria-label="Loading notifications">
+        <div>
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="mt-3 h-5 w-64" />
+        </div>
+        <Skeleton className="h-12 w-44" />
+        <div className="space-y-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <SkeletonCard key={i} className="h-[88px]" />
+          ))}
         </div>
       </div>
     );
@@ -226,10 +240,10 @@ export default function TeacherNotifications() {
       <div className="flex items-center justify-center min-h-[50vh]">
         <Card className="max-w-md w-full">
           <CardContent className="p-8 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-danger/10 flex items-center justify-center mx-auto mb-4">
-              <AlertCircle className="w-8 h-8 text-danger" />
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)]">
+              <AlertCircle className="h-7 w-7 text-alert" aria-hidden="true" />
             </div>
-            <h2 className="text-xl font-display font-bold text-text mb-2">Unable to load notifications</h2>
+            <h2 className="mb-2 text-xl font-bold text-text">Unable to load notifications</h2>
             <p className="text-text-muted mb-6">
               {error ? "Check your connection and try again." : ""}
             </p>
@@ -248,67 +262,46 @@ export default function TeacherNotifications() {
       <div className="flex flex-col gap-6 max-w-3xl w-full">
         {isStale && <StaleDataNotice onRetry={() => void refetch()} updatedAt={updatedAt} />}
 
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="lm-page-title">
-              Notifications
-            </h1>
-            <p className="text-text-muted mt-1">
-              {unreadCount > 0
-                ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
-                : "You're all caught up!"}
-            </p>
-          </div>
-          {unreadCount > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={markAllRead}
-              isLoading={markingAll}
-              className="flex items-center gap-1.5 cursor-pointer flex-shrink-0"
-            >
-              <CheckCheck className="w-4 h-4" /> Mark all as read
-            </Button>
-          )}
-        </div>
+        <PageHeader
+          title="Notifications"
+          description={
+            unreadCount > 0
+              ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
+              : "You're all caught up!"
+          }
+          actions={
+            unreadCount > 0 ? (
+              <Button variant="outline" onClick={markAllRead} isLoading={markingAll} className="gap-1.5">
+                <CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all as read
+              </Button>
+            ) : undefined
+          }
+        />
 
-        {/* Filter Tabs */}
-        <div className="flex gap-1 bg-surface-inset p-1 rounded-xl w-fit">
-          <button
-            onClick={() => setFilter("all")}
-            className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-              filter === "all"
-                ? "bg-surface text-text shadow-sm"
-                : "text-text-muted hover:text-text"
-            }`}
-          >
-            All
-          </button>
-          <button
-            onClick={() => setFilter("unread")}
-            className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-              filter === "unread"
-                ? "bg-surface text-text shadow-sm"
-                : "text-text-muted hover:text-text"
-            }`}
-          >
-            Unread
-          </button>
-        </div>
+        <Tabs
+          label="Filter notifications"
+          idPrefix="notifications"
+          value={filter}
+          onChange={setFilter}
+          items={[
+            { value: "all", label: "All" },
+            { value: "unread", label: "Unread" },
+          ]}
+        />
 
-        {/* Notification List */}
+        {/* Notification list */}
+        <div role="tabpanel" id={tabPanelId("notifications", filter)} aria-labelledby={tabId("notifications", filter)}>
         {filtered.length === 0 ? (
           <Card>
-            <CardContent className="p-16 text-center flex flex-col items-center">
-              <div className="w-20 h-20 rounded-3xl bg-surface-inset flex items-center justify-center mb-5">
+            <CardContent className="flex flex-col items-center p-12 text-center sm:p-16">
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-xl border border-border bg-surface-inset">
                 {filter === "unread" ? (
-                  <CheckCheck className="w-9 h-9 text-trust" />
+                  <CheckCheck className="h-8 w-8 text-[var(--status-success-fg)]" aria-hidden="true" />
                 ) : (
-                  <Inbox className="w-9 h-9 text-text-subtle" />
+                  <Inbox className="h-8 w-8 text-text-muted" aria-hidden="true" />
                 )}
               </div>
-              <p className="text-lg font-semibold text-text mb-1">
+              <p className="mb-1 text-lg font-semibold text-text">
                 {filter === "unread" ? "All caught up!" : "No notifications yet"}
               </p>
               <p className="text-sm text-text-muted max-w-sm">
@@ -322,9 +315,9 @@ export default function TeacherNotifications() {
           <div className="space-y-6">
             {Object.entries(grouped).map(([group, items]) => (
               <div key={group} className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-text-subtle px-1 mb-3">
+                <h2 className="mb-3 px-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">
                   {group}
-                </h3>
+                </h2>
                 <div className="space-y-2">
                   {items.map((notification) => {
                     const iconConfig = NOTIFICATION_ICONS[notification.type] || NOTIFICATION_ICONS.SYSTEM;
@@ -334,15 +327,15 @@ export default function TeacherNotifications() {
                     return (
                       <Card
                         key={notification.id}
-                        className={`overflow-hidden transition-all duration-200 ${
+                        className={`overflow-hidden transition-colors duration-200 ${
                           !notification.isRead
-                            ? "border-brand/20 bg-brand/[0.03] hover:bg-brand/[0.06]"
-                            : "hover:bg-surface-inset/50 opacity-80"
+                            ? "border-brand/35 bg-brand-subtle"
+                            : "hover:bg-surface-inset"
                         }`}
                       >
                         <CardContent className="p-4 flex items-start gap-4">
-                          <div className={`p-2.5 rounded-xl ${iconConfig.bg} ${iconConfig.color} flex-shrink-0 mt-0.5`}>
-                            <Icon className="w-4 h-4" />
+                          <div className={`mt-0.5 flex-shrink-0 rounded-lg p-2.5 ${iconConfig.tile}`}>
+                            <Icon className="h-4 w-4" aria-hidden="true" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
@@ -350,33 +343,26 @@ export default function TeacherNotifications() {
                                 {notification.title}
                               </h3>
                               {!notification.isRead && (
-                                <div className="w-2 h-2 rounded-full bg-brand flex-shrink-0 animate-pulse" aria-hidden="true" />
+                                <span className="lm-status" data-tone="info">Unread</span>
                               )}
                             </div>
                             <p className="text-sm text-text-muted mt-1 line-clamp-2 leading-relaxed">
                               {notification.message}
                             </p>
-                            <p className="text-[11px] text-text-subtle mt-1.5 font-medium">
+                            <p className="mt-1.5 text-[12px] font-medium text-text-muted">
                               {timeAgo(notification.createdAt)}
                             </p>
                           </div>
 
                           {!notification.isRead && (
                             <button
-                              className={`
-                                flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
-                                border border-brand/20 text-brand bg-brand/5
-                                hover:bg-brand hover:text-white hover:border-brand
-                                transition-all duration-200 cursor-pointer
-                                flex-shrink-0 self-center ml-2
-                                disabled:opacity-50 disabled:cursor-not-allowed
-                              `}
+                              type="button"
+                              className="ml-2 flex min-h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 self-center rounded-lg border border-brand/40 bg-surface px-3 text-[13px] font-semibold text-brand transition-colors hover:border-brand hover:bg-brand hover:text-brand-on focus-ring disabled:cursor-not-allowed disabled:opacity-50"
                               onClick={() => markAsRead(notification.id)}
                               disabled={isMarking}
-                              title="Mark as read"
                               aria-label={`Mark "${notification.title}" as read`}
                             >
-                              <CheckCheck className={`w-3.5 h-3.5 ${isMarking ? "animate-spin" : ""}`} />
+                              <CheckCheck className={`h-3.5 w-3.5 ${isMarking ? "animate-spin" : ""}`} aria-hidden="true" />
                               {isMarking ? "Marking…" : "Mark as read"}
                             </button>
                           )}
@@ -389,6 +375,7 @@ export default function TeacherNotifications() {
             ))}
           </div>
         )}
+        </div>
       </div>
     </>
   );

@@ -130,7 +130,7 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
           <span className="flex-1 truncate">
             {user?.role === "TEACHER" ? "Search pages and students…" : "Search pages…"}
           </span>
-          <kbd className="hidden shrink-0 items-center rounded border border-border bg-surface px-1.5 py-px text-[10px] font-medium text-text-subtle lg:inline-flex">
+          <kbd className="hidden shrink-0 items-center rounded border border-border bg-surface px-1.5 py-px text-[11px] font-medium text-text-subtle lg:inline-flex">
             {isMac ? "⌘K" : "Ctrl K"}
           </kbd>
         </button>

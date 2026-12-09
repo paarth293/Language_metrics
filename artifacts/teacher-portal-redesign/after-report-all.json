@@ -1,0 +1,5132 @@
+[
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   },
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   },
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   },
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   },
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   },
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   },
+   {
+    "el": "button.relative.flex.min-w-0",
+    "w": 21,
+    "h": 69
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0"
+  ],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0"
+  ],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0"
+  ],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0"
+  ],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "dashboard",
+  "name": "dashboard",
+  "route": "/teacher/dashboard",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0",
+   "a.inline-flex.h-11.shrink-0"
+  ],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.flex.min-h-[116px].flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.flex.min-w-0.flex-col",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-1.flex-col",
+    "fill": 1,
+    "border": 1.88
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "students",
+  "name": "students",
+  "route": "/teacher/students",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.absolute.z-10.flex",
+    "w": 23,
+    "h": 30
+   },
+   {
+    "el": "button.absolute.z-10.flex",
+    "w": 23,
+    "h": 30
+   },
+   {
+    "el": "button.absolute.z-10.flex",
+    "w": 23,
+    "h": 30
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   },
+   {
+    "el": "button.relative.h-6.w-11",
+    "w": 43,
+    "h": 24
+   }
+  ],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.relative.flex.w-full",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "schedule",
+  "route": "/teacher/schedule",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "article.group.relative.flex",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "section.lm-panel.p-0.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "div.group.relative.flex",
+    "fill": 1,
+    "border": 1.44
+   },
+   {
+    "el": "section.lm-panel.overflow-hidden",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "classes-and-calendar",
+  "name": "sessions",
+  "route": "/teacher/sessions",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "earnings-and-payouts",
+  "name": "earnings",
+  "route": "/teacher/earnings",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.text-text",
+    "fill": 1.01,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "profile-and-settings",
+  "name": "profile",
+  "route": "/teacher/profile",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "section.rounded-xl.border.border-gold/30",
+    "fill": 13.11,
+    "border": 1.27
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "textarea#_r_1_.w-full.resize-none.rounded-lg",
+    "fill": 1.18,
+    "border": 3.34
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.mt-2.5.space-y-2.rounded-lg",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   },
+   {
+    "el": "div.flex.flex-col.gap-4",
+    "fill": 1.18,
+    "border": 1.44
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "notifications",
+  "name": "notifications",
+  "route": "/teacher/notifications",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.rounded-xl.border.border-border",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "desktop-1920x1080",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "desktop-1600x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "desktop-1440x900",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "desktop-1366x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [],
+  "headings": [],
+  "h1Count": 0,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "desktop-1280x720",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "tablet-1024x768",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "tablet-820x1180",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "tablet-768x1024",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "mobile-430x932",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "mobile-414x896",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "mobile-390x844",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "mobile-375x812",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ },
+ {
+  "section": "messages",
+  "name": "chat",
+  "route": "/teacher/chat",
+  "viewport": "mobile-360x800",
+  "errors": [],
+  "failed": [],
+  "docOverflowX": 0,
+  "mainOverflowX": 0,
+  "offscreen": [],
+  "smallTargets": [],
+  "lowContrast": [],
+  "tinyText": [],
+  "cardBoundary": [
+   {
+    "el": "div.flex.h-[calc(100dvh-8.5rem)].min-h-[420px]",
+    "fill": 1.14,
+    "border": 1.43
+   }
+  ],
+  "headings": [],
+  "h1Count": 1,
+  "unlabeledControls": []
+ }
+]

@@ -19,6 +19,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
+import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { formatCount } from "@/lib/format";
 import { useNow } from "@/lib/class-join";
@@ -175,29 +178,25 @@ export default function TeacherSchedule() {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* ── Header ───────────────────────────────────── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
-        <div>
-          <h1 className="lm-page-title">
-            Schedule
-          </h1>
-          <p className="mt-1 text-[15px] font-medium text-text-muted">See who you&apos;re teaching and when, and keep your hours up to date.</p>
-        </div>
-        <Button onClick={() => setDrawerOpen(true)} className="self-start sm:self-auto shadow-sm">
-          <Settings2 className="mr-2 h-4 w-4" /> Working hours
-        </Button>
-      </div>
+      <PageHeader
+        title="Schedule"
+        description="See who you're teaching and when, and keep your hours up to date."
+        actions={
+          <Button onClick={() => setDrawerOpen(true)}>
+            <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" /> Working hours
+          </Button>
+        }
+      />
 
       {/* ── Week at a glance ─────────────────────────── */}
       {loadedWeek !== weekKey && !loadError ? (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-          <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
-          <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
-          <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
-          <div className="h-[140px] animate-pulse rounded-2xl bg-surface-inset" />
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Loading week summary">
+          {Array.from({ length: 4 }, (_, i) => (
+            <SkeletonCard key={i} className="h-[150px]" />
+          ))}
         </div>
       ) : (
-        <div className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           <NextUpTile session={stats.next} now={now} weekIsPast={weekIsPast} />
           <MetricCard icon={CalendarDays} label="Classes" value={formatCount(stats.classes)} helper="this week" accentColor="var(--color-brand)" accentBg="var(--color-brand-subtle)" />
           <MetricCard icon={Timer} label="Teaching" value={stats.minutes ? formatDuration(stats.minutes) : "0h"} helper="booked" accentColor="var(--color-brand)" accentBg="var(--color-brand-subtle)" />
@@ -225,35 +224,24 @@ export default function TeacherSchedule() {
               <button
                 type="button"
                 onClick={() => goToWeek(0)}
-                className="rounded-full border border-border px-3 py-1 text-[12px] font-semibold text-text-secondary transition-colors hover:border-brand/40 hover:text-brand focus-ring"
+                className="min-h-9 rounded-full border border-border-strong px-3.5 text-[13px] font-semibold text-text-secondary transition-colors hover:border-brand/50 hover:text-brand focus-ring"
               >
                 Today
               </button>
             )}
-            {isFetching && !initialLoading && <Loader2 className="h-4 w-4 animate-spin text-text-subtle" aria-label="Loading" />}
+            {isFetching && !initialLoading && <Loader2 className="h-4 w-4 animate-spin text-text-muted" aria-label="Refreshing week" />}
 
-            <div className="ml-auto flex rounded-full bg-surface-inset p-1" role="tablist" aria-label="Calendar view">
-              {(
-                [
-                  { id: "week", label: "Week", Icon: LayoutGrid },
-                  { id: "list", label: "List", Icon: List },
-                ] as const
-              ).map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === id}
-                  onClick={() => setChosenView(id)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all focus-ring",
-                    view === id ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" /> {label}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              label="Calendar view"
+              idPrefix="schedule-view"
+              value={view}
+              onChange={setChosenView}
+              className="ml-auto"
+              items={[
+                { value: "week", label: "Week", icon: LayoutGrid },
+                { value: "list", label: "List", icon: List },
+              ]}
+            />
           </div>
 
           {/* Body */}
@@ -266,12 +254,12 @@ export default function TeacherSchedule() {
               </Button>
             </div>
           ) : initialLoading || loadedWeek !== weekKey ? (
-            <div className="space-y-3 p-5" aria-busy="true">
-              <div className="h-14 animate-pulse rounded-xl bg-surface-inset" />
-              <div className="h-[420px] animate-pulse rounded-xl bg-surface-inset/70" />
+            <div className="space-y-3 p-5" aria-busy="true" aria-label="Loading calendar">
+              <Skeleton className="h-[76px] rounded-xl" />
+              <Skeleton className="h-[560px] rounded-xl" />
             </div>
           ) : view === "week" ? (
-            <>
+            <div role="tabpanel" id={tabPanelId("schedule-view", "week")} aria-labelledby={tabId("schedule-view", "week")}>
               <WeekGrid
                 days={days}
                 sessionsByDay={sessionsByDay}
@@ -287,9 +275,11 @@ export default function TeacherSchedule() {
                 onSelectSession={selectSession}
               />
               <Legend />
-            </>
+            </div>
           ) : (
-            <ListView days={days} sessionsByDay={sessionsByDay} now={now} selectedSessionId={selectedSessionId} />
+            <div role="tabpanel" id={tabPanelId("schedule-view", "list")} aria-labelledby={tabId("schedule-view", "list")}>
+              <ListView days={days} sessionsByDay={sessionsByDay} now={now} selectedSessionId={selectedSessionId} />
+            </div>
           )}
         </section>
 
@@ -340,7 +330,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-text-muted transition-colors hover:border-brand/40 hover:bg-brand/5 hover:text-brand focus-ring"
+      className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong text-text-muted transition-colors hover:border-brand/50 hover:bg-brand-subtle hover:text-brand focus-ring sm:h-9 sm:w-9"
     >
       {children}
     </button>
@@ -359,9 +349,9 @@ function NextUpTile({ session, now, weekIsPast }: { session: ScheduleSession | n
         aria-hidden
       />
       <div className="relative flex items-center justify-between mb-4">
-        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-cream/70 leading-tight">
+        <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-cream/80 leading-tight">
           {tone === "live" ? "In progress" : started ? "Happening now" : "Up next"}
-        </h3>
+        </h2>
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cream/10 text-gold">
           <Clock size={16} strokeWidth={1.8} />
         </span>
@@ -371,7 +361,7 @@ function NextUpTile({ session, now, weekIsPast }: { session: ScheduleSession | n
         <div className="relative flex flex-col gap-4 mt-auto">
           <div>
             <p className="font-display text-[22px] font-bold leading-tight truncate">{session.student.name}</p>
-            <p className="mt-1.5 text-[13px] font-medium text-cream/70">
+            <p className="mt-1.5 text-[13px] font-medium text-cream/80">
               {started
                 ? `Started ${formatTime(new Date(session.scheduledStart))} · until ${formatTime(new Date(session.scheduledEnd))}`
                 : formatRelativeStart(new Date(session.scheduledStart), now)}
@@ -385,14 +375,14 @@ function NextUpTile({ session, now, weekIsPast }: { session: ScheduleSession | n
             </Button>
           ) : (
             tone === "pending" && (
-              <span className="self-start rounded-full bg-cream/10 px-3 py-1 text-[11px] font-semibold text-cream">Pending</span>
+              <span className="self-start rounded-full border border-cream/30 bg-cream/10 px-3 py-1 text-[12px] font-semibold text-cream">Pending</span>
             )
           )}
         </div>
       ) : (
         <div className="relative flex flex-col mt-auto">
           <p className="font-display text-[22px] font-bold leading-tight">{weekIsPast ? "Week complete" : "All clear"}</p>
-          <p className="mt-1.5 text-[13px] font-medium text-cream/70">
+          <p className="mt-1.5 text-[13px] font-medium text-cream/80">
             {weekIsPast ? "Nothing left to teach this week." : "No upcoming classes this week."}
           </p>
         </div>
@@ -407,7 +397,7 @@ function Legend() {
     label: t === "upcoming" ? "Scheduled" : TONE_LABEL[t],
   }));
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-5 py-3 text-[11px] text-text-muted">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-5 py-3 text-[12px] text-text-muted">
       <span className="flex items-center gap-1.5">
         <span className="h-3 w-3 rounded-sm border-l-2 border-trust/30 bg-trust/[0.12]" /> Working hours
       </span>
@@ -416,7 +406,7 @@ function Legend() {
           <span className={cn("h-3 w-1 rounded-full", TONE_STYLES[tone].bar)} /> {label}
         </span>
       ))}
-      <span className="ml-auto flex items-center gap-1.5 text-text-subtle">
+      <span className="ml-auto flex items-center gap-1.5 text-text-muted">
         <Clock className="h-3 w-3" /> {Intl.DateTimeFormat().resolvedOptions().timeZone}
       </span>
     </div>

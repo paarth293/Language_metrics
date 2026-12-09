@@ -35,10 +35,21 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, isLoading, authError, refreshUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // The drawer is open "for a path": navigating anywhere (a link, browser Back)
+  // changes the path and so closes it, with no effect needed to reset it.
+  const [drawerPath, setDrawerPath] = useState<string | null>(null);
+  const sidebarOpen = drawerPath === pathname;
+  // What had focus when the drawer opened. Captured here, not in the effect
+  // below: the Sidebar (a child, so its effects run first) has already moved
+  // focus into the drawer by the time this component's effects run.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const setSidebarOpen = (open: boolean) => {
+    if (open) openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDrawerPath(open ? pathname : null);
+  };
   const current = navItems.find((item) => isNavActive(pathname, item.href));
   // Whether this shell ever held a signed-in user: a user who disappears was
   // signed out mid-session, which the login page explains.
@@ -50,6 +61,23 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   const needsOnboarding =
     user?.role === "TEACHER" && user.onboardingComplete === false && user.profile?.status === "PENDING";
 
+  // Mobile drawer: Escape closes it, the page behind it does not scroll, and
+  // focus goes back to whatever opened it. A route change also closes it, so a
+  // drawer opened and then left by browser Back never stays covering the page.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerPath(null);
+    };
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      openerRef.current?.focus?.();
+    };
+  }, [sidebarOpen]);
   useEffect(() => {
     if (isLoading || authError) return;
     if (user) hadUser.current = true;
@@ -103,7 +131,16 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
   }
 
   return (
-    <div className="app-shell flex h-screen overflow-hidden bg-bg text-text transition-colors duration-200">
+    <div
+      className="app-shell flex h-screen overflow-hidden bg-bg text-text transition-colors duration-200"
+      data-portal={requiredRole === "TEACHER" ? "teacher" : undefined}
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2.5 focus:text-[13px] focus:font-semibold focus:text-brand-on"
+      >
+        Skip to main content
+      </a>
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
@@ -118,10 +155,10 @@ export function AppShell({ children, navItems, requiredRole }: AppShellProps) {
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <TopBar onMenuClick={() => setSidebarOpen(true)} user={user} navItems={navItems} />
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-bg">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden bg-bg outline-none">
           <div className="mx-auto max-w-[1230px] px-4 pb-6 pt-4 md:px-6">
             {current && (
-              <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-[11px] font-medium text-text-subtle">
+              <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-subtle">
                 <span>{current.section ?? "Home"}</span>
                 <span aria-hidden="true">/</span>
                 <span className="text-text-muted">{current.label}</span>

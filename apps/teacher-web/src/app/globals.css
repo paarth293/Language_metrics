@@ -138,6 +138,7 @@
   /* ---- Border hierarchy ---- */
   --border:                 rgba(35,29,94,.10);   /* indigo-tinted, not navy */
   --border-strong:          rgba(35,29,94,.18);
+  --border-control:         rgba(35,29,94,.40);   /* form-control edges; the teacher portal raises this to 3:1 */
 
   /* ---- Text hierarchy (5 levels) ---- */
   --text:                   var(--primitive-indigo-900);   /* primary — headings, body */
@@ -248,6 +249,7 @@
   /* Border */
   --border:                 rgba(248,244,234,.08);
   --border-strong:          rgba(248,244,234,.16);
+  --border-control:         rgba(248,244,234,.34);
 
   /* Text */
   --text:                   #f3efe4;
@@ -358,6 +360,7 @@
   --color-surface-inset:    var(--surface-inset);
   --color-border:           var(--border);
   --color-border-strong:    var(--border-strong);
+  --color-border-control:   var(--border-control);
   --color-text:             var(--text);
   --color-text-secondary:   var(--text-secondary);
   --color-text-muted:       var(--text-muted);
@@ -524,6 +527,112 @@ body {
    and auth pages keep their pill buttons. */
 .app-shell .lm-button {
   border-radius: 8px;
+}
+
+/* ============================================================
+   SIGNED-IN STATUS PALETTE
+   Fg/bg/edge triples for success · warning · danger · info · pending · neutral.
+   Every fg is ≥ 6:1 on its own tint and ≥ 7:1 on a white card (measured in
+   artifacts/teacher-portal-redesign/FINAL-REPORT.md). New variables only, so
+   nothing that already reads --success/--warning/... changes by defining them.
+   Declared on :root (not .app-shell) because the admin page in this app uses the chip too.
+   ============================================================ */
+:root {
+  --status-success-fg: #0b6150;  --status-success-bg: #e1f3ec;  --status-success-edge: #9fd5c3;
+  --status-warning-fg: #7a4f0d;  --status-warning-bg: #fbf0d3;  --status-warning-edge: #e3c777;
+  --status-danger-fg:  #a0271e;  --status-danger-bg:  #fdebe9;  --status-danger-edge:  #efa9a3;
+  --status-info-fg:    #3d32a0;  --status-info-bg:    #ecebfc;  --status-info-edge:    #b7b2ee;
+  --status-pending-fg: #7a4f0d;  --status-pending-bg: #fbf0d3;  --status-pending-edge: #e3c777;
+  --status-neutral-fg: #3f4659;  --status-neutral-bg: #eceef2;  --status-neutral-edge: #c7ccd7;
+}
+[data-theme="dark"] {
+  --status-success-fg: #5ed4b0;  --status-success-bg: rgba(52, 211, 153, .14);  --status-success-edge: rgba(52, 211, 153, .4);
+  --status-warning-fg: #f0cf7e;  --status-warning-bg: rgba(224, 178, 74, .14);  --status-warning-edge: rgba(224, 178, 74, .4);
+  --status-danger-fg:  #f8a5a0;  --status-danger-bg:  rgba(248, 113, 113, .14); --status-danger-edge:  rgba(248, 113, 113, .4);
+  --status-info-fg:    #b8b3f5;  --status-info-bg:    rgba(123, 115, 228, .18); --status-info-edge:    rgba(123, 115, 228, .45);
+  --status-pending-fg: #f0cf7e;  --status-pending-bg: rgba(224, 178, 74, .14);  --status-pending-edge: rgba(224, 178, 74, .4);
+  --status-neutral-fg: #c3cad8;  --status-neutral-bg: rgba(195, 202, 216, .10); --status-neutral-edge: rgba(195, 202, 216, .3);
+}
+
+/* One status chip for the whole signed-in app: <span class="lm-status" data-tone="success"> */
+.lm-status {
+  --_fg: var(--status-neutral-fg); --_bg: var(--status-neutral-bg); --_edge: var(--status-neutral-edge);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid var(--_edge);
+  border-radius: var(--radius-pill);
+  background: var(--_bg);
+  color: var(--_fg);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+.lm-status[data-tone="success"] { --_fg: var(--status-success-fg); --_bg: var(--status-success-bg); --_edge: var(--status-success-edge); }
+.lm-status[data-tone="warning"] { --_fg: var(--status-warning-fg); --_bg: var(--status-warning-bg); --_edge: var(--status-warning-edge); }
+.lm-status[data-tone="danger"]  { --_fg: var(--status-danger-fg);  --_bg: var(--status-danger-bg);  --_edge: var(--status-danger-edge); }
+.lm-status[data-tone="info"]    { --_fg: var(--status-info-fg);    --_bg: var(--status-info-bg);    --_edge: var(--status-info-edge); }
+.lm-status[data-tone="pending"] { --_fg: var(--status-pending-fg); --_bg: var(--status-pending-bg); --_edge: var(--status-pending-edge); }
+
+/* ============================================================
+   TEACHER PORTAL — SURFACES, EDGES, ELEVATION
+   Scoped to .app-shell[data-portal="teacher"] (set by AppShell for the TEACHER
+   role) so the marketing homepage, auth pages and the student routes keep
+   their palette.
+
+   Measured on the unmodified build:
+   · card border  rgba(indigo,.10) over white      1.22:1  panels dissolve into the page
+   · inner tiles  border-border/40–60              ~1.1:1  effectively invisible
+   · text-success / -warning / -danger on their own 10% tint
+                                                   3.09 / 2.42 / 3.59:1  all fail AA
+   · active sidebar row (gold 10% tint)            1.09:1 against the sidebar
+   ============================================================ */
+.app-shell[data-portal="teacher"] {
+  /* Cards and dividers ≥ 1.4:1, hover/strong edges ≥ 1.8:1, form-control
+     edges ≥ 3:1 (WCAG 1.4.11). */
+  --border:          rgba(35, 29, 94, .18);
+  --border-strong:   rgba(35, 29, 94, .30);
+  --border-control:  rgba(35, 29, 94, .52);
+  /* The Tailwind utilities read --color-border*, which :root resolved to the
+     default edge values before this scope existed; restate them here. */
+  --color-border:         var(--border);
+  --color-border-strong:  var(--border-strong);
+  --color-border-control: var(--border-control);
+
+  /* Panels lift off the cream page with a crisper two-part shadow. */
+  --shadow-level-1:  0 1px 2px rgba(35, 29, 94, .08), 0 6px 18px -10px rgba(35, 29, 94, .22);
+  --shadow-level-2:  0 2px 4px rgba(35, 29, 94, .08), 0 14px 30px -14px rgba(35, 29, 94, .30);
+
+  /* Shared Badge/Button/Input components read these legacy names for text
+     colour; inside the teacher portal they resolve to the AA-safe shades.
+     (var() is resolved where declared, so each alias is restated here.) */
+  --success: var(--status-success-fg);
+  --warning: var(--status-warning-fg);
+  --danger:  var(--status-danger-fg);
+  --info:    var(--status-info-fg);
+  --color-success: var(--status-success-fg);
+  --color-warning: var(--status-warning-fg);
+  --color-danger:  var(--status-danger-fg);
+  --color-info:    var(--status-info-fg);
+  --color-trust:   var(--status-success-fg);
+  --color-alert:   var(--status-danger-fg);
+}
+[data-theme="dark"] .app-shell[data-portal="teacher"] {
+  --border:          rgba(248, 244, 234, .14);
+  --border-strong:   rgba(248, 244, 234, .26);
+  --border-control:  rgba(248, 244, 234, .46);
+  --color-border:         var(--border);
+  --color-border-strong:  var(--border-strong);
+  --color-border-control: var(--border-control);
+  --shadow-level-1:  none;
+  --shadow-level-2:  none;
+}
+
+/* Text fields, selects and textareas: a 3:1 edge so the control is findable. */
+.app-shell[data-portal="teacher"] :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]), select, textarea):not([aria-invalid="true"]) {
+  border-color: var(--border-control);
 }
 
 @utility focus-ring {

@@ -16,10 +16,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
+import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
@@ -95,11 +96,11 @@ type TeacherInvoiceItem = {
 // Earnings, commission and payouts are stored in coins (1 coin = ₹1), not paise.
 const formatCurrency = formatCoinRupees;
 
-const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; color: string; badge: "warning" | "info" | "success" | "danger" }> = {
-  PENDING: { label: "Pending", icon: Clock, color: "text-warning", badge: "warning" },
-  PROCESSING: { label: "Processing", icon: Clock, color: "text-brand", badge: "info" },
-  PAID: { label: "Paid", icon: CheckCircle2, color: "text-trust", badge: "success" },
-  FAILED: { label: "Failed", icon: XCircle, color: "text-danger", badge: "danger" },
+const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; tone: "pending" | "info" | "success" | "danger"; box: string }> = {
+  PENDING: { label: "Pending", icon: Clock, tone: "pending", box: "bg-[var(--status-pending-bg)] text-[var(--status-pending-fg)]" },
+  PROCESSING: { label: "Processing", icon: Clock, tone: "info", box: "bg-[var(--status-info-bg)] text-[var(--status-info-fg)]" },
+  PAID: { label: "Paid", icon: CheckCircle2, tone: "success", box: "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]" },
+  FAILED: { label: "Failed", icon: XCircle, tone: "danger", box: "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]" },
 };
 
 export default function TeacherEarnings() {
@@ -113,8 +114,13 @@ export default function TeacherEarnings() {
   // Minutes east of UTC, so today / this week / this month begin at the teacher's midnight.
   const tz = React.useMemo(() => -new Date().getTimezoneOffset(), []);
   const earningsResource = useJsonResource<EarningsData>(`/api/teachers/earnings?tz=${tz}`, { staleMs: 30_000 });
-  const walletResource = useJsonResource<WalletData>("/api/teachers/wallet", { staleMs: 30_000 });
-  const invoicesResource = useJsonResource<{ invoices: TeacherInvoiceItem[] }>("/api/invoices", { staleMs: 30_000 });
+  // The wallet and invoices are shown only on the Coin Wallet tab, and the
+  // database answers one query at a time, so requesting them on mount made the
+  // default tab wait behind two responses it never displays. They load when the
+  // tab opens (and stay cached after that).
+  const walletTab = activeTab === "wallet";
+  const walletResource = useJsonResource<WalletData>("/api/teachers/wallet", { staleMs: 30_000, enabled: walletTab });
+  const invoicesResource = useJsonResource<{ invoices: TeacherInvoiceItem[] }>("/api/invoices", { staleMs: 30_000, enabled: walletTab });
   const earnings = earningsResource.data;
   const wallet = walletResource.data;
   const invoices = invoicesResource.data?.invoices ?? [];
@@ -161,7 +167,7 @@ export default function TeacherEarnings() {
 
   const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<string | null>(null);
   const [invoiceDownloadError, setInvoiceDownloadError] = React.useState<string | null>(null);
-  const isStale = earningsResource.isStale || walletResource.isStale;
+  const isStale = earningsResource.isStale || (walletTab && walletResource.isStale);
   const retry = () => {
     void earningsResource.refetch();
     void walletResource.refetch();
@@ -196,8 +202,17 @@ export default function TeacherEarnings() {
   // A skeleton only on a first visit with nothing cached.
   if (earningsResource.isLoading) {
     return (
-      <div className="py-8">
-        <DashboardSkeleton />
+      <div className="flex flex-col gap-6 pb-16" aria-busy="true" aria-label="Loading earnings">
+        <div>
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="mt-3 h-5 w-72" />
+        </div>
+        <Skeleton className="h-11 w-72" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <SkeletonCard className="h-[210px] md:col-span-2" />
+          <SkeletonCard className="h-[210px]" />
+        </div>
+        <SkeletonCard className="h-[260px]" />
       </div>
     );
   }
@@ -205,12 +220,12 @@ export default function TeacherEarnings() {
   if (!earnings) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <Card className="max-w-md w-full border border-border/50 shadow-sm bg-surface">
+        <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-alert/10 flex items-center justify-center mx-auto mb-4 border border-alert/20">
-              <AlertCircle className="w-8 h-8 text-alert" />
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)]">
+              <AlertCircle className="h-7 w-7 text-alert" aria-hidden="true" />
             </div>
-            <h2 className="text-[20px] font-display font-bold text-text mb-2 leading-tight">Unable to load earnings</h2>
+            <h2 className="mb-2 text-[20px] font-bold leading-tight text-text">Unable to load earnings</h2>
             <p className="text-[14px] text-text-muted">Check your connection and try again.</p>
             <Button variant="primary" className="mt-5" onClick={retry}>Try again</Button>
           </CardContent>
@@ -225,84 +240,63 @@ export default function TeacherEarnings() {
     <div className="space-y-6 pb-16 h-full flex flex-col">
       {isStale && <StaleDataNotice onRetry={retry} updatedAt={earningsResource.updatedAt} />}
 
-      {/* ── HEADER ─────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="lm-page-title">
-            Earnings & Wallet
-          </h1>
-          <p className="text-base text-text-muted mt-1">
-            Track your income and manage your coins
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Earnings & Wallet" description="Track your income and manage your coins" />
 
-      {/* ── TABS ───────────────────────────────────── */}
-      <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
-        <button
-          onClick={() => setActiveTab("earnings")}
-          className={`px-5 py-3.5 font-semibold text-[14px] transition-all relative flex items-center gap-2 ${
-            activeTab === "earnings" ? "text-brand" : "text-text-muted hover:text-text"
-          }`}
-        >
-          <Banknote className="w-4 h-4" /> Earnings
-          {activeTab === "earnings" && <span className="absolute bottom-0 left-0 w-full h-[3px] rounded-t-full bg-brand" />}
-        </button>
-        <button
-          onClick={() => setActiveTab("wallet")}
-          className={`px-5 py-3.5 font-semibold text-[14px] transition-all relative flex items-center gap-2 ${
-            activeTab === "wallet" ? "text-brand" : "text-text-muted hover:text-text"
-          }`}
-        >
-          <Coins className="w-4 h-4" /> Coin Wallet
-          {activeTab === "wallet" && <span className="absolute bottom-0 left-0 w-full h-[3px] rounded-t-full bg-brand" />}
-        </button>
-      </div>
+      <Tabs
+        label="Earnings sections"
+        idPrefix="earnings"
+        variant="underline"
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { value: "earnings", label: "Earnings", icon: Banknote },
+          { value: "wallet", label: "Coin Wallet", icon: Coins },
+        ]}
+      />
 
       {/* ── CONTENT ────────────────────────────────── */}
       {activeTab === "earnings" ? (
-        <div className="space-y-6">
+        <div className="space-y-6" role="tabpanel" id={tabPanelId("earnings", "earnings")} aria-labelledby={tabId("earnings", "earnings")}>
           {/* Earnings Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Total Earnings */}
-            <Card className="md:col-span-2 bg-gradient-to-br from-[#231d5e] to-[#5046c8] text-white border-none shadow-level-2 overflow-hidden relative">
-              <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-white/10 blur-[60px] pointer-events-none" />
+            <Card className="border-gold/30 bg-navy text-cream shadow-level-2 md:col-span-2">
               <CardContent className="p-6">
-                <div className="flex items-center gap-2 text-white/80 text-[12px] font-bold uppercase tracking-widest mb-3">
-                  <Banknote className="w-4 h-4" /> Total Earnings
+                <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-cream/80">
+                  <Banknote className="h-4 w-4 text-gold" aria-hidden="true" /> Total earnings
                 </div>
-                <div className="text-[48px] font-display font-bold tabular-nums tracking-tight leading-none mb-1">
+                <div className="lm-figure mb-1 text-[40px] font-bold leading-none sm:text-[48px]">
                   {formatCurrency(summary.totalEarnings)}
                 </div>
-                <div className="text-[13px] text-white/80 font-medium">
+                <div className="text-[13px] font-medium text-cream/80">
                   {summary.totalClasses} classes
                 </div>
-                <div className="mt-6 pt-5 border-t border-white/20 grid grid-cols-3 gap-4">
-                  <div>
-                    <div className="text-[16px] font-bold">{formatCurrency(summary.today.earnings)}</div>
-                    <div className="text-[11px] text-white/60 font-semibold uppercase mt-0.5">Today ({summary.today.classes})</div>
-                  </div>
-                  <div>
-                    <div className="text-[16px] font-bold">{formatCurrency(summary.thisWeek.earnings)}</div>
-                    <div className="text-[11px] text-white/60 font-semibold uppercase mt-0.5">Week ({summary.thisWeek.classes})</div>
-                  </div>
-                  <div>
-                    <div className="text-[16px] font-bold">{formatCurrency(summary.thisMonth.earnings)}</div>
-                    <div className="text-[11px] text-white/60 font-semibold uppercase mt-0.5">Month ({summary.thisMonth.classes})</div>
-                  </div>
-                </div>
+                <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-cream/25 pt-5">
+                  {[
+                    { label: "Today", ...summary.today },
+                    { label: "Week", ...summary.thisWeek },
+                    { label: "Month", ...summary.thisMonth },
+                  ].map((p) => (
+                    <div key={p.label}>
+                      <dd className="lm-figure text-[16px] font-bold">{formatCurrency(p.earnings)}</dd>
+                      <dt className="mt-0.5 text-[12px] font-semibold text-cream/75">
+                        {p.label} ({p.classes})
+                      </dt>
+                    </div>
+                  ))}
+                </dl>
               </CardContent>
             </Card>
 
-            {/* What can actually be withdrawn */}
-            <Card className="border border-border/50 shadow-sm bg-trust/5 hover:border-trust/30 transition-colors">
-              <CardContent className="p-5 flex flex-col justify-center h-full text-center">
-                <div className="w-10 h-10 rounded-full bg-trust/10 flex items-center justify-center mx-auto mb-3">
-                  <TrendingUp className="w-5 h-5 text-trust" />
+            {/* What can actually be withdrawn: released earnings minus payouts */}
+            <Card className="border-[var(--status-success-edge)] bg-[var(--status-success-bg)]">
+              <CardContent className="flex h-full flex-col justify-center p-5 text-center">
+                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-[var(--status-success-fg)] ring-1 ring-[var(--status-success-edge)]">
+                  <TrendingUp className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-trust/80 mb-1">Available to withdraw</div>
-                <div className="text-[28px] font-display font-bold text-text leading-tight">{formatCurrency(balances?.available ?? 0)}</div>
-                <div className="text-[12px] text-text-muted mt-2 font-medium bg-surface px-2 py-1 rounded-md mx-auto border border-border/50">
+                <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--status-success-fg)]">Available to withdraw</div>
+                <div className="lm-figure text-[28px] font-bold leading-tight text-text">{formatCurrency(balances?.available ?? 0)}</div>
+                <div className="mx-auto mt-2 rounded-md border border-border bg-surface px-2 py-1 text-[12px] font-medium text-text-muted">
                   After the {PLATFORM_COMMISSION_PCT}% platform fee
                 </div>
               </CardContent>
@@ -312,26 +306,26 @@ export default function TeacherEarnings() {
           {/* Where the rest of the money is: held, expected, or already paid */}
           {balances && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Card className="border border-border/50 shadow-sm">
+              <Card>
                 <CardContent className="p-5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-text-subtle mb-1">Pending earnings</div>
-                  <div className="text-[24px] font-display font-bold text-text">{formatCurrency(balances.pending)}</div>
+                  <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Pending earnings</div>
+                  <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.pending)}</div>
                   <p className="text-[12px] text-text-muted mt-1">Earned from taught classes; released after a short hold.</p>
                 </CardContent>
               </Card>
-              <Card className="border border-border/50 shadow-sm">
+              <Card>
                 <CardContent className="p-5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-text-subtle mb-1">Upcoming class earnings</div>
-                  <div className="text-[24px] font-display font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
+                  <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Upcoming class earnings</div>
+                  <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
                   <p className="text-[12px] text-text-muted mt-1">
                     Expected from {balances.upcoming.classes} paid {balances.upcoming.classes === 1 ? "class" : "classes"}. Not earned until taught.
                   </p>
                 </CardContent>
               </Card>
-              <Card className="border border-border/50 shadow-sm">
+              <Card>
                 <CardContent className="p-5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-text-subtle mb-1">Paid out</div>
-                  <div className="text-[24px] font-display font-bold text-text">{formatCurrency(balances.paidOut)}</div>
+                  <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Paid out</div>
+                  <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.paidOut)}</div>
                   <p className="text-[12px] text-text-muted mt-1">Total sent to you so far.</p>
                 </CardContent>
               </Card>
@@ -341,19 +335,19 @@ export default function TeacherEarnings() {
           <EarningsHistoryPanel />
 
           {/* Payout History */}
-          <Card className="border border-border/50 shadow-sm">
-            <CardHeader className="pb-4 border-b border-border/40">
-              <CardTitle className="text-[18px] font-display font-bold text-text flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-brand opacity-80" /> Payout History
-              </CardTitle>
+          <Card>
+            <CardHeader className="border-b border-border pb-4">
+              <h2 className="flex items-center gap-2 text-[18px] font-bold leading-none text-text">
+                <Calendar className="h-5 w-5 text-brand" aria-hidden="true" /> Payout history
+              </h2>
             </CardHeader>
             <CardContent className="p-4">
               {payouts.length === 0 ? (
                 <div className="py-16 flex flex-col items-center justify-center text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-surface-inset flex items-center justify-center mx-auto mb-4 border border-border/40">
-                    <Banknote className="w-8 h-8 text-text-subtle" />
+                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-surface-inset">
+                    <Banknote className="h-7 w-7 text-text-muted" aria-hidden="true" />
                   </div>
-                  <h3 className="text-[18px] font-bold text-text mb-2">No payouts yet</h3>
+                  <h3 className="mb-2 text-[18px] font-bold text-text">No payouts yet</h3>
                   <p className="text-[14px] text-text-muted">Payouts are processed automatically bi-weekly.</p>
                 </div>
               ) : (
@@ -361,12 +355,12 @@ export default function TeacherEarnings() {
                   {payouts.map((payout) => {
                     const st = PAYOUT_STATUS[payout.status] || PAYOUT_STATUS.PENDING;
                     return (
-                      <div key={payout.id} className="flex items-center gap-4 p-3.5 rounded-xl bg-surface-inset/50 hover:bg-surface-inset border border-border/40 transition-colors">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm bg-surface ${st.color}`}>
-                          <st.icon className="w-5 h-5" />
+                      <div key={payout.id} className="flex items-center gap-4 rounded-lg border border-border bg-surface-inset p-3.5">
+                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${st.box}`}>
+                          <st.icon className="h-5 w-5" aria-hidden="true" />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-[16px] text-text mb-0.5 truncate font-display">
+                        <div className="min-w-0 flex-1">
+                          <div className="lm-figure mb-0.5 truncate text-[16px] font-bold text-text">
                             {formatCurrency(payout.amount)}
                           </div>
                           <div className="text-[12px] text-text-muted font-medium">
@@ -375,10 +369,10 @@ export default function TeacherEarnings() {
                           </div>
                         </div>
                         <div className="flex flex-col items-end gap-1 shrink-0">
-                          <Badge variant={st.badge} className="text-[10px] uppercase font-bold tracking-wider py-0.5 px-2">
+                          <span className="lm-status" data-tone={st.tone}>
                             {st.label}
-                          </Badge>
-                          <div className="text-[11px] text-text-subtle font-medium">
+                          </span>
+                          <div className="text-[12px] font-medium text-text-muted">
                             {new Date(payout.createdAt).toLocaleDateString("en-IN")}
                           </div>
                         </div>
@@ -391,46 +385,65 @@ export default function TeacherEarnings() {
           </Card>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6" role="tabpanel" id={tabPanelId("earnings", "wallet")} aria-labelledby={tabId("earnings", "wallet")}>
           {/* Coin Wallet */}
+          {!wallet && walletResource.isLoading && (
+            <div className="space-y-6" aria-busy="true" aria-label="Loading wallet">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <SkeletonCard className="h-[150px]" />
+                <SkeletonCard className="h-[150px] md:col-span-2" />
+              </div>
+              <SkeletonCard className="h-[220px]" />
+            </div>
+          )}
+          {!wallet && !walletResource.isLoading && (
+            <Card>
+              <CardContent className="flex flex-col items-center py-12 text-center">
+                <AlertCircle className="mb-3 h-8 w-8 text-alert" aria-hidden="true" />
+                <p className="text-[15px] font-semibold text-text">We couldn&apos;t load your wallet</p>
+                <p className="mb-5 mt-1 text-[13px] text-text-muted">Check your connection and try again.</p>
+                <Button variant="outline" onClick={() => void walletResource.refetch()}>Try again</Button>
+              </CardContent>
+            </Card>
+          )}
           {wallet && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Balance */}
-                <Card className="bg-gradient-to-br from-gold to-gold-soft text-white border-none shadow-level-2">
+                <Card className="border-gold/30 bg-navy text-cream shadow-level-2">
                   <CardContent className="p-6">
-                    <div className="flex items-center gap-2 text-white/80 text-[12px] font-bold uppercase tracking-widest mb-3">
-                      <Coins className="w-4 h-4" /> Coin Balance
+                    <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-cream/80">
+                      <Coins className="h-4 w-4 text-gold" aria-hidden="true" /> Coin balance
                     </div>
-                    <div className="flex items-baseline gap-2 mb-2">
-                      <span className="font-display text-[48px] font-bold tabular-nums tracking-tight leading-none drop-shadow-sm">
+                    <div className="mb-2 flex items-baseline gap-2">
+                      <span className="lm-figure text-[40px] font-bold leading-none sm:text-[48px]">
                         {formatCoins(wallet.balance)}
                       </span>
-                      <Coins className="h-5 w-5 opacity-80" aria-hidden="true" />
+                      <Coins className="h-5 w-5 text-gold" aria-hidden="true" />
                     </div>
-                    <div className="text-[13px] text-white/80 font-medium">Available coins for demos</div>
+                    <div className="text-[13px] font-medium text-cream/80">Available coins for demos</div>
                   </CardContent>
                 </Card>
 
                 {/* How Coins Work */}
-                <Card className="md:col-span-2 border border-border/50 shadow-sm bg-surface">
-                  <CardHeader className="pb-2 border-b border-border/40">
-                    <CardTitle className="text-[16px] font-bold text-text">How Coins Work</CardTitle>
+                <Card className="md:col-span-2">
+                  <CardHeader className="border-b border-border pb-3">
+                    <h2 className="text-[16px] font-bold leading-none text-text">How coins work</h2>
                   </CardHeader>
                   <CardContent className="pt-4 text-[13px] text-text-muted space-y-3">
                     <p className="font-medium text-text">Coins are used on the platform for:</p>
                     <ul className="space-y-2">
                       <li className="flex items-start gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5 shrink-0" />
+                        <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-strong" aria-hidden="true" />
                         <span><strong className="text-text">Demo Classes</strong> — Students use coins to book trial slots with you.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5 shrink-0" />
+                        <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-strong" aria-hidden="true" />
                         <span><strong className="text-text">Student Outreach</strong> — You can use coins to message prospective students.</span>
                       </li>
                     </ul>
-                    <div className="bg-surface-inset px-3 py-2 rounded-lg mt-4 border border-border/40 flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-brand" />
+                    <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-surface-inset px-3 py-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                       <span className="text-[12px] font-medium">Standard class payments are processed in fiat currency via bank transfer.</span>
                     </div>
                   </CardContent>
@@ -438,17 +451,17 @@ export default function TeacherEarnings() {
               </div>
 
               {/* Transactions */}
-              <Card className="border border-border/50 shadow-sm">
-                <CardHeader className="pb-4 border-b border-border/40">
-                  <CardTitle className="text-[18px] font-display font-bold text-text flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-brand opacity-80" /> Coin Transactions
-                  </CardTitle>
+              <Card>
+                <CardHeader className="border-b border-border pb-4">
+                  <h2 className="flex items-center gap-2 text-[18px] font-bold leading-none text-text">
+                    <Clock className="h-5 w-5 text-brand" aria-hidden="true" /> Coin transactions
+                  </h2>
                 </CardHeader>
                 <CardContent className="p-4">
                   {transactions.length === 0 ? (
                     <div className="py-16 flex flex-col items-center justify-center text-center">
-                      <div className="w-16 h-16 rounded-2xl bg-surface-inset flex items-center justify-center mx-auto mb-4 border border-border/40">
-                        <Coins className="w-8 h-8 text-text-subtle" />
+                      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-surface-inset">
+                        <Coins className="h-7 w-7 text-text-muted" aria-hidden="true" />
                       </div>
                       <h3 className="text-[18px] font-bold text-text mb-2">No transactions yet</h3>
                       <p className="text-[14px] text-text-muted">Coin activity will appear here.</p>
@@ -458,9 +471,9 @@ export default function TeacherEarnings() {
                       {transactions.map((tx) => {
                         const isPositive = tx.amount > 0;
                         return (
-                          <div key={tx.id} className="flex items-center gap-4 p-3.5 rounded-xl bg-surface-inset/50 hover:bg-surface-inset border border-border/40 transition-colors">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${isPositive ? "bg-trust/10 text-trust" : "bg-text/5 text-text-muted"}`}>
-                              {isPositive ? <ArrowDownRight className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
+                          <div key={tx.id} className="flex items-center gap-4 rounded-lg border border-border bg-surface-inset p-3.5">
+                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${isPositive ? "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]" : "bg-surface text-text-muted ring-1 ring-border"}`}>
+                              {isPositive ? <ArrowDownRight className="h-5 w-5" aria-hidden="true" /> : <ArrowUpRight className="h-5 w-5" aria-hidden="true" />}
                             </div>
                             
                             <div className="flex-1 min-w-0">
@@ -473,9 +486,9 @@ export default function TeacherEarnings() {
                               </div>
                             </div>
                             
-                            <div className={`text-[16px] font-bold flex items-center gap-1 font-display tracking-tight ${isPositive ? "text-trust" : "text-text"}`}>
+                            <div className={`lm-figure flex items-center gap-1 text-[16px] font-bold ${isPositive ? "text-[var(--status-success-fg)]" : "text-text"}`}>
                               {formatCoins(tx.amount, { signed: true })}
-                              <Coins className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+                              <Coins className="h-3.5 w-3.5" aria-hidden="true" />
                             </div>
                           </div>
                         );
@@ -485,7 +498,7 @@ export default function TeacherEarnings() {
                   {nextCursor && (
                     <div className="pt-4 text-center">
                       {olderError && (
-                        <p className="mb-2 text-[12px] font-medium text-danger" role="alert">
+                        <p className="mb-2 text-[13px] font-medium text-[var(--status-danger-fg)]" role="alert">
                           Could not load older transactions. Please try again.
                         </p>
                       )}
@@ -503,15 +516,15 @@ export default function TeacherEarnings() {
               </Card>
 
               {/* Invoices & Receipts */}
-              <Card className="border border-border/50 shadow-sm">
-                <CardHeader className="pb-4 border-b border-border/40">
-                  <CardTitle className="text-[18px] font-display font-bold text-text flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-brand opacity-80" /> Invoices &amp; Receipts
-                  </CardTitle>
+              <Card>
+                <CardHeader className="border-b border-border pb-4">
+                  <h2 className="flex items-center gap-2 text-[18px] font-bold leading-none text-text">
+                    <FileText className="h-5 w-5 text-brand" aria-hidden="true" /> Invoices &amp; receipts
+                  </h2>
                 </CardHeader>
                 <CardContent className="p-4">
                   {invoiceDownloadError && (
-                    <div className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-[12px] font-medium text-danger" role="alert">
+                    <div className="mb-3 rounded-lg border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)] px-3 py-2 text-[13px] font-medium text-[var(--status-danger-fg)]" role="alert">
                       {invoiceDownloadError}
                     </div>
                   )}
@@ -522,7 +535,7 @@ export default function TeacherEarnings() {
                   ) : (
                     <div className="space-y-2">
                       {invoices.map((inv) => (
-                        <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-inset/50 border border-border/40">
+                        <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-inset p-3.5">
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-[14px] text-text truncate">
                               {inv.invoiceNumber} · {inv.description}
@@ -532,9 +545,9 @@ export default function TeacherEarnings() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Badge variant={inv.emailStatus === "SENT" ? "success" : "info"}>
+                            <span className="lm-status" data-tone={inv.emailStatus === "SENT" ? "success" : "info"}>
                               {inv.emailStatus === "SENT" ? "Emailed" : inv.status}
-                            </Badge>
+                            </span>
                             <Button
                               variant="outline"
                               size="sm"

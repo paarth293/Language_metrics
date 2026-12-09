@@ -1,0 +1,589 @@
+{
+ "label": "before",
+ "baseUrl": "http://localhost:3100",
+ "at": "2026-12-09T07:12:20.476Z",
+ "cold": {
+  "dashboard": {
+   "runs": 5,
+   "ttfb": 12,
+   "fcp": 276,
+   "lcp": 992,
+   "contentReady": 949,
+   "clsRuns": [
+    0.0283,
+    0.0283,
+    0.0283,
+    0.0283,
+    0.0283
+   ],
+   "cls": 0.0283,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 51ms",
+    "/api/teachers/dashboard 224ms",
+    "/api/teachers/notifications/unread-count 347ms"
+   ]
+  },
+  "schedule": {
+   "runs": 5,
+   "ttfb": 11,
+   "fcp": 248,
+   "lcp": 248,
+   "contentReady": 781,
+   "clsRuns": [
+    0.286,
+    0.286,
+    0.286,
+    0.286,
+    0.286
+   ],
+   "cls": 0.286,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 45ms",
+    "/api/teachers/schedule 242ms",
+    "/api/teachers/notifications/unread-count 395ms"
+   ]
+  },
+  "sessions": {
+   "runs": 5,
+   "ttfb": 10,
+   "fcp": 212,
+   "lcp": 832,
+   "contentReady": 817,
+   "clsRuns": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "cls": 0.0004,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 43ms",
+    "/api/teachers/schedule 355ms",
+    "/api/teachers/notifications/unread-count 516ms"
+   ]
+  },
+  "students": {
+   "runs": 5,
+   "ttfb": 10,
+   "fcp": 204,
+   "lcp": 520,
+   "contentReady": 975,
+   "clsRuns": [
+    0.0742,
+    0.0742,
+    0.0742,
+    0.0742,
+    0.0742
+   ],
+   "cls": 0.0742,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 266ms",
+    "/api/teachers/students 559ms",
+    "/api/teachers/notifications/unread-count 591ms"
+   ]
+  },
+  "chat": {
+   "runs": 5,
+   "ttfb": 11,
+   "fcp": 224,
+   "lcp": 1384,
+   "contentReady": 1359,
+   "clsRuns": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "cls": 0.0004,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 48ms",
+    "/api/teachers/notifications/unread-count 366ms",
+    "/api/teachers/chat 782ms"
+   ]
+  },
+  "earnings": {
+   "runs": 5,
+   "ttfb": 10,
+   "fcp": 216,
+   "lcp": 1112,
+   "contentReady": 1084,
+   "clsRuns": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "cls": 0.0004,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 5,
+   "api": [
+    "/api/auth/me 47ms",
+    "/api/teachers/earnings 590ms",
+    "/api/teachers/wallet 969ms",
+    "/api/teachers/notifications/unread-count 1135ms",
+    "/api/invoices 1360ms"
+   ]
+  },
+  "profile": {
+   "runs": 5,
+   "ttfb": 9,
+   "fcp": 192,
+   "lcp": 1024,
+   "contentReady": 1008,
+   "clsRuns": [
+    0.0619,
+    0.0004,
+    0.0619,
+    0.0619,
+    0.0619
+   ],
+   "cls": 0.0619,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 44ms",
+    "/api/teachers/profile 528ms",
+    "/api/teachers/notifications/unread-count 688ms"
+   ]
+  },
+  "notifications": {
+   "runs": 5,
+   "ttfb": 11,
+   "fcp": 216,
+   "lcp": 1096,
+   "contentReady": 1072,
+   "clsRuns": [
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004,
+    0.0004
+   ],
+   "cls": 0.0004,
+   "jsRequests": 29,
+   "jsKBtransfer": 427,
+   "apiCalls": 3,
+   "api": [
+    "/api/auth/me 46ms",
+    "/api/teachers/notifications/unread-count 375ms",
+    "/api/teachers/notifications 614ms"
+   ]
+  }
+ },
+ "nav": [
+  {
+   "from": "dashboard",
+   "to": "schedule",
+   "firstVisit": true,
+   "ms": 361,
+   "apiCalls": 2,
+   "api": [
+    "/api/teachers/notifications/unread-count",
+    "/api/teachers/schedule"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "schedule",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 35,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "sessions",
+   "firstVisit": true,
+   "ms": 396,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/schedule"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "sessions",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 27,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "students",
+   "firstVisit": true,
+   "ms": 484,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/students"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "students",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 24,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "earnings",
+   "firstVisit": true,
+   "ms": 623,
+   "apiCalls": 3,
+   "api": [
+    "/api/teachers/earnings",
+    "/api/teachers/wallet",
+    "/api/invoices"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "earnings",
+   "to": "schedule",
+   "firstVisit": false,
+   "ms": 50,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "schedule",
+   "to": "chat",
+   "firstVisit": true,
+   "ms": 638,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/chat"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "chat",
+   "to": "profile",
+   "firstVisit": true,
+   "ms": 536,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/profile"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "profile",
+   "to": "notifications",
+   "firstVisit": true,
+   "ms": 466,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/notifications"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "notifications",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 36,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "schedule",
+   "firstVisit": false,
+   "ms": 45,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "schedule",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 36,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "sessions",
+   "firstVisit": false,
+   "ms": 12,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "sessions",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 21,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "students",
+   "firstVisit": false,
+   "ms": 16,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "students",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 21,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "earnings",
+   "firstVisit": false,
+   "ms": 13,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "earnings",
+   "to": "schedule",
+   "firstVisit": false,
+   "ms": 45,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "schedule",
+   "to": "chat",
+   "firstVisit": false,
+   "ms": 916,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/chat"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "chat",
+   "to": "profile",
+   "firstVisit": false,
+   "ms": 29,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "profile",
+   "to": "notifications",
+   "firstVisit": false,
+   "ms": 18,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "notifications",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 27,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "schedule",
+   "firstVisit": false,
+   "ms": 59,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "schedule",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 40,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "sessions",
+   "firstVisit": false,
+   "ms": 16,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "sessions",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 31,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "students",
+   "firstVisit": false,
+   "ms": 10,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "students",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 29,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/dashboard"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "dashboard",
+   "to": "earnings",
+   "firstVisit": false,
+   "ms": 8,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "earnings",
+   "to": "schedule",
+   "firstVisit": false,
+   "ms": 45,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/schedule"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "schedule",
+   "to": "chat",
+   "firstVisit": false,
+   "ms": 618,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/chat"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "chat",
+   "to": "profile",
+   "firstVisit": false,
+   "ms": 23,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  },
+  {
+   "from": "profile",
+   "to": "notifications",
+   "firstVisit": false,
+   "ms": 13,
+   "apiCalls": 1,
+   "api": [
+    "/api/teachers/notifications"
+   ],
+   "rscRequests": 0
+  },
+  {
+   "from": "notifications",
+   "to": "dashboard",
+   "firstVisit": false,
+   "ms": 24,
+   "apiCalls": 0,
+   "api": [],
+   "rscRequests": 0
+  }
+ ],
+ "navSummary": {
+  "firstVisit": {
+   "n": 7,
+   "medianMs": 484,
+   "p95Ms": 638,
+   "maxMs": 638,
+   "apiCallsAvg": 1.43
+  },
+  "revisit": {
+   "n": 29,
+   "medianMs": 27,
+   "p95Ms": 618,
+   "maxMs": 916,
+   "apiCallsAvg": 0.17
+  },
+  "returnToDashboard": {
+   "n": 12,
+   "medianMs": 28,
+   "p95Ms": 40,
+   "maxMs": 40,
+   "apiCallsAvg": 0.08
+  }
+ },
+ "idleReturn": [
+  {
+   "page": "schedule",
+   "idleSec": 36,
+   "paintMs": 121,
+   "apiCalls": [
+    "/api/teachers/schedule 318ms"
+   ]
+  },
+  {
+   "page": "dashboard",
+   "idleSec": 36,
+   "paintMs": 35,
+   "apiCalls": [
+    "/api/teachers/dashboard 270ms"
+   ]
+  }
+ ],
+ "maxEventDurationMs": 0,
+ "eventCount": 0
+}

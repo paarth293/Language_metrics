@@ -2,12 +2,14 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Users, Search, Star, Calendar, AlertCircle, CheckCircle2, TrendingUp } from "lucide-react";
+import { Users, Star, Calendar, AlertCircle, CheckCircle2, TrendingUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
-import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchField } from "@/components/ui/SearchField";
+import { FilterChips } from "@/components/ui/FilterChips";
+import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
@@ -95,25 +97,24 @@ function TeacherStudents() {
     return Array.from(set).sort();
   }, [students]);
 
+  const levelItems = [{ value: "ALL", label: "All levels" }, ...levels.map((l) => ({ value: l, label: l }))];
+
   return (
-    <div className="space-y-6 pb-16 h-full flex flex-col">
+    <div className="flex flex-col gap-6 pb-16">
       {isStale && <StaleDataNotice onRetry={() => void refetch()} updatedAt={updatedAt} />}
 
-      {/* ── HEADER ─────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="lm-page-title">
-            My Students
-          </h1>
-          <p className="text-base text-text-muted mt-1">
-            <span className="font-semibold text-brand">{students.length}</span> active student{students.length !== 1 ? "s" : ""}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="My Students"
+        description={
+          <>
+            <span className="font-semibold text-text">{students.length}</span> active student{students.length !== 1 ? "s" : ""}
+          </>
+        }
+      />
 
       {/* ── SUMMARY STATS ──────────────────────────── */}
       {students.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+        <section aria-label="Student summary" className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
           <MetricCard
             icon={Users}
             label="Students"
@@ -142,135 +143,104 @@ function TeacherStudents() {
             accentColor="var(--color-brand)"
             accentBg="var(--color-brand-subtle)"
           />
-        </div>
+        </section>
       )}
 
       {/* ── SEARCH & FILTER ────────────────────────── */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 shadow-sm rounded-xl overflow-hidden border border-border/60 bg-surface">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-brand opacity-60" />
-          <input
-            type="text"
-            placeholder="Search students by name…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-12 border-none bg-transparent pl-11 pr-4 text-[14px] text-text placeholder:text-text-subtle focus:ring-0 focus:outline-none"
-          />
-        </div>
-        <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1 sm:pb-0">
-          <button
-            onClick={() => setLevelFilter("ALL")}
-            className={`px-4 h-12 rounded-xl text-[13px] font-bold tracking-wide uppercase whitespace-nowrap transition-all border shadow-sm ${
-              levelFilter === "ALL"
-                ? "bg-brand text-white border-brand"
-                : "bg-surface border-border/60 text-text-muted hover:border-brand/40"
-            }`}
-          >
-            All
-          </button>
-          {levels.map((l) => (
-            <button
-              key={l}
-              onClick={() => setLevelFilter(l)}
-              className={`px-4 h-12 rounded-xl text-[13px] font-bold tracking-wide uppercase whitespace-nowrap transition-all border shadow-sm ${
-                levelFilter === l
-                  ? "bg-brand text-white border-brand"
-                  : "bg-surface border-border/60 text-text-muted hover:border-brand/40"
-              }`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SearchField label="Search students by name" placeholder="Search students by name…" value={search} onChange={setSearch} className="flex-1" />
+        {levels.length > 0 && <FilterChips label="Filter by level" items={levelItems} value={levelFilter} onChange={setLevelFilter} />}
       </div>
 
       {/* ── STUDENTS LIST ──────────────────────────── */}
-      <div className="flex-1">
+      <div>
         {isLoading ? (
-          <div className="py-8">
-            <DashboardSkeleton />
+          // Same footprint as the loaded page (stat row, toolbar, card grid), so nothing jumps when data lands.
+          <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading students">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <SkeletonCard key={i} className="h-[112px] sm:h-[132px]" />
+              ))}
+            </div>
+            <Skeleton className="h-11 w-full" />
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 3 }, (_, i) => (
+                <SkeletonCard key={i} className="h-[300px]" />
+              ))}
+            </div>
           </div>
         ) : error && !data ? (
-          <div className="text-center py-20 bg-surface rounded-2xl border border-border">
-            <AlertCircle className="w-12 h-12 text-alert mx-auto mb-4" />
-            <p className="text-text font-semibold mb-1">Failed to load students</p>
-            <p className="text-text-muted text-[13px]">Check your connection and try again.</p>
-            {/* Refetch rather than reload the document: a reload tore down the
-                app shell and every other cached page along with it. */}
-            <Button variant="outline" className="mt-6" onClick={() => void refetch()}>Try Again</Button>
-          </div>
+          <Card>
+            <CardContent className="flex flex-col items-center py-16 text-center">
+              <AlertCircle className="mb-4 h-10 w-10 text-alert" aria-hidden="true" />
+              <p className="mb-1 text-[16px] font-semibold text-text">We couldn&apos;t load your students</p>
+              <p className="text-[14px] text-text-muted">Check your connection and try again.</p>
+              {/* Refetch rather than reload the document: a reload tore down the
+                  app shell and every other cached page along with it. */}
+              <Button variant="outline" className="mt-6" onClick={() => void refetch()}>Try again</Button>
+            </CardContent>
+          </Card>
         ) : filtered.length === 0 ? (
-          <Card className="border border-border/50 shadow-sm">
-            <CardContent className="py-20 flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-surface-inset flex items-center justify-center mb-4 border border-border/40">
-                <Users className="w-8 h-8 text-brand opacity-60" />
+          <Card>
+            <CardContent className="flex flex-col items-center py-16 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-surface-inset">
+                <Users className="h-7 w-7 text-brand" aria-hidden="true" />
               </div>
-              <h3 className="text-[18px] font-bold text-text mb-2">
+              <h2 className="mb-2 text-[18px] font-bold text-text">
                 {students.length === 0 ? "No students yet" : "No matches found"}
-              </h3>
-              <p className="text-[14px] text-text-muted max-w-[280px] mb-6">
+              </h2>
+              <p className="mb-6 max-w-[300px] text-[14px] text-text-muted">
                 {students.length === 0
                   ? "When students book classes with you, they will appear here."
                   : "Try adjusting your search terms or filters to see more results."}
               </p>
               {students.length > 0 && (
-                <Button variant="outline" className="shadow-sm" onClick={() => { setSearch(""); setLevelFilter("ALL"); }}>
-                  Clear Filters
+                <Button variant="outline" onClick={() => { setSearch(""); setLevelFilter("ALL"); }}>
+                  Clear filters
                 </Button>
               )}
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+          <ul aria-label="Students" className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
             {filtered.map((student) => {
               const initials = getInitials(student.name);
 
               return (
-                <Card key={student.id} className="overflow-hidden flex flex-col border border-border/50 hover:shadow-level-2 hover:border-brand/30 transition-all duration-300">
-                  <CardContent className="p-0 flex flex-col h-full">
-                    {/* Header: Student Info */}
-                    <div className="p-5 flex items-center gap-4 border-b border-border/40">
-                      <Avatar
-                        src={student.avatar || undefined}
-                        alt={student.name}
-                        initials={initials}
-                        size="lg"
-                        className="shrink-0"
-                      />
-
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-[16px] font-bold text-text truncate font-display mb-1">
-                          {student.name}
-                        </h3>
-                        <Badge variant="default" className="text-[10px] uppercase font-bold tracking-wider py-0.5 px-2 bg-brand/10 text-brand border-none">
-                          {student.level}
-                        </Badge>
+                <li key={student.id} className="min-w-0">
+                  <Card className="flex h-full flex-col overflow-hidden transition-shadow hover:shadow-level-2">
+                    {/* Header: student */}
+                    <div className="flex items-center gap-4 border-b border-border p-5">
+                      <Avatar src={student.avatar || undefined} alt={student.name} initials={initials} size="lg" className="shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <h2 className="mb-1.5 truncate text-[16px] font-bold leading-5 text-text">{student.name}</h2>
+                        <span className="lm-status" data-tone="info">{student.level}</span>
                       </div>
                     </div>
 
-                    {/* Stats Grid */}
-                    <div className="p-5 grid grid-cols-3 gap-2">
-                      <div className="bg-surface border border-border/50 rounded-xl p-3 text-center flex flex-col justify-center">
-                        <div className="text-[18px] font-bold text-text leading-tight">{student.completedClasses}</div>
-                        <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mt-1">Completed</div>
+                    {/* Stats: inset tiles, so they read against the white card */}
+                    <dl className="grid grid-cols-3 gap-2 p-5">
+                      <div className="flex flex-col justify-center rounded-lg bg-surface-inset p-3 text-center">
+                        <dt className="order-2 mt-1 text-[12px] font-semibold text-text-muted">Completed</dt>
+                        <dd className="order-1 text-[18px] font-bold leading-tight text-text lm-figure">{student.completedClasses}</dd>
                       </div>
-                      <div className="bg-surface border border-border/50 rounded-xl p-3 text-center flex flex-col justify-center">
-                        <div className="text-[18px] font-bold text-text leading-tight">{student.upcomingClasses}</div>
-                        <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mt-1">Upcoming</div>
+                      <div className="flex flex-col justify-center rounded-lg bg-surface-inset p-3 text-center">
+                        <dt className="order-2 mt-1 text-[12px] font-semibold text-text-muted">Upcoming</dt>
+                        <dd className="order-1 text-[18px] font-bold leading-tight text-text lm-figure">{student.upcomingClasses}</dd>
                       </div>
-                      <div className="bg-surface border border-border/50 rounded-xl p-3 text-center flex flex-col justify-center">
-                        <div className={`text-[18px] font-bold flex items-center justify-center gap-1 leading-tight ${student.rating ? "text-text" : "text-text-subtle"}`}>
-                          <Star className={`w-3.5 h-3.5 ${student.rating ? "text-action fill-action" : "text-text-subtle"}`} />
+                      <div className="flex flex-col justify-center rounded-lg bg-surface-inset p-3 text-center">
+                        <dt className="order-2 mt-1 text-[12px] font-semibold text-text-muted">Rating</dt>
+                        <dd className={`order-1 flex items-center justify-center gap-1 text-[18px] font-bold leading-tight lm-figure ${student.rating ? "text-text" : "text-text-muted"}`}>
+                          <Star className={`h-3.5 w-3.5 ${student.rating ? "fill-action text-action" : "text-text-muted"}`} aria-hidden="true" />
                           {student.rating ? student.rating.toFixed(1) : "–"}
-                        </div>
-                        <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mt-1">Rating</div>
+                        </dd>
                       </div>
-                    </div>
+                    </dl>
 
-                    {/* Footer Info */}
-                    <div className="mt-auto p-4 bg-surface-inset/30 flex items-center justify-between gap-3 text-[12px] font-medium border-t border-border/40">
+                    {/* Footer */}
+                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-border bg-surface-inset/60 p-4 text-[13px] font-medium">
                       <div className="flex min-w-0 items-center gap-1.5 text-text-muted">
-                        <Calendar className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                        <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">
                           {student.nextClassDate
                             ? `Next class ${formatNextClass(student.nextClassDate)}`
@@ -279,24 +249,23 @@ function TeacherStudents() {
                               : "No classes yet"}
                         </span>
                       </div>
-                      <div className="text-brand font-bold bg-brand/10 px-2.5 py-1 rounded-md">
+                      <div className="shrink-0 rounded-md bg-brand-subtle px-2.5 py-1 font-bold text-brand">
                         {formatRupees(student.totalSpent)}
                       </div>
                     </div>
 
-                    {/* Review Section */}
                     {student.reviewComment && (
-                      <div className="p-4 bg-action/5 border-t border-border/40 text-[13px] text-text-muted italic flex gap-2">
-                        <span className="text-gold-strong font-serif text-lg leading-none" aria-hidden>&ldquo;</span>
-                        <span className="leading-snug">{student.reviewComment}</span>
-                        <span className="text-gold-strong font-serif text-lg leading-none mt-auto" aria-hidden>&rdquo;</span>
-                      </div>
+                      <figure className="flex gap-2 border-t border-border bg-action-subtle p-4 text-[13px] italic text-text-muted">
+                        <span className="font-serif text-lg leading-none text-gold-strong" aria-hidden="true">&ldquo;</span>
+                        <blockquote className="leading-snug">{student.reviewComment}</blockquote>
+                        <span className="mt-auto font-serif text-lg leading-none text-gold-strong" aria-hidden="true">&rdquo;</span>
+                      </figure>
                     )}
-                  </CardContent>
-                </Card>
+                  </Card>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
     </div>
