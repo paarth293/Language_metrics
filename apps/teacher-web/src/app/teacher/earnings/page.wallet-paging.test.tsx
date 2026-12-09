@@ -6,7 +6,7 @@ import React from "react";
 const mocks = vi.hoisted(() => ({ fetchWithRefresh: vi.fn(), resources: {} as Record<string, unknown> }));
 
 vi.mock("@repo/ui/useResource", () => ({
-  useJsonResource: (url: string) => mocks.resources[url],
+  useJsonResource: (url: string) => mocks.resources[url.split("?")[0]!],
 }));
 vi.mock("@repo/ui/useStickyState", () => ({
   useStickyState: () => ["wallet", vi.fn()],

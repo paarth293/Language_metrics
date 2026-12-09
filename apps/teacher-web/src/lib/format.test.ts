@@ -3,6 +3,7 @@ import {
   formatCoins,
   formatCount,
   formatRating,
+  formatCoinRupees,
   formatRupees,
   formatRupeesCompact,
   formatRupeesExact,
@@ -105,5 +106,22 @@ describe("formatRating", () => {
   it("shows a placeholder when there are no reviews", () => {
     expect(formatRating(0)).toBe("—");
     expect(formatRating(null)).toBe("—");
+  });
+});
+
+describe("formatCoinRupees", () => {
+  it("shows coins as rupees one for one, where formatRupees would divide by 100", () => {
+    expect(formatCoinRupees(700)).toBe("₹700");
+    expect(formatRupees(700)).toBe("₹7");
+    expect(formatCoinRupees(1_234_567)).toBe("₹12,34,567");
+  });
+
+  it("keeps zero and rounds stray fractions, never printing -0 or NaN", () => {
+    expect(formatCoinRupees(0)).toBe("₹0");
+    expect(formatCoinRupees(-0)).toBe("₹0");
+    expect(formatCoinRupees(699.6)).toBe("₹700");
+    expect(formatCoinRupees("700")).toBe("₹700");
+    expect(formatCoinRupees(undefined)).toBe("—");
+    expect(formatCoinRupees(Number.NaN)).toBe("—");
   });
 });

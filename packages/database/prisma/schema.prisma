@@ -109,6 +109,7 @@ model TeacherProfile {
   payouts            Payout[]
   reviews            Review[]
   sessionBillings    SessionBilling[]
+  ledgerEntries      TeacherLedgerEntry[]
   documents          TeacherDocument[]
   user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   rates              TeacherRate[]
@@ -241,6 +242,7 @@ model Booking {
   sessions         ClassSession[]
   payments         Payment[]
   review           Review?
+  ledgerEntries    TeacherLedgerEntry[]
 
   @@index([studentId, status])
   @@index([teacherId, status])
@@ -294,6 +296,7 @@ model ClassSession {
   booking         Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   participants    LiveParticipantSession[]
   billing         SessionBilling?
+  ledgerEntries   TeacherLedgerEntry[]
 
   @@index([bookingId])
   @@index([scheduledStart])
@@ -434,6 +437,7 @@ model Payout {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   teacher        TeacherProfile @relation(fields: [teacherId], references: [userId])
+  ledgerEntries  TeacherLedgerEntry[]
 
   @@index([status])
   @@index([createdAt])
@@ -1006,4 +1010,66 @@ model PaymentOrder {
   @@index([userId])
   @@map("RazorpayOrder")
   @@index([status, createdAt])
+}
+
+enum TeacherLedgerKind {
+  /// A settled class: the teacher's share of what the student was charged.
+  CLASS_EARNING
+  /// Undoes (part of) an earlier CLASS_EARNING: refund, dispute, cancellation.
+  REVERSAL
+  /// A correction, e.g. a class re-settled for a different amount.
+  ADJUSTMENT
+  /// Money paid out to the teacher (negative `teacherAmount`), or returned
+  /// when a payout fails (positive).
+  PAYOUT
+}
+
+/// The teacher's earnings ledger. Append-only: a mistake is fixed with a
+/// REVERSAL or ADJUSTMENT row, never by editing or deleting history.
+///
+/// Amounts are signed integer coins (1 coin = INR 1, the unit `Booking` and
+/// `Payout` already use). The balance is the sum of `teacherAmount`; the
+/// platform's take is the sum of `commissionAmount`; for earning, reversal and
+/// adjustment rows `grossAmount = commissionAmount + teacherAmount`, so the
+/// three always reconcile. PENDING versus AVAILABLE is not stored: an earning
+/// is available once `availableAt` has passed, so nothing needs a job to flip
+/// it and the state can never be stale.
+///
+/// RLS: service role only write. Teachers read their own rows through the API.
+model TeacherLedgerEntry {
+  id               String                @id @default(uuid()) @db.Uuid
+  teacherId        String                @db.Uuid
+  kind             TeacherLedgerKind
+  bookingId        String?               @db.Uuid
+  classSessionId   String?               @db.Uuid
+  payoutId         String?               @db.Uuid
+  /// The CLASS_EARNING this row undoes, when it is a REVERSAL.
+  reversesEntryId  String?               @db.Uuid
+  /// Student payment attributed to this row (signed, same unit as the rest).
+  grossAmount      Int                   @default(0)
+  commissionPct    Int                   @default(0)
+  commissionAmount Int                   @default(0)
+  teacherAmount    Int
+  /// When the money may be paid out. Null for rows that never wait (payouts).
+  availableAt      DateTime?
+  /// De-duplication key. A retried webhook, a re-run reconciliation or a
+  /// concurrent settle reuses the key and the second insert is rejected.
+  idempotencyKey   String                @unique
+  /// SETTLEMENT, RECONCILIATION or ADMIN.
+  source           String
+  note             String?
+  createdAt        DateTime              @default(now())
+  teacher          TeacherProfile        @relation(fields: [teacherId], references: [userId], onDelete: Restrict)
+  booking          Booking?              @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  classSession     ClassSession?         @relation(fields: [classSessionId], references: [id], onDelete: Restrict)
+  payout           Payout?               @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  reversesEntry    TeacherLedgerEntry?   @relation("LedgerReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy       TeacherLedgerEntry[]  @relation("LedgerReversal")
+
+  @@index([teacherId, createdAt(sort: Desc)])
+  @@index([teacherId, availableAt])
+  @@index([classSessionId])
+  @@index([bookingId])
+  @@index([payoutId])
+  @@index([kind, createdAt])
 }
