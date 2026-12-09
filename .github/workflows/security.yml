@@ -258,6 +258,14 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           NODE_ENV: test
 
+      # `next dev` compiles a route on its first request, which can take longer than the
+      # 5s reachability probe at the top of each test script. Pay that cost here instead.
+      - name: Warm up dev server routes
+        run: |
+          for path in / /login /api/auth/login; do
+            curl -sS -L -o /dev/null --max-time 120 "http://localhost:3001$path" || true
+          done
+
       - name: Run dynamic security tests
         run: python tests/security/run_all.py --port 3001
         env:
