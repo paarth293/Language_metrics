@@ -258,6 +258,18 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           NODE_ENV: test
 
+      # `next dev` compiles a route on its first request, and the first test
+      # (CSRF) used to pay that cost inside a 5-15 second timeout and fail
+      # with a read timeout. Hit the pages and the login handler once, with a
+      # generous limit, so the tests measure the app and not the compiler. The
+      # status codes don't matter here, only that each route has been built.
+      - name: Warm up admin panel routes
+        run: |
+          for path in / /login; do
+            curl -sS -o /dev/null -L --max-time 120 "http://localhost:3001${path}" || true
+          done
+          curl -sS -o /dev/null --max-time 120 -X POST -d "" "http://localhost:3001/api/auth/login" || true
+
       - name: Run dynamic security tests
         run: python tests/security/run_all.py --port 3001
         env:
