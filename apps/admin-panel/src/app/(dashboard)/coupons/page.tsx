@@ -1,11 +1,11 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { formatInr, formatPercent } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
 export default async function CouponsPage() {
-  await requireAdmin();
+  await requirePagePermission("coupons:manage");
   const coupons = await db.coupon.findMany({ orderBy: { createdAt: "desc" } });
 
   const cardStyle = { background: "var(--lm-surface)", border: "1px solid var(--border-strong)" };
