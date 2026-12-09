@@ -7,7 +7,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Video, Lock, Play, Calendar, Search, CreditCard, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { EmptyState, PageHeader, Panel, Pill, Segmented } from "@repo/student-portal";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { invalidateResource } from "@repo/ui/resource-cache";
@@ -116,7 +116,7 @@ export default function RecordingsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 text-amber-700 animate-spin" />
+        <Loader2 className="w-8 h-8 text-brand animate-spin" />
       </div>
     );
   }
@@ -124,8 +124,8 @@ export default function RecordingsPage() {
   if (error && !data) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <AlertCircle className="w-12 h-12 text-red-500" />
-        <p className="text-text-secondary">Check your connection and try again.</p>
+        <AlertCircle className="w-12 h-12 text-alert" />
+        <p className="text-[13px] text-text-muted">Check your connection and try again.</p>
         <Button onClick={() => void fetchRecordings()} variant="outline">
           Try Again
         </Button>
@@ -147,67 +147,57 @@ export default function RecordingsPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div>
-        <h1 className="lm-page-title">Recordings</h1>
-        <p className="text-text-secondary mt-1">
-          Watch your recorded class sessions
-        </p>
-      </div>
+      <PageHeader title="Recordings" description="Watch your recorded class sessions" />
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden />
           <input
             type="text"
-            placeholder="Search recordings..."
+            aria-label="Search recordings"
+            placeholder="Search recordings…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none bg-surface text-text placeholder:text-text-subtle focus:ring-2 focus:ring-amber-500"
+            className="h-10 w-full rounded-lg border border-border bg-surface pl-10 pr-4 text-[14px] text-text placeholder:text-text-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/35"
           />
         </div>
-        <div className="flex gap-2">
-          {(["all", "unlocked", "locked"] as FilterType[]).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                filter === f
-                  ? "bg-amber-700 text-white"
-                  : "bg-surface text-text-secondary border border-border hover:bg-surface-inset"
-              }`}
-            >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
-        </div>
+        <Segmented<FilterType>
+          label="Filter recordings"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All" },
+            { value: "unlocked", label: "Unlocked" },
+            { value: "locked", label: "Locked" },
+          ]}
+        />
       </div>
 
       {/* Empty State */}
       {filteredRecordings.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 bg-surface rounded-xl border border-border">
-          <Video className="w-16 h-16 text-text-subtle mb-4" />
-          <h3 className="text-lg font-semibold text-text">
-            No recordings found
-          </h3>
-          <p className="text-text-muted mt-1 text-center max-w-md">
-            {recordings.length === 0
-              ? "You don't have any recorded sessions yet. Recordings will appear here after your classes."
-              : "No recordings match your current filter."}
-          </p>
-        </div>
+        <Panel>
+          <EmptyState
+            icon={Video}
+            title="No recordings found"
+            body={
+              recordings.length === 0
+                ? "You don't have any recorded sessions yet. Recordings will appear here after your classes."
+                : "No recordings match your current filter."
+            }
+          />
+        </Panel>
       )}
 
       {/* Recordings Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {filteredRecordings.map((recording, index) => (
           <motion.div
             key={recording.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05 }}
-            className="bg-surface rounded-xl border border-border overflow-hidden hover:shadow-lg transition-shadow"
+            className="overflow-hidden rounded-xl border border-border bg-surface shadow-level-1 transition-shadow hover:shadow-level-2"
           >
             {/* Thumbnail */}
             <div className="relative aspect-video bg-surface-inset">
@@ -239,10 +229,11 @@ export default function RecordingsPage() {
               {recording.isRecordingPaid && recording.videoUrl && (
                 <button
                   onClick={() => recording.videoUrl && window.open(recording.videoUrl, "_blank")}
-                  className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity"
+                  aria-label={`Play ${recording.title}`}
+                  className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100"
                 >
-                  <div className="w-14 h-14 bg-amber-700 rounded-full flex items-center justify-center">
-                    <Play className="w-6 h-6 text-white ml-1" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-brand-on">
+                    <Play className="ml-1 h-6 w-6" />
                   </div>
                 </button>
               )}
@@ -250,19 +241,19 @@ export default function RecordingsPage() {
 
             {/* Info */}
             <div className="p-4">
-              <h3 className="font-semibold text-navy-900 line-clamp-1">
+              <h3 className="line-clamp-1 text-[14px] font-bold text-text">
                 {recording.title}
               </h3>
-              <p className="text-sm text-text-muted mt-1">
+              <p className="mt-1 text-[13px] text-text-muted">
                 {recording.teacherName}
               </p>
 
-              <div className="flex items-center gap-3 mt-3 text-xs text-text-muted">
+              <div className="mt-3 flex items-center gap-3 text-[12px] text-text-muted">
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" />
                   {formatDate(recording.scheduledStart)}
                 </span>
-                <Badge variant="outline">{recording.language}</Badge>
+                <Pill>{recording.language}</Pill>
               </div>
 
               {/* Action */}
@@ -273,7 +264,7 @@ export default function RecordingsPage() {
                       recording.videoUrl &&
                       window.open(recording.videoUrl, "_blank")
                     }
-                    className="w-full bg-amber-700 hover:bg-amber-800 text-white"
+                    className="w-full"
                     disabled={!recording.videoUrl}
                   >
                     <Play className="w-4 h-4 mr-2" />
@@ -282,7 +273,8 @@ export default function RecordingsPage() {
                 ) : (
                   <Button
                     onClick={() => handleUnlock(recording.id)}
-                    className="w-full bg-navy-900 hover:bg-navy-800 text-white"
+                    variant="gold"
+                    className="w-full"
                     disabled={unlockingId === recording.id}
                   >
                     {unlockingId === recording.id ? (
