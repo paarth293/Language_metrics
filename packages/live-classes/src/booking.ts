@@ -21,7 +21,7 @@
  * at a time per teacher and the overlap check cannot be stale.
  */
 import { InsufficientCoinsError, db, getCoinBalance, type Tx } from "@repo/database";
-import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
+import { PLATFORM_COMMISSION_PCT, splitRevenue } from "@repo/api-contracts";
 import { convertMinorUnitsSafe } from "@repo/currency";
 import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, assertDemoAvailable } from "./demo";
 import { isUuid } from "./ids";
@@ -324,7 +324,7 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
   const balance = await getCoinBalance(studentId);
   if (balance.balance < price) throw new InsufficientCoinsError(price, balance.balance);
 
-  const commissionAmount = Math.round((price * COMMISSION_PCT) / 100);
+  const split = splitRevenue(price, COMMISSION_PCT);
 
   const { booking, session } = await db.$transaction(
     async (tx) => {
@@ -339,9 +339,9 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
           type: bookingType,
           status: "CONFIRMED",
           amountPaid: price,
-          commissionPct: COMMISSION_PCT,
-          commissionAmount,
-          teacherEarnings: price - commissionAmount,
+          commissionPct: split.commissionPct,
+          commissionAmount: split.commission,
+          teacherEarnings: split.teacher,
         },
       });
       const session = await tx.classSession.create({
