@@ -97,7 +97,7 @@ export function WeekGrid({
               >
                 <span
                   className={cn(
-                    "text-[10px] font-bold uppercase tracking-[0.16em] transition-colors",
+                    "text-[11px] font-bold uppercase tracking-[0.16em] transition-colors",
                     isToday ? "text-brand" : isSelected ? "text-text" : "text-text-subtle"
                   )}
                 >
@@ -115,8 +115,8 @@ export function WeekGrid({
                 >
                   {d.getDate()}
                 </span>
-                <span className={cn("h-4 text-[11px] font-medium", count ? "text-text-muted" : "text-transparent")}>
-                  {count ? `${count} class${count !== 1 ? "es" : ""}` : "·"}
+                <span className="h-4 text-[12px] font-medium text-text-muted" aria-hidden={count ? undefined : true}>
+                  {count ? `${count} class${count !== 1 ? "es" : ""}` : null}
                 </span>
               </button>
             );
