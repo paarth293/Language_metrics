@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { VerificationStatus } from "@repo/database";
-import { currentOrNextSession, getJoinWindow, resolveStoredFileUrls } from "@repo/live-classes";
+import { currentOrNextSession, getEarningsSummary, getJoinWindow, resolveStoredFileUrls } from "@repo/live-classes";
 
 type DashboardSessionRow = {
   id: string;
@@ -50,19 +50,6 @@ type DashboardRow = {
   ratingBreakdown: Record<string, number>;
   unreadNotifications: number;
   notifications: Array<{ id: string; type: string; title: string; message: string; isRead: boolean; createdAt: string }>;
-};
-
-type EarningsTotalsRow = {
-  totalEarnings: number;
-  totalCommission: number;
-  totalStudentPayments: number;
-  totalClasses: number;
-  monthEarnings: number;
-  monthClasses: number;
-  weekEarnings: number;
-  weekClasses: number;
-  todayEarnings: number;
-  todayClasses: number;
 };
 
 export class TeacherService {
@@ -171,6 +158,13 @@ export class TeacherService {
           FROM "Booking" b
          WHERE b."teacherId" = ${teacherId}::uuid
       ),
+      -- Earned money, from the ledger rather than booking snapshots, so this
+      -- screen, the earnings page and the admin totals are the same numbers.
+      led AS (
+        SELECT id, kind, "teacherAmount", "createdAt"
+          FROM "TeacherLedgerEntry"
+         WHERE "teacherId" = ${teacherId}::uuid AND kind <> 'PAYOUT'
+      ),
       sessions AS (
         SELECT s.id, s."bookingId", s.status, s."scheduledStart", s."scheduledEnd",
                m.status AS "bookingStatus", m.type AS "bookingType",
@@ -185,9 +179,8 @@ export class TeacherService {
         (SELECT COUNT(*) FROM sessions WHERE status = 'COMPLETED')::int AS "classesTaught",
         (SELECT COALESCE(AVG(rating), 0) FROM "Review" WHERE "teacherId" = ${teacherId}::uuid)::float AS "averageRating",
         (SELECT COUNT(*) FROM "Review" WHERE "teacherId" = ${teacherId}::uuid)::int AS "totalReviews",
-        (SELECT COALESCE(SUM("teacherEarnings"), 0) FROM mine
-          WHERE status = 'COMPLETED'
-            AND "createdAt" >= (${range.monthStart}::timestamptz AT TIME ZONE 'UTC')
+        (SELECT COALESCE(SUM("teacherAmount"), 0) FROM led
+          WHERE "createdAt" >= (${range.monthStart}::timestamptz AT TIME ZONE 'UTC')
             AND "createdAt" <  (${range.monthEnd}::timestamptz AT TIME ZONE 'UTC'))::int AS "monthEarnings",
         (SELECT COUNT(*) FROM "AvailabilitySlot" WHERE "teacherId" = ${teacherId}::uuid)::int AS "availabilitySlots",
         (SELECT json_build_object('name', name, 'status', status, 'avatarUrl', "avatarUrl", 'hasBio', COALESCE(bio, '') <> '')
@@ -219,8 +212,8 @@ export class TeacherService {
         -- bounds, so it always equals "monthEarnings".
         (SELECT COALESCE(json_agg(x ORDER BY x."monthStart"), '[]'::json) FROM (
            SELECT b."monthStart" AT TIME ZONE 'UTC' AS "monthStart",
-                  COALESCE(SUM(m."teacherEarnings"), 0)::int AS earnings,
-                  COUNT(m.id)::int AS bookings
+                  COALESCE(SUM(m."teacherAmount"), 0)::int AS earnings,
+                  (COUNT(m.id) FILTER (WHERE m.kind = 'CLASS_EARNING'))::int AS bookings
              FROM (
                SELECT CASE WHEN g.n = 0 THEN (${range.monthStart}::timestamptz AT TIME ZONE 'UTC')
                            ELSE date_trunc('month', (${range.monthStart}::timestamptz AT TIME ZONE 'UTC') + make_interval(mins => ${tz}::int))
@@ -231,7 +224,7 @@ export class TeacherService {
                                 - make_interval(months => g.n - 1) - make_interval(mins => ${tz}::int) END AS "monthEnd"
                  FROM generate_series(0, 5) AS g(n)
              ) b
-             LEFT JOIN mine m ON m.status = 'COMPLETED' AND m."createdAt" >= b."monthStart" AND m."createdAt" < b."monthEnd"
+             LEFT JOIN led m ON m."createdAt" >= b."monthStart" AND m."createdAt" < b."monthEnd"
             GROUP BY b."monthStart"
         ) x) AS "earningsTrend",
         (SELECT COALESCE(json_agg(x ORDER BY x."createdAt" DESC), '[]'::json) FROM (
@@ -368,38 +361,26 @@ export class TeacherService {
 
   // ── Earnings ─────────────────────────────────────────────────────────────
 
-  static async getEarnings(teacherId: string) {
-    const now = new Date();
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-    const weekStart = new Date(todayStart);
-    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    // Three round trips instead of six. The database is reached through one
-    // pooled connection per instance, so every query runs after the last: the
-    // four booking aggregates (lifetime, month, week, today) used to be four
-    // statements over the same rows and are now one scan with FILTER clauses.
-    // Sums are cast to float8, not int: a lifetime total in paise passes 2^31
-    // (about ₹21M) long before it nears the 2^53 a JS number holds exactly.
-    // Bounds are compared as UTC wall time, as in getDashboardData.
-    const [[totals], monthlyPayouts, recentTransactions] = await Promise.all([
-      db.$queryRaw<EarningsTotalsRow[]>`
-        SELECT
-          COALESCE(SUM("teacherEarnings"), 0)::float8   AS "totalEarnings",
-          COALESCE(SUM("commissionAmount"), 0)::float8  AS "totalCommission",
-          COALESCE(SUM("amountPaid"), 0)::float8        AS "totalStudentPayments",
-          COUNT(*)::int                                 AS "totalClasses",
-          COALESCE(SUM("teacherEarnings") FILTER (WHERE "createdAt" >= (${monthStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 AS "monthEarnings",
-          (COUNT(*) FILTER (WHERE "createdAt" >= (${monthStart}::timestamptz AT TIME ZONE 'UTC')))::int                              AS "monthClasses",
-          COALESCE(SUM("teacherEarnings") FILTER (WHERE "createdAt" >= (${weekStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8  AS "weekEarnings",
-          (COUNT(*) FILTER (WHERE "createdAt" >= (${weekStart}::timestamptz AT TIME ZONE 'UTC')))::int                               AS "weekClasses",
-          COALESCE(SUM("teacherEarnings") FILTER (WHERE "createdAt" >= (${todayStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 AS "todayEarnings",
-          (COUNT(*) FILTER (WHERE "createdAt" >= (${todayStart}::timestamptz AT TIME ZONE 'UTC')))::int                              AS "todayClasses"
-        FROM "Booking"
-        WHERE "teacherId" = ${teacherId}::uuid AND status = 'COMPLETED'
-      `,
-
+  /**
+   * Earnings screen data, from the teacher earnings ledger.
+   *
+   * It used to sum `Booking.teacherEarnings` over COMPLETED bookings and date
+   * them by when the booking was made. That counted a booking as earnings
+   * whether or not the student paid (a refunded class is COMPLETED too), knew
+   * nothing about refunds or payouts, and could not say what was withdrawable.
+   * Now every figure is a sum over ledger rows, so it matches the history and
+   * the admin totals. `summary` keeps the shape the page already reads;
+   * `balances` is new: available, pending, paid out and upcoming expected.
+   *
+   * `tzOffsetMinutes` (minutes east of UTC, from the browser) decides where
+   * "today", "this week" and "this month" begin.
+   */
+  static async getEarnings(teacherId: string, tzOffsetMinutes = 0) {
+    // One round trip for every figure (the database is reached through one
+    // pooled connection, so statements run one after another), then the two
+    // short lists.
+    const [summary, monthlyPayouts, recentTransactions] = await Promise.all([
+      getEarningsSummary(teacherId, tzOffsetMinutes),
       // Payout history
       db.payout.findMany({
         where: { teacherId },
@@ -414,26 +395,19 @@ export class TeacherService {
         take: 20,
       }),
     ]);
+    const { balances, rollups } = summary;
 
     return {
       summary: {
-        totalEarnings: totals.totalEarnings,
-        totalCommission: totals.totalCommission,
-        totalStudentPayments: totals.totalStudentPayments,
-        totalClasses: totals.totalClasses,
-        thisMonth: {
-          earnings: totals.monthEarnings,
-          classes: totals.monthClasses,
-        },
-        thisWeek: {
-          earnings: totals.weekEarnings,
-          classes: totals.weekClasses,
-        },
-        today: {
-          earnings: totals.todayEarnings,
-          classes: totals.todayClasses,
-        },
+        totalEarnings: balances.totalEarned,
+        totalCommission: balances.commission,
+        totalStudentPayments: balances.gross,
+        totalClasses: rollups.lifetime.classes,
+        thisMonth: { earnings: rollups.month.earned, classes: rollups.month.classes },
+        thisWeek: { earnings: rollups.week.earned, classes: rollups.week.classes },
+        today: { earnings: rollups.today.earned, classes: rollups.today.classes },
       },
+      balances,
       payouts: monthlyPayouts.map((p) => ({
         id: p.id,
         amount: p.amount,
