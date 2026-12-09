@@ -355,10 +355,33 @@ export async function createLedgerPayout(input: {
 }
 
 /**
+ * Which payout status changes are legal. FAILED is final (a retry is a new
+ * payout, with its own ledger row), nothing goes back to PENDING, and PAID can
+ * only become FAILED (a bank return). Same-status is a harmless repeat.
+ */
+export function canTransitionPayout(from: string, to: string): boolean {
+  if (from === to) return true;
+  switch (from) {
+    case "PENDING":
+      return to === "PROCESSING" || to === "PAID" || to === "FAILED";
+    case "PROCESSING":
+      return to === "PAID" || to === "FAILED";
+    case "PAID":
+      return to === "FAILED";
+    default:
+      return false;
+  }
+}
+
+/**
  * A payout that failed never reached the teacher: give the money back on the
- * ledger with a positive PAYOUT row. Safe to call twice.
+ * ledger with a positive PAYOUT row. Only if this payout was actually debited
+ * (a payout from before the ledger has no debit to undo, and returning money
+ * that was never taken would inflate the balance). Safe to call twice.
  */
 export async function returnFailedPayout(tx: Tx, payout: { id: string; teacherId: string; amount: number }): Promise<boolean> {
+  const debit = await tx.teacherLedgerEntry.findUnique({ where: { idempotencyKey: `payout:${payout.id}` }, select: { id: true } });
+  if (!debit) return false;
   const created = await tx.teacherLedgerEntry.createMany({
     data: [
       {
