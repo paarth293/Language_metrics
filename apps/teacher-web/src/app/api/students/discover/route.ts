@@ -116,9 +116,23 @@ export async function GET(request: Request) {
     // include: that loaded every review row of every teacher on the page just
     // to average them. One grouped query returns an average and a count per
     // teacher instead, served by the (teacherId, rating) index.
+    //
+    // `select`, not `include`: `include` asks the database for every column of
+    // TeacherProfile, so a column the generated client knows about but the
+    // database does not have yet (a schema change ahead of its migration) made
+    // this whole route answer 500 and the student saw "We couldn't load
+    // teachers". Naming the columns discovery shows keeps it independent of
+    // unrelated profile columns, as student-web's copy of this route already is.
     const teachers = await db.teacherProfile.findMany({
       where,
-      include: {
+      select: {
+        userId: true,
+        name: true,
+        avatarUrl: true,
+        language: true,
+        languages: true,
+        bio: true,
+        experienceLevel: true,
         rates: {
           select: { type: true, amount: true, currency: true },
         },
