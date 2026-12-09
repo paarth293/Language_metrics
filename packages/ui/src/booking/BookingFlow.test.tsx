@@ -140,7 +140,7 @@ describe("BookingFlow", () => {
       id: "r-1", status: "HELD", startAt: slot(4).startAt, endAt: slot(4).endAt, durationMinutes: 45, coins: 29,
       expiresAt: new Date(NOW.getTime() + 600_000).toISOString(), teacherName: "Ray Gupta",
     };
-    const { fn, calls } = mockFetch((url, init) => {
+    const { fn, calls } = mockFetch((url) => {
       if (url.pathname.endsWith("/dates")) return { body: datesBody() };
       if (url.pathname.endsWith("/slots")) return { body: slotsBody() };
       if (url.pathname.endsWith("/reservations")) return { status: 201, body: { reservation } };
