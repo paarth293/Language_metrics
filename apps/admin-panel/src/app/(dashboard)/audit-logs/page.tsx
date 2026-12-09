@@ -1,11 +1,11 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
 export default async function AuditLogsPage() {
-  await requireAdmin();
+  await requirePagePermission("audit:view");
   const logs = await db.adminAuditLog.findMany({
     include: { admin: true },
     orderBy: { createdAt: "desc" },

@@ -1,7 +1,7 @@
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 
 export default async function LegalPage() {
-  await requireAdmin();
+  await requirePagePermission("settings:manage");
 
   const cardStyle = { background: "var(--lm-surface)", border: "1px solid var(--border-strong)" };
   const docs = [

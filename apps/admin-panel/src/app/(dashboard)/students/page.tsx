@@ -1,7 +1,7 @@
 
 import { Users } from "lucide-react";
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { SearchInput } from "@/components/SearchInput";
 import { Pagination } from "@/components/Pagination";
 import Link from "next/link";
@@ -21,7 +21,7 @@ function initialsOf(name: string): string {
 export default async function StudentsPage(props: {
   searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  await requireAdmin();
+  await requirePagePermission("students:view");
   const searchParams = await props.searchParams;
 
   const q = searchParams.q || "";

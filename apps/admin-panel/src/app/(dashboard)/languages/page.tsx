@@ -1,12 +1,12 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { Plus, Power, PowerOff } from "lucide-react";
 import { addLanguage, toggleLanguageStatus } from "./actions";
 
 export const dynamic = 'force-dynamic';
 
 export default async function LanguagesPage() {
-  await requireAdmin();
+  await requirePagePermission("languages:manage");
   const languages = await db.language.findMany({
     include: { _count: { select: { courses: true } } },
     orderBy: { createdAt: 'desc' }

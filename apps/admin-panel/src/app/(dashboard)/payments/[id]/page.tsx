@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -9,7 +9,7 @@ import { formatDateTime, formatInr } from "@/lib/format";
 export const dynamic = 'force-dynamic';
 
 export default async function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requirePagePermission("payments:view");
   const { id } = await params;
 
   const paymentData = await db.payment.findUnique({

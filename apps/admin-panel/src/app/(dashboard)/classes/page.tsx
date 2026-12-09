@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import Link from "next/link";
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export default async function ClassesPage(props: {
   searchParams: Promise<{ filter?: string }>;
 }) {
-  await requireAdmin();
+  await requirePagePermission("classes:manage");
   const searchParams = await props.searchParams;
   const filter = searchParams.filter || "upcoming";
 

@@ -1,7 +1,7 @@
 import { Inbox } from "lucide-react";
 import { db } from "@repo/database";
 import { getTeacherFinancialRows } from "@repo/live-classes";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { SearchInput } from "@/components/SearchInput";
 import { Pagination } from "@/components/Pagination";
 import { StatusBadge } from "@/components/payouts/StatusBadge";
@@ -30,7 +30,7 @@ function initials(name: string): string {
 export default async function TeachersPage(props: {
   searchParams: Promise<{ filter?: string; q?: string; page?: string }>;
 }) {
-  const admin = await requireAdmin();
+  const admin = await requirePagePermission("teachers:view");
   const searchParams = await props.searchParams;
   // Money columns are for finance-capable admins only; others see the approval list as before.
   const showMoney = admin.isSuperAdmin || admin.permissions.includes("payments:view") || admin.permissions.includes("payouts:manage");

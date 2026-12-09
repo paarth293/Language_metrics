@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { getDashboardStats, getRevenueTrend, getLatestPendingTeachers, checkDatabaseHealth } from "@/lib/analytics";
 import { formatDate, formatInrCompact, formatInteger } from "@/lib/format";
 import { ActionQueue, MetricCard, PlatformPulse, PlatformPulseChart, RecentActivity, SystemHealth, TeacherApprovalTable, actionQueueIcons, type ActivityItem, type DashboardMetric, type HealthMetric, type QueueItem, type TeacherApprovalRow } from "@/components/dashboard";
@@ -69,7 +69,7 @@ function buildHealth(dbConnected: boolean, hasRevenue: boolean): HealthMetric[] 
 }
 
 export default async function DashboardPage() {
-  await requireAdmin();
+  await requirePagePermission("dashboard:view");
 
   const [stats, trend, pendingTeachers, dbConnected] = await Promise.all([
     loadDashboardStats(),

@@ -1,11 +1,11 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
 export default async function SecurityPage() {
-  await requireAdmin();
+  await requirePagePermission("admin-users:manage");
   const [events, attempts] = await Promise.all([
     db.securityEvent.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
     db.loginAttempt.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),

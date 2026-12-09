@@ -1,10 +1,10 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 
 export const dynamic = 'force-dynamic';
 
 export default async function RecordingsPage() {
-  await requireAdmin();
+  await requirePagePermission("recordings:manage");
   const sessions = await db.classSession.findMany({
     where: { recordingUrl: { not: null } },
     include: { booking: true },

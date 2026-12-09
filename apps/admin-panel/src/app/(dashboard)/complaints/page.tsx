@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import Link from "next/link";
 import { Pagination } from "@/components/Pagination";
 import { SearchInput } from "@/components/SearchInput";
@@ -14,7 +14,7 @@ const tabs = [
 ] as const;
 
 export default async function ComplaintsPage(props: { searchParams: Promise<{ filter?: string, q?: string, page?: string }> }) {
-  await requireAdmin();
+  await requirePagePermission("complaints:manage");
   const searchParams = await props.searchParams;
 
   const filter = searchParams.filter || "open";

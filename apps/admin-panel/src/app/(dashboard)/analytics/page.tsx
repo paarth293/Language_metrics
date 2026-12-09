@@ -1,6 +1,6 @@
 import { db } from "@repo/database";
 import { log } from "@repo/logger";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { AlertTriangle, ArrowDownToLine, TrendingUp, Users, BookOpen, GraduationCap, XCircle, Star, DollarSign } from "lucide-react";
 import { formatInr, formatInteger } from "@/lib/format";
 
@@ -25,7 +25,7 @@ interface PopularLanguageRow {
 }
 
 export default async function AnalyticsPage() {
-  await requireAdmin();
+  await requirePagePermission("analytics:view");
 
   let loadError = false;
   let completed: number | null = null;

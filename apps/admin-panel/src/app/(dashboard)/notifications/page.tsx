@@ -1,11 +1,11 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
 export default async function NotificationsPage() {
-  await requireAdmin();
+  await requirePagePermission("notifications:send");
   const templates = await db.notificationTemplate.findMany({ orderBy: { createdAt: "desc" } });
 
   const cardStyle = { background: "var(--lm-surface)", border: "1px solid var(--border-strong)" };

@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Video, CheckCircle, XCircle } from "lucide-react";
@@ -9,7 +9,7 @@ import { formatDateTime, formatInr } from "@/lib/format";
 export const dynamic = 'force-dynamic';
 
 export default async function ClassDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requirePagePermission("classes:manage");
   const { id } = await params;
 
   const booking = await db.booking.findUnique({
