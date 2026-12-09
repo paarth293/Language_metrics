@@ -100,7 +100,7 @@ export function EarningsChart({ points }: { points: EarningsPoint[] }) {
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
                   aria-label={`${monthName(p.monthStart, true)}: ${rupees(p.earnings)} from ${p.bookings} class${p.bookings === 1 ? "" : "es"}`}
-                  className="group flex min-w-0 flex-col items-center justify-end pt-1.5 focus-ring rounded-md"
+                  className="group flex min-w-6 flex-col items-center justify-end pt-1.5 focus-ring rounded-md"
                 >
                   <div className="flex w-full flex-1 flex-col items-center justify-end pb-0">
                     <div
