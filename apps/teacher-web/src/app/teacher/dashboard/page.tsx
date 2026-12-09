@@ -208,7 +208,7 @@ export default function TeacherDashboard() {
   const setup: SetupItem[] = [
     { id: "photo", label: "Add a profile photo", detail: "Students book teachers they can see", href: "/teacher/profile", done: profile.hasAvatar },
     { id: "bio", label: "Write your bio", detail: "Tell students how you teach", href: "/teacher/profile", done: profile.hasBio },
-    { id: "hours", label: "Set working hours", detail: "Students can't see when to book you", href: "/teacher/schedule", done: stats.availabilitySlots > 0 },
+    { id: "hours", label: "Set working hours", detail: "Students can't see when to book you", href: "/teacher/availability", done: stats.availabilitySlots > 0 },
     {
       id: "verified",
       label: profile.status === "APPROVED" ? "Account verified" : "Account verification",
