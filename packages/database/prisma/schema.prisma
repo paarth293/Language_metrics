@@ -76,7 +76,9 @@ model StudentProfile {
   billingState       String?
   /// When the student asked to delete their account; erased ERASURE_GRACE_DAYS later.
   deletionRequestedAt DateTime?
-  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// ISO 3166-1 alpha-2, confirmed by the user. Drives currency and tax; null = not yet confirmed.
+  billingCountry     String?
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// RLS: Public read (only approved/active fields). Self write.
@@ -103,6 +105,7 @@ model TeacherProfile {
   /// not re-saved since it was added, who fall back to the platform default.
   timeZone           String?
   billingState       String?
+  billingCountry     String?
   availability       AvailabilitySlot[]
   bookings           Booking[]
   interviews         Interview[]
@@ -416,6 +419,15 @@ model Payment {
   status            PaymentStatus @default(PENDING)
   gatewayOrderId    String?       @unique @map("razorpayOrderId")
   gatewayPaymentId  String?       @unique @map("razorpayPaymentId")
+  /// `amount` stays INR paise (the accounting base) so existing reports are unchanged.
+  /// For a foreign-currency payment these hold what the customer actually paid.
+  gateway           String?
+  currencyCode      String?       @db.VarChar(3)
+  originalAmount    Decimal?      @db.Decimal(18, 4)
+  /// What the gateway settled to us, once known.
+  settlementCurrency String?      @db.VarChar(3)
+  settlementAmount  Decimal?      @db.Decimal(18, 4)
+  gatewayFee        Decimal?      @db.Decimal(18, 4)
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   booking           Booking?      @relation(fields: [bookingId], references: [id])
@@ -436,6 +448,8 @@ model Payout {
   periodStart    DateTime
   periodEnd      DateTime
   transactionRef String?
+  /// Payouts are in INR (coins are pegged 1:₹1); explicit so a future non-INR payout cannot be misread.
+  currency       String         @default("INR") @db.VarChar(3)
   /// Human-quotable unique reference (e.g. LMP-2026-000123). Null only on payouts recorded before manual payouts existed.
   payoutReference    String?        @unique
   paymentMethod      PayoutMethod?
@@ -669,6 +683,12 @@ model Invoice {
   sacCode             String?
   gstRatePct          Int                @default(0)
   lineItems           Json?
+  billingCountry      String?            @db.VarChar(2)
+  /// TaxTreatment from @repo/pricing, e.g. INDIA_GST_INTRA_STATE, EXPORT_ZERO_RATED_LUT.
+  taxTreatment        String?
+  /// Rate used to price this invoice (INR -> `currency`), frozen at order time.
+  exchangeRate        Decimal?           @db.Decimal(20, 10)
+  taxSnapshot         Json?
   grossAmount         Int
   cgstPct             Int
   sgstPct             Int
@@ -1025,13 +1045,73 @@ model PaymentOrder {
   receipt   String?
   paymentId String?  @unique
   signature String?
+  /// Gateway amount in the currency's minor units. Null on legacy INR rows,
+  /// whose `amount` is whole rupees.
+  amountMinor Int?
+  gateway   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pricingSnapshot PaymentPricingSnapshot?
 
   @@index([userId])
   @@map("RazorpayOrder")
   @@index([status, createdAt])
+}
+
+/// Every exchange rate we have ever fetched. Append-only (a trigger rejects
+/// UPDATE and DELETE): a historical payment points at the exact row it used.
+model ExchangeRate {
+  id        String   @id @default(uuid()) @db.Uuid
+  base      String   @db.VarChar(3)
+  quote     String   @db.VarChar(3)
+  /// Units of `quote` per 1 `base`.
+  rate      Decimal  @db.Decimal(20, 10)
+  provider  String
+  /// The date the provider says the rate is for.
+  asOf      DateTime
+  fetchedAt DateTime @default(now())
+  snapshots PaymentPricingSnapshot[]
+
+  @@index([base, quote, fetchedAt(sort: Desc)])
+}
+
+/// The immutable price breakdown a customer was quoted for one order
+/// (@repo/pricing PricingSnapshot). Append-only: settlement, invoices, refunds
+/// and reports read this instead of recomputing from today's rates.
+model PaymentPricingSnapshot {
+  id               String        @id @default(uuid()) @db.Uuid
+  orderId          String        @unique
+  userId           String        @db.Uuid
+  coins            Int
+  baseCurrency     String        @db.VarChar(3)
+  /// coins x coin value, in INR.
+  baseAmount       Decimal       @db.Decimal(18, 4)
+  currencyCode     String        @db.VarChar(3)
+  countryCode      String        @db.VarChar(2)
+  billingState     String?
+  exchangeRateId   String?       @db.Uuid
+  exchangeRate     Decimal       @db.Decimal(20, 10)
+  exchangeRateTimestamp DateTime
+  fxMarkupBps      Int           @default(0)
+  /// Quoted price before/including tax per `pricesTaxInclusive`.
+  subtotal         Decimal       @db.Decimal(18, 4)
+  taxType          String
+  taxRate          Decimal       @db.Decimal(7, 4)
+  taxAmount        Decimal       @db.Decimal(18, 4)
+  totalAmount      Decimal       @db.Decimal(18, 4)
+  gateway          String
+  taxCalculationSnapshot Json
+  /// SHA-256 of the canonical snapshot, to detect edits.
+  snapshotHash     String
+  expiresAt        DateTime
+  createdAt        DateTime      @default(now())
+  order            PaymentOrder  @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  rate             ExchangeRate? @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([currencyCode, createdAt])
+  @@index([exchangeRateId])
 }
 
 enum TeacherLedgerKind {
