@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { InvoiceRowActions, SyncInvoicesButton } from "@/components/invoices/InvoiceActions";
 import { formatInr } from "@/lib/format";
 
@@ -10,7 +10,7 @@ function inr(paise: number): string {
 }
 
 export default async function InvoicesPage() {
-  await requireAdmin();
+  await requirePagePermission("invoices:manage");
   const invoices = await db.invoice.findMany({ orderBy: { createdAt: "desc" } });
 
   const cardStyle = { background: "var(--lm-surface)", border: "1px solid var(--border-strong)" };
