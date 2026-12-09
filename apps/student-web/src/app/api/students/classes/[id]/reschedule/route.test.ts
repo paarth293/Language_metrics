@@ -14,7 +14,13 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/lib/auth", () => ({ requireAuth: mocks.requireAuth }));
 vi.mock("@/lib/api-cache", () => ({ invalidateCache: mocks.invalidate }));
-vi.mock("@repo/live-classes", () => ({ BookingError: mocks.BookingError, rescheduleClass: mocks.reschedule }));
+vi.mock("@repo/live-classes", () => ({
+  BookingError: mocks.BookingError,
+  rescheduleClass: mocks.reschedule,
+  // The real mapper, reduced to the one error type these tests throw.
+  bookingErrorResponse: (e: unknown) =>
+    e instanceof mocks.BookingError ? { status: e.httpStatus, body: { code: e.code, error: e.message } } : null,
+}));
 
 import { POST } from "./route";
 
