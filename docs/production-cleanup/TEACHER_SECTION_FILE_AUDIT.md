@@ -79,7 +79,7 @@ Full per-file evidence is in [DELETION_MANIFEST.md](DELETION_MANIFEST.md). Summa
 
 1. **Eight unreachable teacher-web components/hooks** (dead code, no importer, no dynamic import, no test, no doc/config reference):
    `components/auth/ProtectedRoute.tsx` (a no-op pass-through that enforces nothing — authorization is in `proxy.ts` and `AppShell requiredRole`), `components/dashboard/{ActivityRow,ClassRow,EmptyState,TeacherRow}.tsx`, `components/live/usePrejoinDevices.ts` (re-export shim; the real hook is imported directly from `@repo/classroom`), `components/ui/{Breadcrumbs,Reviews}.tsx`.
-2. **One unused dependency**: `recharts` in `apps/teacher-web/package.json` (0 imports anywhere in the repo; independently flagged PERF-16/PERF-18 in `docs/audits/performance-2026-12/`). The lockfile is edited surgically (see manifest). 
+2. **One unused dependency**: `recharts` in `apps/teacher-web/package.json` (0 imports anywhere in the repo; independently flagged PERF-16/PERF-18 in `docs/audits/performance-2026-12/`). The lockfile is edited surgically (see manifest).
 
 The two teacher audit **JSON evidence sets were considered and deliberately kept** — see section 5.
 
