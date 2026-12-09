@@ -1,12 +1,12 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { Save } from "lucide-react";
 import { updatePlatformSettings } from "./actions";
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
-  await requireAdmin();
+  await requirePagePermission("settings:manage");
 
   const settings = await db.platformSetting.findMany();
   
