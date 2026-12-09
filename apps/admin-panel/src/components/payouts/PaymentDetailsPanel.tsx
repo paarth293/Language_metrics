@@ -55,7 +55,12 @@ function Row({ label, value, mono = false }: { label: string; value: string | nu
  * (or when the page is left). Approving or rejecting is tied to the version the
  * admin was looking at, so a teacher edit mid-review cannot be approved by mistake.
  */
-export function PaymentDetailsPanel({ teacherId, view, events }: { teacherId: string; view: DetailsView; events: DetailsEvent[] }) {
+export function PaymentDetailsPanel(props: { teacherId: string; view: DetailsView; events: DetailsEvent[] }) {
+  // New details arrived (version changed): remount, so old secrets and their timer never carry over.
+  return <PaymentDetailsPanelBody key={props.view.version} {...props} />;
+}
+
+function PaymentDetailsPanelBody({ teacherId, view, events }: { teacherId: string; view: DetailsView; events: DetailsEvent[] }) {
   const [revealed, setRevealed] = useState<RevealedDestination | null>(null);
   const [left, setLeft] = useState(0);
   const [rejecting, setRejecting] = useState(false);
@@ -70,11 +75,6 @@ export function PaymentDetailsPanel({ teacherId, view, events }: { teacherId: st
     timer.current = null;
   };
   useEffect(() => stopTimer, []);
-  // New details arrived (version changed): never keep showing the old secrets.
-  useEffect(() => {
-    setRevealed(null);
-    stopTimer();
-  }, [view.version]);
 
   function hide() {
     stopTimer();
