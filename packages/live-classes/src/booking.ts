@@ -274,7 +274,12 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
 
   const teacher = await db.teacherProfile.findUnique({
     where: { userId: teacherId },
-    include: {
+    // Named columns, not `include`: booking must not depend on unrelated
+    // TeacherProfile columns existing in the database.
+    select: {
+      status: true,
+      name: true,
+      timeZone: true,
       rates: rateId ? { where: { id: rateId } } : { take: 0 },
       availability: true,
     },
@@ -389,7 +394,9 @@ export async function rescheduleClass(
     // changed it since.
     const session = await tx.classSession.findUniqueOrThrow({
       where: { id: sessionId },
-      include: { booking: { include: { teacher: { include: { availability: true } } } } },
+      include: {
+        booking: { include: { teacher: { select: { timeZone: true, availability: true } } } },
+      },
     });
     if (session.status !== "SCHEDULED") {
       throw new BookingError("NOT_RESCHEDULABLE", "Only scheduled classes can be rescheduled.", 400);
