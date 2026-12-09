@@ -257,8 +257,32 @@ describe("Mobile Versioned API Endpoints (/api/v1/*)", () => {
           classSessionBilling: {
             upsert: vi.fn().mockResolvedValue({}),
           },
+          // The slot ledger: nothing held, and the booking is mirrored into it.
+          slotReservation: {
+            findMany: vi.fn().mockResolvedValue([]),
+            findFirst: vi.fn().mockResolvedValue(null),
+            create: vi.fn().mockResolvedValue({ id: "res-1" }),
+          },
+          bookingScheduleEvent: { create: vi.fn().mockResolvedValue({}) },
           $executeRaw: txExecuteRaw,
-          $queryRaw: vi.fn().mockResolvedValue([{ balance: 1500, heldBalance: 0 }]),
+          // The availability loader reads the whole calendar in one raw
+          // statement (teacher open every day, nothing booked); anything else
+          // is the coin hold's balance update.
+          $queryRaw: vi.fn().mockImplementation(async (strings: TemplateStringsArray) =>
+            strings.join("?").includes('"AvailabilitySlot"')
+              ? [
+                  {
+                    teacher: { status: "APPROVED", name: "Maria Rodriguez", timeZone: "UTC" },
+                    prefs: null,
+                    weekly: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({ dayOfWeek, startTime: "00:00", endTime: "24:00" })),
+                    exceptions: [],
+                    sessions: [],
+                    holds: [],
+                    rates: [],
+                  },
+                ]
+              : [{ balance: 1500, heldBalance: 0 }]
+          ),
         });
       });
 
