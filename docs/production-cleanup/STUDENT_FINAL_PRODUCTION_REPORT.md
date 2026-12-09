@@ -3,7 +3,7 @@
 Branch **`chore/student-production-cleanup`** · base `origin/main` @ `da198386` · 2026-12-10.
 Companion documents: [file audit](STUDENT_SECTION_FILE_AUDIT.md) · [deletion manifest](STUDENT_DELETION_MANIFEST.md) · [performance report](STUDENT_PERFORMANCE_REPORT.md) · [per-file classification](STUDENT_FILE_CLASSIFICATION.csv).
 
-**Overall: PARTIALLY COMPLETED.** Cleanup, the measurable bundle work and the safe backend trim are done and verified by build, typecheck, lint and automated tests. Everything that needs a browser, a student account or a live database is **NOT RUN** and is listed as such below. Nothing in this report is estimated.
+**Overall: PARTIALLY COMPLETED.** Cleanup, the measurable bundle work and the safe backend trim are done and verified by build, typecheck, lint, automated tests and a **read-only browser pass with a real student account** (12 pages, navigation, responsive layout, logout; identical behaviour before and after). Timing comparisons from that pass are **inconclusive** (noisy machine and network, one run per build, and the test account has no bookings), so no latency improvement is claimed. Anything that writes data (booking, payment, profile edits, live class) or needs a database other than production is **NOT RUN**. Nothing in this report is estimated.
 
 ## Numbers
 
@@ -16,7 +16,7 @@ Companion documents: [file audit](STUDENT_SECTION_FILE_AUDIT.md) · [deletion ma
 | Testing files removed | **0** |
 | Obsolete reports removed | **0** (the redesign report, CSVs and JSON are kept; only its images went) |
 | Dependencies removed | **0** (see manifest for why the "unused" ones stay) |
-| Commits on the branch | 29 (one per file; screenshots one per folder) |
+| Commits | 29 in PR #174 (one per file; screenshots one per folder), merged; the browser-run results were added afterwards in a follow-up docs PR |
 | Schema, migrations, lockfile, env, CI files changed | **none** |
 
 ## Student architecture findings
@@ -55,13 +55,17 @@ Details and method: performance report.
 | Secrets in added lines | **PASS** (none found) |
 | Lockfile consistency | **PASS** (not modified; `npm ci` from it succeeded) |
 | Other packages' tests (`live-classes`, `database`, `classroom`, `ui`, admin-panel, teacher-web) | **NOT RUN** (not touched; teacher-web typechecked only) |
-| Playwright / e2e / security Python suite | **NOT RUN** (need a running stack and credentials) |
+| Repo Playwright specs (`tests/e2e`) and the security Python suite | **NOT RUN** (need a running stack and non-production credentials) |
+| Read-only browser pass, real student account, base vs branch tip: login, 12 pages, 8 sidebar clicks, ⌘K palette, 15 overflow checks, logout | **PASS** in both builds: all pages 200, same API call counts, no new console errors, 0 overflow, logout clears the session |
+| Pre-existing defect found by that pass | **FAIL (pre-existing)**: the login page links to `/forgot-password`, which does not exist in student-web (404). Not changed here |
 
 ## Desktop and mobile
-**NOT RUN** in this branch (no authenticated browser session). The kept redesign report and its contrast CSVs record the earlier responsive audit; its screenshots are now only in git history.
+**PASS (partial).** With the real account, dashboard, classes, wallet, profile and discover showed **no horizontal overflow at desktop (1440), tablet (820) and mobile (390)** in both builds (0 of 15 checks), and the dashboard rendered correctly at tablet and mobile in a visual check. Not covered: laptop width, every page at every width, modals, tables, empty/loading states, light/dark parity. Screenshots are not committed (they show the account's personal data). The earlier redesign report and its contrast CSVs remain the record of the full responsive audit.
 
 ## Student workflow regression (Phase 11 list)
-Registration, login, session persistence, role authorisation, dashboard, sidebar navigation, profile update, course/teacher discovery, purchase, payment confirmation, GST invoices, wallet, availability, booking, live classroom, history, notifications, logout, mobile layout: **NOT RUN end-to-end.** What *is* covered is the automated unit/route tests for those areas (student-web 383 tests, payment-security 219) and a green production build. I am not claiming those flows work in a browser.
+**Exercised in a browser (read-only, real account):** login, session persistence across 12 full page loads and 8 client-side navigations, dashboard, discover, classes, recordings, chat, wallet (including the invoice list request), profile, notifications, support, FAQ, terms, privacy, sidebar navigation with the 30 s cache (revisits issue 0 API calls), ⌘K palette, logout.
+
+**NOT RUN end-to-end (would write data or touch live payments):** registration, role-based authorisation / redirects for other roles, profile update, purchase and payment confirmation (Cashfree is in production mode), GST invoice *download*, class booking, availability slot selection, live classroom, cancelling or rescheduling, notification actions, teacher-profile booking page. The test account has **no bookings**, so booking-dependent dashboard stats and the classes list were seen only in their empty state in the browser; they are covered by unit and route tests. I am not claiming those flows work in a browser.
 
 ## Remaining issues and manual-review candidates
 1. **Sentry client bundle ≈ 554 KB raw** is the largest remaining piece of the shared shell. Deferring it trades early error capture for load time: your call. NEEDS MANUAL REVIEW.
@@ -72,6 +76,8 @@ Registration, login, session persistence, role authorisation, dashboard, sidebar
 6. Several tests time out at the default 5 s on slow machines (`09-secret-scan`, `chat/[teacherId]/route`, `AppShell.parallel-auth`); consider raising their timeouts.
 7. Node 24 is installed locally while `engines` asks for 22.x (warnings only).
 8. The dashboard comment about the one-connection pool describes production only; in development the pool is larger.
+9. **Dead link:** the student login page links to `/forgot-password`, which does not exist in student-web (404 on every login-page view). Found by the browser pass; pre-existing and not changed here.
+10. The browser pass could not exercise booking-dependent paths because the supplied account has no bookings. A seeded non-production account with bookings would let the dashboard change and the classes list be timed properly.
 
 ## Recovery
 ```sh
