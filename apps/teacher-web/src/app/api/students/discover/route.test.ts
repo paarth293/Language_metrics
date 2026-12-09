@@ -91,10 +91,26 @@ describe("GET /api/students/discover", () => {
     await call();
 
     const args = mocks.teacherFindMany.mock.calls[0][0];
-    expect(args.include).toEqual({
-      rates: { select: { type: true, amount: true, currency: true } },
-      availability: { select: { dayOfWeek: true, startTime: true, endTime: true } },
-    });
+    expect(args.select.rates).toEqual({ select: { type: true, amount: true, currency: true } });
+    expect(args.select.availability).toEqual({ select: { dayOfWeek: true, startTime: true, endTime: true } });
+    expect(args.select).not.toHaveProperty("reviews");
+    expect(args.select).not.toHaveProperty("user");
+  });
+
+  // Regression: `include` selects every TeacherProfile column, so a column the
+  // Prisma client has but the database lacks made discover answer 500 and the
+  // screen show "We couldn't load teachers". Only the columns it renders may be
+  // requested, and never via `include`.
+  it("names the TeacherProfile columns it reads instead of including the whole row", async () => {
+    const { call } = request();
+
+    await call();
+
+    const args = mocks.teacherFindMany.mock.calls[0][0];
+    expect(args).not.toHaveProperty("include");
+    expect(Object.keys(args.select).sort()).toEqual(
+      ["availability", "avatarUrl", "bio", "experienceLevel", "language", "languages", "name", "rates", "userId"].sort()
+    );
   });
 
   it("gets ratings from one grouped query for the teachers on the page", async () => {
