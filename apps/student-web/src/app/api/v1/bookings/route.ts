@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { invalidateCache } from "@/lib/api-cache";
 import { requireMobileAuth } from "@/lib/auth-mobile";
 import {
   CreateBookingRequestSchema,
@@ -245,6 +246,8 @@ export async function POST(request: NextRequest) {
     };
 
     const validated = BookingDetailSchema.parse(responsePayload);
+    // The slot is taken: web students' cached date and slot lists must not offer it.
+    void invalidateCache(`availability:${teacherId}`);
     return NextResponse.json(validated, { status: 201 });
   } catch (error) {
     if (error instanceof InsufficientCoinsError) {
