@@ -14,6 +14,8 @@ import {
   type ParticipantPresence,
 } from "@repo/livekit";
 import { getLiveKitConfig } from "@repo/livekit";
+import { splitRevenue } from "@repo/api-contracts";
+import { syncClassEarning } from "./teacher-earnings";
 
 /**
  * How long after the scheduled start a student may still arrive before an
@@ -378,16 +380,14 @@ export async function settleClassSession(
     // Teacher earnings follow what the student was actually charged, not what
     // was booked. A 20-minute class does not earn a 60-minute fee.
     if (result.chargedCoins !== session.booking.amountPaid) {
-      const commissionAmount = Math.round(
-        (result.chargedCoins * session.booking.commissionPct) / 100
-      );
+      const split = splitRevenue(result.chargedCoins, session.booking.commissionPct);
       await tx.booking.update({
         where: { id: session.bookingId },
         data: {
           status: "COMPLETED",
-          amountPaid: result.chargedCoins,
-          commissionAmount,
-          teacherEarnings: result.chargedCoins - commissionAmount,
+          amountPaid: split.gross,
+          commissionAmount: split.commission,
+          teacherEarnings: split.teacher,
         },
       });
     } else {
@@ -396,6 +396,21 @@ export async function settleClassSession(
         data: { status: "COMPLETED" },
       });
     }
+
+    // The teacher's ledger row, in the same transaction as the coin capture:
+    // either both commit or neither does. Keyed on the session, so a retried
+    // webhook, the sweeper and a forced re-settle can never earn it twice; a
+    // re-settle for a different amount writes only the difference. An unpaid
+    // booking earned nothing (target 0), which also clears a stale earning.
+    await syncClassEarning(tx, {
+      teacherId: session.booking.teacherId,
+      bookingId: session.bookingId,
+      classSessionId,
+      chargedCoins: unpaid ? 0 : result.chargedCoins,
+      commissionPct: session.booking.commissionPct,
+      source: "SETTLEMENT",
+      settledAt: new Date(),
+    });
 
     // An unpaid booking is flagged for review but refunded nothing, so the
     // student is not told it was refunded.
