@@ -143,9 +143,31 @@ export default function TeacherSessions() {
         <Card>
           <CardContent className="p-12 text-center flex flex-col items-center">
             <BookOpen className="w-12 h-12 text-text-subtle mb-4" />
-            <p className="text-text-muted font-medium">
-              {tab === "upcoming" ? "No upcoming sessions" : "No past sessions"}
+            <p className="font-semibold text-text">
+              {search.trim()
+                ? "No sessions match your search"
+                : tab === "upcoming"
+                  ? "No upcoming sessions"
+                  : "No past sessions"}
             </p>
+            <p className="mt-1 max-w-sm text-sm text-text-muted">
+              {search.trim()
+                ? "Try a different name, or clear the search to see everything."
+                : tab === "upcoming"
+                  ? "When a student books a class with you it will show up here."
+                  : "Classes you have taught or that were cancelled are listed here."}
+            </p>
+            {search.trim() ? (
+              <Button variant="outline" size="sm" className="mt-4" onClick={() => setSearch("")}>
+                Clear search
+              </Button>
+            ) : (
+              tab === "upcoming" && (
+                <Button asChild variant="outline" size="sm" className="mt-4">
+                  <Link href="/teacher/schedule">Review your working hours</Link>
+                </Button>
+              )
+            )}
           </CardContent>
         </Card>
       ) : (

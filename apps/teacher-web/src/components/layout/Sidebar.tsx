@@ -53,14 +53,14 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
           </span>
           <span>
             <span className="block text-[12px] font-bold leading-tight text-text">Language Metrics</span>
-            <span className="block text-[10px] leading-tight text-text-subtle">
+            <span className="block text-[11px] leading-tight text-text-subtle">
               {user ? (user.role === "TEACHER" ? "Teacher" : "Student") : "Teacher"}
             </span>
           </span>
         </Link>
         <button
           type="button"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-inset hover:text-text lg:hidden auth-focus"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-inset hover:text-text lg:hidden auth-focus"
           onClick={onClose}
           aria-label="Close navigation menu"
         >
@@ -72,7 +72,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-2 hide-scrollbar">
         {sections.map((section, i) => (
           <div key={section.name} className={cn("px-3", i > 0 && "mt-1 border-t border-border pt-1")}>
-            <p className="mb-1 px-2 pt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-text-subtle">
+            <p className="mb-1 px-2 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-text-subtle">
               {section.name}
             </p>
             <ul className="space-y-0.5">
@@ -85,7 +85,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 auth-focus",
+                        "relative flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-[13px] lg:py-2 font-medium transition-colors duration-150 auth-focus",
                         active ? "bg-action/10 text-text" : "text-text-muted hover:bg-surface-inset hover:text-text"
                       )}
                     >
@@ -113,14 +113,14 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-semibold text-text">{user.name}</p>
-              <p className="truncate text-[10px] text-text-subtle">{user.email}</p>
+              <p className="truncate text-[11px] text-text-subtle">{user.email}</p>
             </div>
             <button
               type="button"
               title="Sign out"
               aria-label="Sign out"
               onClick={() => void logout()}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-alert/10 hover:text-alert auth-focus"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-alert/10 lg:h-8 lg:w-8 hover:text-alert auth-focus"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -134,7 +134,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
             </div>
           </div>
         )}
-        <div className="mt-3 flex items-center gap-1.5 text-[10px] text-text-subtle">
+        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-text-subtle">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
           Language Metrics © {new Date().getFullYear()}
         </div>

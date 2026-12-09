@@ -46,14 +46,14 @@ export function MetricCard({
   return (
     <article
       className={cn(
-        "group relative flex min-h-[132px] flex-col justify-between gap-3 overflow-hidden rounded-xl border p-5 shadow-level-1 transition-shadow duration-200 hover:shadow-level-2",
+        "group relative flex min-h-[112px] flex-col justify-between gap-2 overflow-hidden rounded-xl border p-4 shadow-level-1 sm:min-h-[132px] sm:gap-3 sm:p-5 transition-shadow duration-200 hover:shadow-level-2",
         highlight ? "border-gold/30 bg-navy text-cream" : "border-border bg-surface"
       )}
     >
       <div className="relative flex items-center justify-between gap-3">
-        <p className={cn("truncate text-[13px] font-medium leading-5", highlight ? "text-cream/75" : "text-text-muted")}>{label}</p>
+        <p className={cn("line-clamp-2 text-[13px] font-medium leading-4 sm:truncate sm:leading-5", highlight ? "text-cream/75" : "text-text-muted")}>{label}</p>
         <span
-          className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", highlight && "bg-cream/10 text-gold")}
+          className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9", highlight && "bg-cream/10 text-gold")}
           style={highlight ? undefined : { backgroundColor: accentBg, color: accentColor }}
         >
           <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
@@ -62,7 +62,7 @@ export function MetricCard({
 
       <div className="relative flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className={cn("truncate font-mono text-[28px] font-semibold leading-none tracking-[-0.04em]", highlight ? "text-cream" : "text-text")}>
+          <p className={cn("lm-figure text-[24px] font-semibold leading-none [overflow-wrap:anywhere] sm:text-[28px]", highlight ? "text-cream" : "text-text")}>
             {value}
           </p>
           <div className="mt-2 flex min-w-0 items-center gap-2">

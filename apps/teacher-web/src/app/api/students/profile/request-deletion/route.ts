@@ -16,11 +16,8 @@ export async function POST(request: NextRequest) {
 
   const userId = auth.user.sub;
 
-  // FIX: this route reads no body, so it needs no body-size guard, but it
-  // was completely unlimited — nothing stopped a compromised session (or a
-  // buggy client retry loop) from hammering it. It's a low-frequency,
-  // deliberate action for a real user, so a light limit is enough to stop
-  // abuse without ever getting in a real user's way.
+  // Low-frequency, deliberate action: a light limit stops abuse or a retry
+  // loop without ever getting in a real user's way.
   const isLimited = await rateLimitRedis(userId, "request-deletion", { windowMs: 60_000, max: 3 });
   if (isLimited) {
     return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });

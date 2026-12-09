@@ -1,9 +1,12 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { assertSafeTarget } from "./guard-target-db.mjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertSafeTarget("seed-demo-accounts");
+
   const password = "DemoPassword123!";
   const passwordHash = await bcrypt.hash(password, 12);
 

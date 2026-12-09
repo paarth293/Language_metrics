@@ -49,7 +49,7 @@ export function ReviewsPanel({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-10">
           <div className="flex items-center gap-5">
             <div className="shrink-0 text-center">
-              <p className="font-mono text-[34px] font-semibold leading-none tracking-[-0.04em] text-text">{average.toFixed(1)}</p>
+              <p className="lm-figure text-[34px] font-semibold leading-none text-text">{average.toFixed(1)}</p>
               <Stars value={average} className="mt-2" />
             </div>
             <ul className="min-w-0 flex-1 space-y-1.5" aria-label="Reviews by star rating">

@@ -1,12 +1,13 @@
 import { db } from "@repo/database";
 import { log } from "@repo/logger";
 import { requireAdmin } from "@/lib/guards";
-import { AlertTriangle, TrendingUp, Users, BookOpen, GraduationCap, XCircle, Star, DollarSign } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, TrendingUp, Users, BookOpen, GraduationCap, XCircle, Star, DollarSign } from "lucide-react";
+import { formatInr, formatInteger } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
 function inr(paise: number): string {
-  return "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  return formatInr(paise);
 }
 
 interface TopTeacherRow {
@@ -39,51 +40,79 @@ export default async function AnalyticsPage() {
   let popularLangs: PopularLanguageRow[] = [];
 
   try {
-    completed = await db.classSession.count({ where: { status: "COMPLETED" } });
-    cancelled = await db.booking.count({ where: { status: "CANCELLED" } });
-    const totalRev = await db.payment.aggregate({ where: { status: "SUCCESS" }, _sum: { amount: true } });
-    totalRevenuePaise = totalRev._sum.amount ?? 0;
-
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    newStudents = await db.studentProfile.count({ where: { user: { createdAt: { gte: thirtyDaysAgo } } } });
-    students = await db.studentProfile.count();
-    teachers = await db.teacherProfile.count();
-    activeCourses = await db.course.count({ where: { published: true } });
 
-    const avgRating = await db.review.aggregate({ _avg: { rating: true } });
-    avgTeacherRating = avgRating._avg.rating ?? 0;
-
-    topTeachers = await db.teacherProfile.findMany({
-      orderBy: { reviews: { _count: "desc" } },
-      take: 5,
-      select: {
-        userId: true,
-        name: true,
-        status: true,
-        user: {
-          select: { email: true },
+    // The database sits behind a single-connection pooler (connection_limit=1), so queries
+    // are serialised and every statement costs a full network round trip. All eight scalar
+    // metrics are therefore computed in one read-only statement (same filters as the former
+    // per-metric Prisma queries) instead of eight, and the two list queries run alongside.
+    const [metricRows, topTeacherRows, languageRows] = await Promise.all([
+      db.$queryRaw<
+        Array<{
+          completed: number;
+          cancelled: number;
+          revenue: bigint;
+          new_students: number;
+          students: number;
+          teachers: number;
+          courses: number;
+          avg_rating: number | null;
+        }>
+      >`
+        SELECT
+          (SELECT COUNT(*) FROM "ClassSession" WHERE "status" = 'COMPLETED')::int AS completed,
+          (SELECT COUNT(*) FROM "Booking" WHERE "status" = 'CANCELLED')::int AS cancelled,
+          (SELECT COALESCE(SUM("amount"), 0) FROM "Payment" WHERE "status" = 'SUCCESS')::bigint AS revenue,
+          (SELECT COUNT(*) FROM "StudentProfile" sp JOIN "User" u ON u."id" = sp."userId" WHERE u."createdAt" >= ${thirtyDaysAgo})::int AS new_students,
+          (SELECT COUNT(*) FROM "StudentProfile")::int AS students,
+          (SELECT COUNT(*) FROM "TeacherProfile")::int AS teachers,
+          (SELECT COUNT(*) FROM "Course" WHERE "published" = true)::int AS courses,
+          (SELECT AVG("rating") FROM "Review")::float8 AS avg_rating
+      `,
+      db.teacherProfile.findMany({
+        orderBy: { reviews: { _count: "desc" } },
+        take: 5,
+        select: {
+          userId: true,
+          name: true,
+          status: true,
+          user: {
+            select: { email: true },
+          },
         },
-      },
-    });
+      }),
+      db.language.findMany({
+        where: { status: "ACTIVE" },
+        include: { _count: { select: { courses: true } } },
+        orderBy: { name: "asc" },
+      }),
+    ]);
 
-    popularLangs = await db.language.findMany({
-      where: { status: "ACTIVE" },
-      include: { _count: { select: { courses: true } } },
-      orderBy: { name: "asc" },
-    });
+    const row = metricRows[0];
+    if (!row) throw new Error("analytics metrics query returned no row");
+    completed = row.completed;
+    cancelled = row.cancelled;
+    totalRevenuePaise = Number(row.revenue);
+    newStudents = row.new_students;
+    students = row.students;
+    teachers = row.teachers;
+    activeCourses = row.courses;
+    avgTeacherRating = row.avg_rating ?? 0;
+    topTeachers = topTeacherRows;
+    popularLangs = languageRows;
   } catch (error) {
     loadError = true;
     log.error("[analytics] Failed to load analytics data", { error });
   }
 
   const metrics = [
-    { label: "Total Revenue", value: totalRevenuePaise !== null ? inr(totalRevenuePaise) : "—", icon: DollarSign, color: "text-green-600 dark:text-green-400", bg: "bg-green-500/10" },
-    { label: "Classes Completed", value: completed !== null ? completed.toLocaleString("en-IN") : "—", icon: TrendingUp, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500/10" },
-    { label: "Cancellations", value: cancelled !== null ? cancelled.toLocaleString("en-IN") : "—", icon: XCircle, color: "text-red-600 dark:text-red-400", bg: "bg-red-500/10" },
-    { label: "Active Courses", value: activeCourses !== null ? activeCourses.toLocaleString("en-IN") : "—", icon: BookOpen, color: "text-indigo-600 dark:text-indigo-400", bg: "bg-indigo-500/10" },
-    { label: "Total Students", value: students !== null ? students.toLocaleString("en-IN") : "—", icon: GraduationCap, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
-    { label: "New Students (30d)", value: newStudents !== null ? newStudents.toLocaleString("en-IN") : "—", icon: Users, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
-    { label: "Total Teachers", value: teachers !== null ? teachers.toLocaleString("en-IN") : "—", icon: Users, color: "text-[var(--lm-amber)]", bg: "bg-[var(--lm-amber-soft)]" },
+    { label: "Total Revenue", value: totalRevenuePaise !== null ? inr(totalRevenuePaise) : "—", icon: DollarSign, color: "text-[var(--success)]", bg: "bg-[var(--success-soft)]" },
+    { label: "Classes Completed", value: completed !== null ? formatInteger(completed) : "—", icon: TrendingUp, color: "text-[var(--info)]", bg: "bg-[var(--info-soft)]" },
+    { label: "Cancellations", value: cancelled !== null ? formatInteger(cancelled) : "—", icon: XCircle, color: "text-[var(--danger)]", bg: "bg-[var(--danger-soft)]" },
+    { label: "Active Courses", value: activeCourses !== null ? formatInteger(activeCourses) : "—", icon: BookOpen, color: "text-[var(--brand-gold-text)]", bg: "bg-[var(--lm-teal-soft)]" },
+    { label: "Total Students", value: students !== null ? formatInteger(students) : "—", icon: GraduationCap, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
+    { label: "New Students (30d)", value: newStudents !== null ? formatInteger(newStudents) : "—", icon: Users, color: "text-[var(--lm-teal-deep)]", bg: "bg-[var(--lm-teal-soft)]" },
+    { label: "Total Teachers", value: teachers !== null ? formatInteger(teachers) : "—", icon: Users, color: "text-[var(--lm-amber)]", bg: "bg-[var(--lm-amber-soft)]" },
     { label: "Avg Teacher Rating", value: avgTeacherRating !== null ? (Math.round(avgTeacherRating * 10) / 10).toFixed(1) : "—", icon: Star, color: "text-[var(--lm-amber)]", bg: "bg-[var(--lm-amber-soft)]" },
   ];
 
@@ -98,6 +127,9 @@ export default async function AnalyticsPage() {
             <h1 className="lm-page-title">Reports & Analytics</h1>
             <p className="lm-body-copy mt-1">Revenue, teacher, student, language, and operations insights.</p>
           </div>
+          <button className="lm-button-secondary min-h-9 px-4 text-[12px] flex items-center gap-2">
+            <ArrowDownToLine size={14} /> Export Report
+          </button>
         </div>
       </div>
 
@@ -153,7 +185,7 @@ export default async function AnalyticsPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lm-paper)] px-2.5 py-1 text-[10px] font-bold text-[var(--lm-muted)] border border-[var(--lm-line)] group-hover:border-[var(--lm-teal)] transition-colors shadow-sm">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lm-paper)] px-2.5 py-1 text-[11px] font-bold text-[var(--lm-muted)] border border-[var(--lm-line)] group-hover:border-[var(--lm-teal)] transition-colors shadow-sm">
                     <Star size={10} className="text-[var(--lm-amber)] fill-[var(--lm-amber)]" /> {t.status}
                   </span>
                 </div>

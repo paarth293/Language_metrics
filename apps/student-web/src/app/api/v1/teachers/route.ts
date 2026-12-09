@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { classPrice, rateInInrPaise } from "@repo/live-classes";
 import {
   TeacherSearchQuerySchema,
   TeacherSearchResponseSchema,
@@ -69,11 +70,23 @@ export async function GET(request: NextRequest) {
       db.teacherProfile.count({ where: whereClause }),
     ]);
 
-    const formattedTeachers = teachers.map((t) => {
+    const formattedTeachers = await Promise.all(teachers.map(async (t) => {
       const hourlyRateRow = t.rates?.find((r) => r.type === "HOURLY") ?? t.rates?.[0];
+      // Rates are minor units (paise) of the teacher's currency; the app
+      // shows and charges coins, and 1 coin = ₹1. If the conversion is down
+      // the fallback keeps the listing up rather than failing the search.
       const hourlyRate =
         hourlyRateRow && Number(hourlyRateRow.amount) > 0
-          ? Math.round(Number(hourlyRateRow.amount))
+          ? classPrice(
+              {
+                type: "HOURLY",
+                amount: await rateInInrPaise({
+                  amount: Math.round(Number(hourlyRateRow.amount)),
+                  currency: hourlyRateRow.currency,
+                }).catch(() => Math.round(Number(hourlyRateRow.amount))),
+              },
+              60
+            )
           : 500;
       const avgRating =
         t.reviews.length > 0
@@ -92,7 +105,7 @@ export async function GET(request: NextRequest) {
         totalLessons: 0,
         isVerified: true,
       };
-    });
+    }));
 
     const responsePayload: TeacherSearchResponse = {
       teachers: formattedTeachers,

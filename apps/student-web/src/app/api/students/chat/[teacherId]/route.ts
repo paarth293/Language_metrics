@@ -7,7 +7,7 @@ import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
 import { uploadFile } from "@/lib/storage";
 import { isUuid } from "@repo/live-classes/ids";
 import { fetchConversationPage, parseChatPageQuery } from "@/lib/chat-messages";
-import { resolveStoredFileUrl } from "@repo/live-classes";
+import { resolveStoredFileUrl } from "@repo/live-classes/private-files";
 
 const ALLOWED_ATTACHMENT_TYPES = [
   "image/jpeg",

@@ -7,7 +7,7 @@ import { stripHtml } from "@/lib/sanitize";
 import { validateChatMessage } from "@repo/api-contracts";
 import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
 import { uploadFile } from "@/lib/storage";
-import { resolveStoredFileUrl } from "@repo/live-classes";
+import { resolveStoredFileUrl } from "@repo/live-classes/private-files";
 
 export const dynamic = "force-dynamic";
 

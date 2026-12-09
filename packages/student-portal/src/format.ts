@@ -62,7 +62,62 @@ export function ago(dateStr: string, now = Date.now()) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-export const coins = (n: number) => n.toLocaleString("en-IN");
+/*
+ * Numbers, coins and money.
+ *
+ * Every figure goes through Number() first, so a value that reaches the UI as
+ * a string ("0500", "005") prints as 500 / 5 instead of keeping its padding,
+ * and zero stays "0". Fixed-width values (clock times, OTP digits, invoice
+ * numbers) are not numbers and must not use these helpers.
+ *
+ * Grouping is pinned to en-IN (₹1,00,000) and passed explicitly: a bare
+ * toLocaleString() follows the runtime locale, which can differ between the
+ * server render and the browser and shows up as a hydration mismatch.
+ */
+const NUMBER_LOCALE = "en-IN";
+const PLACEHOLDER = "—";
+const integerFormat = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
+
+function toFinite(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** 0 → "0", 5 → "5", "0500" → "500", 12500 → "12,500", unknown → "—". */
+export function formatCount(value: unknown): string {
+  const n = toFinite(value);
+  // `+ 0` turns -0 into 0, so a rounded-away negative never prints as "-0".
+  return n === null ? PLACEHOLDER : integerFormat.format(Math.round(n) + 0);
+}
+
+/** A coin (or whole-rupee) amount: "12,500". Same rules as formatCount. */
+export const coins = formatCount;
+
+/** Whole rupees from a rupee figure, e.g. a coin price at 1 coin = ₹1: 1500 → "₹1,500". */
+export function formatRupees(rupees: unknown): string {
+  const n = toFinite(rupees);
+  return n === null ? PLACEHOLDER : `₹${integerFormat.format(Math.round(n) + 0)}`;
+}
+
+/** Paise with the fractional part kept, for invoices: 450050 → "₹4,500.50". */
+export function formatRupeesExact(paise: unknown): string {
+  const n = toFinite(paise);
+  if (n === null) return PLACEHOLDER;
+  return `₹${(n / 100).toLocaleString(NUMBER_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** A rating out of 5, one decimal: 4.5 → "4.5", 4 → "4.0". No rating → "—". */
+export function formatRating(value: unknown): string {
+  const n = toFinite(value);
+  return n === null || n <= 0 ? PLACEHOLDER : n.toFixed(1);
+}
+
+/** Hours with at most one decimal and no trailing ".0": 2 → "2", 2.5 → "2.5", 2.04 → "2". */
+export function formatHours(value: unknown): string {
+  const n = toFinite(value);
+  return n === null ? PLACEHOLDER : String(+n.toFixed(1) + 0);
+}
 
 export function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;

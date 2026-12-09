@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { rateLimitRedis } from "@/lib/rate-limit";
 import { BookingNotCancellableError, cancelBookingAndReturnCoins, isUuid } from "@repo/live-classes";
 
 // POST - Cancel a booking
@@ -10,6 +11,14 @@ export async function POST(
 ) {
   const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
+
+  const isLimited = await rateLimitRedis(auth.user.sub, "cancel-booking", {
+    windowMs: 60_000,
+    max: 20,
+  });
+  if (isLimited) {
+    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+  }
 
   try {
     const userId = auth.user.sub;

@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import { AppShell } from "./AppShell";
 import type { User } from "@/types";
+import { clearSignOutIntent, markSignOutIntent } from "@/lib/sign-out-intent";
 
 const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -31,6 +32,7 @@ describe("P3: teacher-web AppShell parallel auth check", () => {
     vi.clearAllMocks();
     authState.user = null;
     authState.isLoading = true;
+    clearSignOutIntent();
   });
 
   afterEach(() => {
@@ -119,6 +121,29 @@ describe("P3: teacher-web AppShell parallel auth check", () => {
     );
 
     expect(mockReplace).toHaveBeenCalledWith("/login/teacher?next=%2Fteacher%2Fchat&reason=session_expired");
+  });
+
+  it("does not call a deliberate sign-out an expired session", () => {
+    authState.isLoading = false;
+    authState.user = { id: "t1", name: "Test Teacher", email: "t@example.com", role: "TEACHER" } as unknown as User;
+    window.history.pushState({}, "", "/teacher/chat");
+
+    const view = render(
+      <AppShell navItems={[]} requiredRole="TEACHER">
+        <div data-testid="teacher-page-content">Teacher Page Content</div>
+      </AppShell>
+    );
+
+    // logout() marks the intent, then empties the auth state and navigates itself.
+    markSignOutIntent();
+    authState.user = null;
+    view.rerender(
+      <AppShell navItems={[]} requiredRole="TEACHER">
+        <div data-testid="teacher-page-content">Teacher Page Content</div>
+      </AppShell>
+    );
+
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it(

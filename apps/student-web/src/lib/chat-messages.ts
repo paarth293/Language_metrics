@@ -12,7 +12,7 @@
  * Messages are always returned oldest first.
  */
 
-import { resolveStoredFileUrls } from "@repo/live-classes";
+import { resolveStoredFileUrls } from "@repo/live-classes/private-files";
 import { log } from "@repo/logger";
 
 export const CHAT_PAGE_SIZE = 50;

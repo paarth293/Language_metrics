@@ -21,6 +21,8 @@
  * at a time per teacher and the overlap check cannot be stale.
  */
 import { InsufficientCoinsError, db, getCoinBalance, type Tx } from "@repo/database";
+import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
+import { convertMinorUnitsSafe } from "@repo/currency";
 import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, assertDemoAvailable } from "./demo";
 import { isUuid } from "./ids";
 import { holdCoinsForSession } from "./settlement";
@@ -34,7 +36,7 @@ export const DEFAULT_CLASS_MINUTES = 60;
 /** A class can be moved at most this far from the time it was first booked. */
 export const RESCHEDULE_WINDOW_MINUTES = 60;
 
-const COMMISSION_PCT = 20;
+const COMMISSION_PCT = PLATFORM_COMMISSION_PCT;
 
 export class BookingError extends Error {
   constructor(
@@ -45,7 +47,8 @@ export class BookingError extends Error {
       | "SLOT_REQUIRED"
       | "SLOT_TAKEN"
       | "SESSION_NOT_FOUND"
-      | "NOT_RESCHEDULABLE",
+      | "NOT_RESCHEDULABLE"
+      | "PRICE_UNAVAILABLE",
     message: string,
     readonly httpStatus: number
   ) {
@@ -169,18 +172,43 @@ export function normaliseDuration(requested: unknown, isDemo: boolean): number {
   return Math.round(requested);
 }
 
+/** 1 coin = ₹1 = 100 paise (see COIN_VALUE_INR in @repo/api-contracts). */
+const PAISE_PER_COIN = 100;
+
 /**
- * Coins to hold for a class. An hourly rate scales with length — holding one
- * hour's price for a three-hour class capped the charge at a third of it.
- * A course rate is a fixed price.
+ * A teacher's rate in paise of INR — the unit coins are pegged to.
+ *
+ * `TeacherRate.amount` is minor units of the teacher's own currency (the
+ * rate form saves ₹212 as 21200). Charging that number as coins billed every
+ * class 100× its listed price.
+ */
+export async function rateInInrPaise(rate: { amount: number; currency: string }): Promise<number> {
+  const converted = await convertMinorUnitsSafe(rate.amount, rate.currency, "INR");
+  if (converted.currency !== "INR") {
+    throw new BookingError(
+      "PRICE_UNAVAILABLE",
+      "This teacher's price can't be converted right now. Please try again shortly.",
+      503
+    );
+  }
+  return converted.amount;
+}
+
+/**
+ * Coins to hold for a class. `rate.amount` is in paise of INR — run a foreign
+ * currency rate through {@link rateInInrPaise} first. An hourly rate scales
+ * with length — holding one hour's price for a three-hour class capped the
+ * charge at a third of it. A course rate is a fixed price.
  */
 export function classPrice(
   rate: { type: "HOURLY" | "COURSE"; amount: number } | null,
   durationMinutes: number
 ): number {
   if (!rate) return DEMO_CLASS_COINS;
-  if (rate.type === "HOURLY") return Math.max(1, Math.round((rate.amount * durationMinutes) / 60));
-  return rate.amount;
+  if (rate.type === "HOURLY") {
+    return Math.max(1, Math.round((rate.amount * durationMinutes) / 60 / PAISE_PER_COIN));
+  }
+  return Math.max(1, Math.round(rate.amount / PAISE_PER_COIN));
 }
 
 // ── Calendar ───────────────────────────────────────────────────────────────
@@ -257,7 +285,10 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
   const rate = rateId ? teacher.rates[0] : null;
   if (rateId && !rate) throw new BookingError("INVALID_RATE", "Invalid rate selected", 400);
 
-  const price = classPrice(rate ?? null, durationMinutes);
+  const price = classPrice(
+    rate ? { type: rate.type, amount: await rateInInrPaise(rate) } : null,
+    durationMinutes
+  );
   const bookingType = rate ? (rate.type === "HOURLY" ? "HOURLY" : "COURSE") : "DEMO";
   const timeZone = resolveTeacherTimeZone(teacher.timeZone);
 

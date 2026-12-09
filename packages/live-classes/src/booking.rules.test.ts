@@ -49,14 +49,24 @@ describe("nextAvailableStart", () => {
 });
 
 describe("classPrice", () => {
+  // Rates are paise of INR and 1 coin = ₹1, so ₹600/hr is 60000 paise.
   it("scales an hourly rate with duration", () => {
-    expect(classPrice({ type: "HOURLY", amount: 600 }, 60)).toBe(600);
-    expect(classPrice({ type: "HOURLY", amount: 600 }, 180)).toBe(1800);
-    expect(classPrice({ type: "HOURLY", amount: 600 }, 30)).toBe(300);
+    expect(classPrice({ type: "HOURLY", amount: 60000 }, 60)).toBe(600);
+    expect(classPrice({ type: "HOURLY", amount: 60000 }, 180)).toBe(1800);
+    expect(classPrice({ type: "HOURLY", amount: 60000 }, 30)).toBe(300);
+  });
+
+  it("charges ₹212/hr as 212 coins, not 21200", () => {
+    expect(classPrice({ type: "HOURLY", amount: 21200 }, 60)).toBe(212);
   });
 
   it("keeps a course rate fixed", () => {
-    expect(classPrice({ type: "COURSE", amount: 5000 }, 180)).toBe(5000);
+    expect(classPrice({ type: "COURSE", amount: 500000 }, 180)).toBe(5000);
+    expect(classPrice({ type: "COURSE", amount: 18000 }, 60)).toBe(180);
+  });
+
+  it("never rounds a paid class down to free", () => {
+    expect(classPrice({ type: "HOURLY", amount: 10 }, 15)).toBe(1);
   });
 });
 

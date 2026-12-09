@@ -19,7 +19,7 @@
  */
 import { promises as fs } from "fs";
 import path from "path";
-import { privateFilesEnabled, uploadPrivateFile } from "@repo/live-classes";
+import { privateFilesEnabled, uploadPrivateFile } from "@repo/live-classes/private-files";
 import { log } from "@repo/logger";
 
 const PROVIDER = (process.env.STORAGE_PROVIDER ?? "local") as "s3" | "supabase" | "local";

@@ -63,7 +63,7 @@ export default function ChangePasswordPage() {
               autoComplete="new-password"
               className="lm-input w-full px-4 text-[13px]"
             />
-            <p className="mt-1.5 text-[10px] text-[var(--lm-muted)]">
+            <p className="mt-1.5 text-[11px] text-[var(--lm-muted)]">
               Min 12 characters · uppercase · lowercase · number · special character
             </p>
           </div>

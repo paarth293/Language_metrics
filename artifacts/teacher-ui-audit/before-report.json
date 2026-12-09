@@ -1,0 +1,1333 @@
+[
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 20,
+    "consoleErrors": [],
+    "failed": [],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [
+      "00",
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ],
+    "smallTargets": 15,
+    "bodyChars": 1243,
+    "consoleErrors": [],
+    "failed": [],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 16,
+    "consoleErrors": [],
+    "failed": [],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 17,
+    "consoleErrors": [],
+    "failed": [],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "1920x1080",
+    "docScrollW": 1920,
+    "vw": 1920,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [],
+    "failed": [],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1367,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [
+      "00",
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ],
+    "smallTargets": 15,
+    "bodyChars": 1243,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "1440x900",
+    "docScrollW": 1440,
+    "vw": 1440,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1367,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [
+      "00",
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ],
+    "smallTargets": 15,
+    "bodyChars": 1243,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "1366x768",
+    "docScrollW": 1366,
+    "vw": 1366,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 12,
+    "bodyChars": 1367,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [
+      "00",
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ],
+    "smallTargets": 15,
+    "bodyChars": 1243,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "1024x768",
+    "docScrollW": 1024,
+    "vw": 1024,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1367,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [
+      "00",
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ],
+    "smallTargets": 15,
+    "bodyChars": 1215,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "768x1024",
+    "docScrollW": 768,
+    "vw": 768,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1335,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 10,
+    "bodyChars": 882,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "430x932",
+    "docScrollW": 430,
+    "vw": 430,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1335,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 10,
+    "bodyChars": 882,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "390x844",
+    "docScrollW": 390,
+    "vw": 390,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1335,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 10,
+    "bodyChars": 882,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 294,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "375x812",
+    "docScrollW": 375,
+    "vw": 375,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  },
+  {
+    "route": "/teacher/dashboard",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 5,
+    "bodyChars": 1335,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/dashboard"
+  },
+  {
+    "route": "/teacher/schedule",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 10,
+    "bodyChars": 882,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/schedule"
+  },
+  {
+    "route": "/teacher/sessions",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 103,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/sessions"
+  },
+  {
+    "route": "/teacher/students",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 291,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/students"
+  },
+  {
+    "route": "/teacher/chat",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 206,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/chat"
+  },
+  {
+    "route": "/teacher/earnings",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 269,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/earnings"
+  },
+  {
+    "route": "/teacher/profile",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 2,
+    "bodyChars": 1257,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/profile"
+  },
+  {
+    "route": "/teacher/notifications",
+    "viewport": "360x800",
+    "docScrollW": 360,
+    "vw": 360,
+    "hOverflow": false,
+    "offscreen": [],
+    "zeros": [],
+    "smallTargets": 0,
+    "bodyChars": 159,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "failed": [
+      "404 /api/teachers/notifications/unread-count"
+    ],
+    "finalUrl": "/teacher/notifications"
+  }
+]

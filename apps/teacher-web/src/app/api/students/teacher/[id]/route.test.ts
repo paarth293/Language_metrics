@@ -22,7 +22,11 @@ vi.mock("@repo/live-classes", () => ({
   DEMO_CLASS_COINS: 0,
   DEMO_CLASS_MINUTES: 10,
   hasUsedDemo: mocks.hasUsedDemo,
+  // The real pricing is covered in booking.rules.test.ts; here only the wiring.
+  rateInInrPaise: async (rate: { amount: number }) => rate.amount,
+  classPrice: (rate: { amount: number }, minutes: number) => Math.round((rate.amount * minutes) / 60 / 100),
 }));
+vi.mock("@/lib/student-currency", () => ({ getStudentCurrency: async () => "INR" }));
 
 import { GET } from "./route";
 
@@ -59,5 +63,23 @@ describe("GET /api/students/teacher/[id]", () => {
   it("answers 404 for a teacher who is not approved, so an unapproved profile is not exposed", async () => {
     mocks.findTeacher.mockResolvedValue({ userId: TEACHER, status: "PENDING", reviews: [], rates: [], availability: [] });
     expect((await call(TEACHER)).status).toBe(404);
+  });
+
+  it("returns a ₹212 rate as a display amount in minor units and 212 coins, never 21200 coins", async () => {
+    mocks.findTeacher.mockResolvedValue({
+      userId: TEACHER,
+      name: "T",
+      bio: null,
+      status: "APPROVED",
+      languages: [],
+      reviews: [],
+      availability: [],
+      rates: [{ id: "r1", type: "HOURLY", amount: 21200, currency: "INR" }],
+    });
+    const body = await (await call(TEACHER)).json();
+    expect(body.studentCurrency).toBe("INR");
+    expect(body.rates).toEqual([
+      { id: "r1", type: "HOURLY", amount: 21200, coins: 212, currency: "INR", displayAmount: 21200, displayCurrency: "INR" },
+    ]);
   });
 });

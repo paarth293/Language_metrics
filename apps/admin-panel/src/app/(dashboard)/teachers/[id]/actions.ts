@@ -1,56 +1,74 @@
 "use server";
 
 import { db } from "@repo/database";
+import { headers } from "next/headers";
 import { requirePermission } from "@/lib/guards";
+import { auditLog } from "@/lib/audit";
+import { revokeAllRefreshSessions } from "@/lib/redis-session";
+import {
+  parseDocumentStatus,
+  parseId,
+  parsePayoutInput,
+  parseTeacherStatus,
+} from "@/lib/admin-action-input";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { auditLog } from "@/lib/audit";
-import { invalidateAllUserSessions } from "@/lib/session";
 import { cancelOpenBookingsForTeacher, cleanupFailureMessage } from "@/lib/teacher-deactivation";
+
+async function auditContext(adminId: string) {
+  const h = await headers();
+  return {
+    adminId,
+    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null,
+    userAgent: h.get("user-agent") ?? null,
+  };
+}
 
 export async function updateTeacherStatus(teacherId: string, status: "PENDING" | "INTERVIEW_SCHEDULED" | "APPROVED" | "REJECTED") {
   const admin = await requirePermission("teachers:manage");
-  const before = await db.teacherProfile.findUnique({ where: { userId: teacherId }, select: { status: true } });
+  // The union above is erased at runtime: validate what actually arrived.
+  const id = parseId(teacherId, "teacherId");
+  const nextStatus = parseTeacherStatus(status);
+
+  const before = await db.teacherProfile.findUnique({
+    where: { userId: id },
+    select: { status: true },
+  });
   if (!before) throw new Error("Teacher not found.");
 
   await db.teacherProfile.update({
-    where: { userId: teacherId },
-    data: { status }
+    where: { userId: id },
+    data: { status: nextStatus },
   });
 
-  // Same rule as POST /api/teachers/[id]/status: a teacher who is no longer
-  // APPROVED cannot teach what is booked, so those bookings are cancelled
-  // and refunded, and a rejected teacher is signed out.
-  const bookings = status === "APPROVED" ? null : await cancelOpenBookingsForTeacher(teacherId);
-  if (status === "REJECTED") await invalidateAllUserSessions(teacherId).catch(() => {});
+  await auditLog(await auditContext(admin.id), `TEACHER_STATUS_${nextStatus}`, id, {
+    teacherId: id,
+    from: before.status,
+    to: nextStatus,
+    source: "server-action",
+  });
 
-  const h = await headers();
-  await auditLog(
-    {
-      adminId: admin.id,
-      ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || null,
-      userAgent: h.get("user-agent"),
-    },
-    "UPDATE_TEACHER_STATUS",
-    teacherId,
-    {
-      teacherId,
-      from: before.status,
-      to: status,
-      ...(bookings && {
-        bookingsCancelled: bookings.cancelled,
-        coinsRefunded: bookings.refundedCoins,
-        bookingsFailed: bookings.failed,
-      }),
+  // Rejecting a teacher must also end their sessions; otherwise a rejected
+  // teacher keeps minting access tokens until the refresh token expires.
+  // Best effort: the status change has committed and must not be reported
+  // as failed because Redis hiccuped. An already-issued access token stays
+  // valid for its remaining lifetime (<= 15 min).
+  if (nextStatus === "REJECTED") {
+    try {
+      await revokeAllRefreshSessions(id);
+    } catch (err) {
+      console.error("Teacher rejected, but session revocation failed:", err);
     }
-  );
+  }
 
-  // Loud on purpose: students' money is involved, so the admin must see it
-  // and retry (only bookings still open are retried).
-  if (bookings && bookings.failed.length > 0) throw new Error(cleanupFailureMessage(bookings.failed.length));
+  // A teacher who is no longer approved cannot teach their booked classes:
+  // cancel them and return the coins to each student.
+  if (nextStatus !== "APPROVED") {
+    const cleanup = await cancelOpenBookingsForTeacher(id);
+    if (cleanup.failed.length > 0) throw new Error(cleanupFailureMessage(cleanup.failed.length));
+  }
 
-  revalidatePath(`/teachers/${teacherId}`);
+  revalidatePath(`/teachers/${id}`);
   revalidatePath(`/teachers`);
 
   const filterParams: Record<string, string> = {
@@ -60,32 +78,63 @@ export async function updateTeacherStatus(teacherId: string, status: "PENDING" |
     PENDING: 'pending',
   };
 
-  redirect(`/teachers?filter=${new Map(Object.entries(filterParams)).get(status)}`);
+  redirect(`/teachers?filter=${new Map(Object.entries(filterParams)).get(nextStatus)}`);
 }
 
 export async function markDocumentStatus(documentId: string, teacherId: string, status: "PENDING" | "APPROVED" | "REJECTED") {
-  await requirePermission("teachers:manage");
-  await db.teacherDocument.update({
-    where: { id: documentId },
-    data: { status }
+  const admin = await requirePermission("teachers:manage");
+  const docId = parseId(documentId, "documentId");
+  const tId = parseId(teacherId, "teacherId");
+  const nextStatus = parseDocumentStatus(status);
+
+  // Scope the update to the teacher in the URL so a document id belonging to
+  // someone else can't be changed through this teacher's page.
+  const result = await db.teacherDocument.updateMany({
+    where: { id: docId, teacherId: tId },
+    data: { status: nextStatus },
   });
-  revalidatePath(`/teachers/${teacherId}`);
+  if (result.count === 0) throw new Error("Document not found.");
+
+  await auditLog(await auditContext(admin.id), `TEACHER_DOCUMENT_${nextStatus}`, tId, {
+    teacherId: tId,
+    documentId: docId,
+    to: nextStatus,
+    source: "server-action",
+  });
+
+  revalidatePath(`/teachers/${tId}`);
 }
 
 export async function createPayout(teacherId: string, amount: number, note: string) {
-  await requirePermission("coins:adjust");
+  const admin = await requirePermission("coins:adjust");
+  // Before: any number (negative, fractional, NaN) for any id was written as
+  // a PAID payout. Now: positive whole amount, bounded note, existing teacher.
+  const input = parsePayoutInput(teacherId, amount, note);
 
-  await db.payout.create({
+  const teacher = await db.teacherProfile.findUnique({
+    where: { userId: input.teacherId },
+    select: { userId: true },
+  });
+  if (!teacher) throw new Error("Teacher not found.");
+
+  const payout = await db.payout.create({
     data: {
-      teacherId,
-      amount,
+      teacherId: input.teacherId,
+      amount: input.amount,
       status: "PAID",
       periodStart: new Date(),
       periodEnd: new Date(),
-      transactionRef: note
+      transactionRef: input.note
     }
   });
 
-  revalidatePath(`/teachers/${teacherId}`);
-}
+  await auditLog(await auditContext(admin.id), "CREATE_PAYOUT", payout.id, {
+    teacherId: input.teacherId,
+    payoutId: payout.id,
+    amount: input.amount,
+    note: input.note,
+    source: "server-action",
+  });
 
+  revalidatePath(`/teachers/${input.teacherId}`);
+}

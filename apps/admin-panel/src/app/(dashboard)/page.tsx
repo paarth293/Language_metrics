@@ -1,22 +1,11 @@
-import { CalendarRange, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { requireAdmin } from "@/lib/guards";
 import { getDashboardStats, getRevenueTrend, getLatestPendingTeachers, checkDatabaseHealth } from "@/lib/analytics";
+import { formatDate, formatInrCompact, formatInteger } from "@/lib/format";
 import { ActionQueue, MetricCard, PlatformPulse, PlatformPulseChart, RecentActivity, SystemHealth, TeacherApprovalTable, actionQueueIcons, type ActivityItem, type DashboardMetric, type HealthMetric, type QueueItem, type TeacherApprovalRow } from "@/components/dashboard";
 
 
 export const dynamic = "force-dynamic";
-
-function formatCurrency(paise: number): string {
-  const value = paise / 100;
-  if (value >= 10_000_000) return `₹${(value / 10_000_000).toFixed(2)}Cr`;
-  if (value >= 100_000) return `₹${(value / 100_000).toFixed(2)}L`;
-  if (value >= 1_000) return `₹${(value / 1_000).toFixed(1)}k`;
-  return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-}
-
-function formatNumber(value: number): string {
-  return value.toLocaleString("en-IN");
-}
 
 type DashboardStats = Awaited<ReturnType<typeof getDashboardStats>>;
 
@@ -45,38 +34,37 @@ async function loadDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-
-function buildActivity(stats: Awaited<ReturnType<typeof getDashboardStats>>): ActivityItem[] {
+function buildSnapshot(stats: DashboardStats): ActivityItem[] {
   return [
     {
-      id: "dashboard-refresh",
-      title: "Dashboard data refreshed",
-      detail: `${formatNumber(stats.totalTeachers)} teacher records · current snapshot`,
-      category: "System",
+      id: "teacher-records",
+      title: `${formatInteger(stats.totalTeachers)} teacher profiles`,
+      detail: `${formatInteger(stats.activeTeachers)} approved · ${formatInteger(stats.pendingApprovals)} awaiting review`,
+      category: "People",
       tone: "teal",
     },
     {
-      id: "approval-queue",
-      title: `${formatNumber(stats.pendingApprovals)} teacher applications are waiting`,
-      detail: "People · current review queue",
+      id: "student-records",
+      title: `${formatInteger(stats.totalStudents)} student profiles`,
+      detail: `${formatInteger(stats.newRegistrations)} new accounts in the last 30 days`,
       category: "People",
       tone: "blue",
     },
     {
       id: "class-schedule",
-      title: `${formatNumber(stats.todayClasses)} classes are scheduled today`,
-      detail: "Learning · live schedule",
+      title: `${formatInteger(stats.todayClasses)} ${stats.todayClasses === 1 ? "class" : "classes"} scheduled today`,
+      detail: `${formatInteger(stats.completedClasses)} completed in total · ${formatInteger(stats.activeCourses)} published courses`,
       category: "Learning",
       tone: "amber",
     },
   ];
 }
 
-function buildHealth(dbConnected: boolean, preview: boolean): HealthMetric[] {
+function buildHealth(dbConnected: boolean, hasRevenue: boolean): HealthMetric[] {
   return [
-    { label: "Application data", value: "Connected", progress: 100, tone: "teal" },
-    { label: "Database queries", value: dbConnected ? "Ready" : "Failing", progress: dbConnected ? 100 : 0, tone: dbConnected ? "teal" : "amber" },
-    { label: "Historical analytics", value: preview ? "Preview" : "Available", progress: preview ? 36 : 100, tone: preview ? "slate" : "amber" },
+    { label: "Database connection", value: dbConnected ? "Connected" : "Unreachable", state: dbConnected ? "ok" : "fail" },
+    { label: "Dashboard queries", value: dbConnected ? "Ready" : "Failing", state: dbConnected ? "ok" : "fail" },
+    { label: "Revenue history", value: hasRevenue ? "Has payments" : "No payments yet", state: hasRevenue ? "ok" : "idle" },
   ];
 }
 
@@ -90,37 +78,38 @@ export default async function DashboardPage() {
     checkDatabaseHealth()
   ]);
 
-  const preview = stats.totalRevenue === 0;
+  const hasRevenue = trend.some((point) => (point.currentPaise ?? 0) > 0);
+  const preview = !hasRevenue;
   const metrics: DashboardMetric[] = [
     {
       label: "Revenue",
-      value: formatCurrency(stats.totalRevenue),
-      helper: "Month to date · platform total",
-      delta: preview ? "Snapshot" : "+12.4%",
+      value: formatInrCompact(stats.totalRevenue),
+      helper: "All time · successful payments",
+      delta: "Lifetime",
       tone: "teal",
       icon: "revenue",
     },
     {
       label: "Active teachers",
-      value: formatNumber(stats.activeTeachers),
-      helper: "Currently teaching · last 30 days",
-      delta: stats.activeTeachers ? "+4.8%" : "Live count",
+      value: formatInteger(stats.activeTeachers),
+      helper: "Approved teacher profiles",
+      delta: `${formatInteger(stats.totalTeachers)} total`,
       tone: "default",
       icon: "teachers",
     },
     {
       label: "Pending approvals",
-      value: formatNumber(stats.pendingApprovals),
-      helper: "Teacher applications · queue total",
-      delta: stats.pendingApprovals ? `${stats.pendingApprovals} to review` : "Clear",
+      value: formatInteger(stats.pendingApprovals),
+      helper: "Awaiting review",
+      delta: stats.pendingApprovals ? "Review needed" : "All clear",
       tone: "amber",
       icon: "approvals",
     },
     {
       label: "Classes today",
-      value: formatNumber(stats.todayClasses),
+      value: formatInteger(stats.todayClasses),
       helper: "Scheduled for today · IST",
-      delta: stats.todayClasses ? "Live schedule" : "No classes",
+      delta: stats.todayClasses ? "Scheduled" : "None today",
       tone: "default",
       icon: "classes",
     },
@@ -129,16 +118,16 @@ export default async function DashboardPage() {
   const queue: QueueItem[] = [
     {
       label: "Teacher approvals",
-      detail: `${formatNumber(stats.pendingApprovals)} applications waiting`,
-      value: formatNumber(stats.pendingApprovals),
+      detail: `${formatInteger(stats.pendingApprovals)} ${stats.pendingApprovals === 1 ? "application" : "applications"} waiting`,
+      value: formatInteger(stats.pendingApprovals),
       href: "/teachers?filter=pending",
       tone: "teal",
       icon: actionQueueIcons.approvals,
     },
     {
       label: "Open complaints",
-      detail: `${formatNumber(stats.openComplaints)} cases need a first response`,
-      value: String(stats.openComplaints).padStart(2, "0"),
+      detail: `${formatInteger(stats.openComplaints)} ${stats.openComplaints === 1 ? "case needs" : "cases need"} a first response`,
+      value: formatInteger(stats.openComplaints),
       href: "/complaints",
       tone: "amber",
       icon: actionQueueIcons.complaints,
@@ -146,7 +135,7 @@ export default async function DashboardPage() {
     {
       label: "Teacher payouts",
       detail: stats.pendingPayouts ? "Pending transfers need review" : "No pending batches",
-      value: formatCurrency(stats.pendingPayouts),
+      value: formatInrCompact(stats.pendingPayouts),
       href: "/payouts",
       tone: "red",
       icon: actionQueueIcons.payouts,
@@ -160,29 +149,30 @@ export default async function DashboardPage() {
     language: t.language || "Not specified",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     status: t.status as any, // Cast to any to align with ApprovalStatus in components
-    createdAt: t.createdAt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+    createdAt: formatDate(t.createdAt),
     href: `/teachers/${t.userId}`
   }));
 
   const now = new Date();
-  const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  const dateLabel = now.toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
   return (
-    <div className="mx-auto max-w-[1230px] px-6 pb-4 pt-4 max-[900px]:px-5 max-[640px]:px-4">
+    <div className="mx-auto max-w-[1230px] px-6 pb-8 pt-5 max-[900px]:px-5 max-[640px]:px-4">
       <div className="flex items-end justify-between gap-6 max-[780px]:flex-col max-[780px]:items-start">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-medium text-[var(--lm-subtle)]">
-            <span>Overview</span><span aria-hidden="true">/</span><span className="text-[var(--lm-muted)]">Dashboard</span>
-          </div>
-          <h1 className="lm-page-title text-[24px]">Executive Overview</h1>
-          <p className="mt-1 text-[10px] text-[var(--lm-subtle)]">{dateLabel} <span className="mx-1">·</span> IST <span className="mx-1">·</span> Live data</p>
+          <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-[12px] font-medium text-[var(--text-subtle)]">
+            <span>Overview</span><span aria-hidden="true">/</span><span className="text-[var(--text-muted)]" aria-current="page">Dashboard</span>
+          </nav>
+          <h1 className="lm-page-title">Executive Overview</h1>
+          <p className="mt-1 text-[12px] text-[var(--text-subtle)]">{dateLabel} <span className="mx-1" aria-hidden="true">·</span> IST</p>
         </div>
         <div className="flex items-center gap-3 max-[780px]:w-full">
-          <button type="button" className="lm-button-secondary px-3.5 max-[640px]:flex-1">
-            <CalendarRange size={15} aria-hidden="true" />
-            <span>01 Aug – 20 Aug 2026</span>
-          </button>
-          <button type="button" className="lm-button-primary px-4 max-[640px]:flex-1">
+          <button
+            type="button"
+            disabled
+            title="Report export is not available yet"
+            className="lm-button-secondary px-4 max-[640px]:flex-1"
+          >
             <Download size={15} aria-hidden="true" />
             <span>Export report</span>
           </button>
@@ -190,30 +180,29 @@ export default async function DashboardPage() {
       </div>
 
       <div className="mt-5">
-        <PlatformPulse preview={preview} />
+        <PlatformPulse databaseConnected={dbConnected} hasRevenue={hasRevenue} />
       </div>
 
-      <section aria-label="Priority metrics" className="mt-4 grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2">
+      <section aria-label="Priority metrics" className="mt-4 grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2 max-[560px]:grid-cols-1">
         {metrics.map((metric, index) => <MetricCard key={metric.label} metric={metric} index={index} />)}
       </section>
 
       <div className="mt-4 grid grid-cols-[minmax(0,1.65fr)_minmax(250px,0.85fr)] gap-4 max-[1080px]:grid-cols-1">
-        <PlatformPulseChart data={trend} preview={preview} totalRevenue={formatCurrency(stats.totalRevenue)} />
+        <PlatformPulseChart data={trend} preview={preview} totalRevenue={formatInrCompact(stats.totalRevenue)} />
         <ActionQueue items={queue} />
       </div>
 
       <div className="mt-4 grid grid-cols-[minmax(0,1.35fr)_minmax(250px,0.85fr)] gap-4 max-[1080px]:grid-cols-1">
-        <RecentActivity items={buildActivity(stats)} />
-        <SystemHealth metrics={buildHealth(dbConnected, preview)} />
+        <RecentActivity items={buildSnapshot(stats)} />
+        <SystemHealth metrics={buildHealth(dbConnected, hasRevenue)} />
       </div>
 
       <div className="mt-4">
         <TeacherApprovalTable rows={teacherRows} pendingCount={stats.pendingApprovals} />
       </div>
 
-      <footer className="mt-5 flex items-center justify-between gap-4 text-[10px] text-[var(--lm-subtle)] max-[640px]:flex-col max-[640px]:items-start">
+      <footer className="mt-6 flex items-center justify-between gap-4 text-[12px] text-[var(--text-subtle)] max-[640px]:flex-col max-[640px]:items-start">
         <span>Language Metrics Admin Portal · Internal operations workspace</span>
-        <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--lm-teal)]" /> Data refreshed moments ago</span>
       </footer>
     </div>
   );

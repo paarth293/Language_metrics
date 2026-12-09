@@ -1,0 +1,84 @@
+{
+  "env": {
+    "server": "http://localhost:3101",
+    "runs": 3,
+    "note": "local machine, production build, remote production database; not real-user data"
+  },
+  "pages": [],
+  "nav": [
+    {
+      "to": "/students",
+      "ms": 674,
+      "requests": 4,
+      "dwell": 0
+    },
+    {
+      "to": "/teachers",
+      "ms": 642,
+      "requests": 1,
+      "dwell": 0
+    },
+    {
+      "to": "/payments",
+      "ms": 700,
+      "requests": 4,
+      "dwell": 0
+    },
+    {
+      "to": "/courses",
+      "ms": 899,
+      "requests": 3,
+      "dwell": 0
+    },
+    {
+      "to": "/",
+      "ms": 65,
+      "requests": 0,
+      "dwell": 0
+    },
+    {
+      "to": "/analytics",
+      "ms": 855,
+      "requests": 4,
+      "dwell": 0
+    },
+    {
+      "to": "/audit-logs",
+      "ms": 752,
+      "requests": 3,
+      "dwell": 0
+    },
+    {
+      "to": "/students",
+      "ms": 56,
+      "requests": 0,
+      "dwell": 0
+    },
+    {
+      "to": "/classes",
+      "ms": 629,
+      "requests": 3,
+      "dwell": 0
+    },
+    {
+      "to": "/reviews",
+      "ms": 401,
+      "requests": 3,
+      "dwell": 0
+    }
+  ],
+  "drawer": [
+    {
+      "openMs": 95,
+      "closeMs": 64
+    },
+    {
+      "openMs": 39,
+      "closeMs": 52
+    },
+    {
+      "openMs": 50,
+      "closeMs": 70
+    }
+  ]
+}

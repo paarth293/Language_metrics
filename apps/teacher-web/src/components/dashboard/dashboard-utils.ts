@@ -1,15 +1,11 @@
+import { formatRupees, formatRupeesCompact } from "@/lib/format";
+
 /** Shared formatting for the teacher dashboard widgets. Amounts arrive in paise. */
 
-export const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+export const rupees = formatRupees;
 
 /** ₹1.2L / ₹45k style, for chart axes where the full figure would not fit. */
-export function rupeesCompact(paise: number) {
-  const r = paise / 100;
-  if (r >= 10_000_000) return `₹${+(r / 10_000_000).toFixed(1)}Cr`;
-  if (r >= 100_000) return `₹${+(r / 100_000).toFixed(1)}L`;
-  if (r >= 1_000) return `₹${+(r / 1_000).toFixed(1)}k`;
-  return `₹${Math.round(r)}`;
-}
+export const rupeesCompact = formatRupeesCompact;
 
 /** Percentage change from `previous` to `current`; null when there is nothing to compare against. */
 export function percentChange(current: number, previous: number): number | null {

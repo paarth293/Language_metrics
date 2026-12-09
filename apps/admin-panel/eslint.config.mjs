@@ -52,6 +52,18 @@ const eslintConfig = defineConfig([
     },
   },
 
+  // Dev-only Node audit/measurement scripts. They never ship or run on
+  // user input: paths come from CLI args and local artifacts, so the
+  // warn-level fs / object-injection heuristics are noise here. Error-level
+  // rules (unsafe regex, eval, child_process, secrets) still apply.
+  {
+    files: ["scripts/**/*.mjs"],
+    rules: {
+      "security/detect-object-injection": "off",
+      "security/detect-non-literal-fs-filename": "off",
+    },
+  },
+
   // Override default ignores of eslint-config-next.
   globalIgnores([
     ".next/**",

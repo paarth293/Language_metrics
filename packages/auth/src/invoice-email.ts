@@ -39,6 +39,8 @@ export interface SendInvoiceEmailInput {
   recipientName: string;
   invoiceNumber: string;
   orderId: string;
+  /** Gateway payment reference (e.g. Cashfree payment id); shown when present. */
+  paymentReference?: string | null;
   issuedDateText: string;
   totalFormatted: string;
   description: string;
@@ -104,40 +106,31 @@ function renderInvoiceEmailHtml(input: SendInvoiceEmailInput): string {
   const dateText = escapeHtml(input.issuedDateText);
   const amountText = escapeHtml(input.totalFormatted);
   const desc = escapeHtml(input.description);
+  const paymentRef = input.paymentReference ? escapeHtml(input.paymentReference) : null;
+  const row = (label: string, value: string) => `
+        <tr>
+          <td style="padding:8px 0;border-bottom:1px solid #eef0f4;color:#6b7280;">${label}</td>
+          <td style="padding:8px 0;border-bottom:1px solid #eef0f4;text-align:right;color:#111827;">${value}</td>
+        </tr>`;
 
   return `<!doctype html>
 <html>
   <body style="margin:0;padding:24px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
-    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:28px;">
-      <p style="margin:0 0 8px 0;font-size:12px;font-weight:600;color:#4f46e5;letter-spacing:0.04em;text-transform:uppercase;">${seller}</p>
-      <h1 style="margin:0 0 16px 0;font-size:20px;line-height:1.3;color:#111827;">Payment Invoice ${invNum}</h1>
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-top:4px solid #0f2a5c;border-radius:8px;padding:28px;">
+      <p style="margin:0 0 8px 0;font-size:12px;font-weight:600;color:#a07a24;letter-spacing:0.06em;text-transform:uppercase;">${seller}</p>
+      <h1 style="margin:0 0 6px 0;font-size:20px;line-height:1.3;color:#0f2a5c;">Payment received &mdash; Invoice ${invNum}</h1>
+      <p style="margin:0 0 16px 0;font-size:13px;color:#047857;font-weight:600;">&#10003; Paid in full</p>
       <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#374151;">
-        Hi ${name}, thank you for your payment. Please find your PDF invoice attached to this email.
+        Hi ${name}, thank you for your payment. Your tax invoice is attached to this email as a PDF.
       </p>
-      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
+      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">${row("Invoice Number", `<strong>${invNum}</strong>`)}${row("Invoice Date", dateText)}${row("Order Reference", orderId)}${paymentRef ? row("Payment Reference", paymentRef) : ""}${row("Item", desc)}
         <tr>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Invoice Number</td>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;text-align:right;font-weight:600;color:#111827;">${invNum}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Issue Date</td>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;text-align:right;color:#111827;">${dateText}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Order Reference</td>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;text-align:right;color:#111827;">${orderId}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Item</td>
-          <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;text-align:right;color:#111827;">${desc}</td>
-        </tr>
-        <tr>
-          <td style="padding:10px 0 0 0;color:#111827;font-weight:600;">Total Paid</td>
-          <td style="padding:10px 0 0 0;text-align:right;font-size:15px;font-weight:700;color:#111827;">${amountText}</td>
+          <td style="padding:12px 0 0 0;color:#111827;font-weight:600;">Total Paid</td>
+          <td style="padding:12px 0 0 0;text-align:right;font-size:16px;font-weight:700;color:#0f2a5c;">${amountText}</td>
         </tr>
       </table>
       <p style="margin:18px 0 0 0;font-size:12px;line-height:1.5;color:#6b7280;">
-        You can also download this invoice anytime from your account billing history.
+        You can also download this invoice anytime from your account billing history. Reply to this email if anything looks incorrect.
       </p>
     </div>
   </body>
@@ -150,11 +143,12 @@ function renderInvoiceEmailText(input: SendInvoiceEmailInput): string {
     "",
     `Hi ${input.recipientName || "Customer"},`,
     "",
-    "Thank you for your payment. Your PDF invoice is attached to this email.",
+    "Thank you for your payment. Your tax invoice is attached to this email as a PDF.",
     "",
     `Invoice Number: ${input.invoiceNumber}`,
     `Issue Date: ${input.issuedDateText}`,
     `Order Reference: ${input.orderId}`,
+    ...(input.paymentReference ? [`Payment Reference: ${input.paymentReference}`] : []),
     `Item: ${input.description}`,
     `Total Paid: ${input.totalFormatted}`,
     "",

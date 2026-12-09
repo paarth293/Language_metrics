@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PaymentInvoiceCard } from "@/components/invoices/InvoiceActions";
+import { formatDateTime, formatInr } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
@@ -72,7 +73,7 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
           <div className="px-5 py-4 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--lm-line)] pb-4">
               <span className="text-[12px] font-medium text-[var(--lm-muted)]">Transaction Date</span>
-              <span className="text-[13px] font-semibold text-[var(--lm-ink)]">{payment.createdAt.toLocaleString()}</span>
+              <span className="text-[13px] font-semibold text-[var(--lm-ink)]">{formatDateTime(payment.createdAt)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[var(--lm-line)] pb-4">
               <span className="text-[12px] font-medium text-[var(--lm-muted)]">Student Email</span>
@@ -105,26 +106,26 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
           <div className="px-5 py-4 space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--lm-line)] pb-4">
               <span className="text-[12px] font-medium text-[var(--lm-muted)]">Course Fee (Base)</span>
-              <span className="text-[13px] font-semibold text-[var(--lm-ink)]">{(courseFee / 100).toFixed(2)} INR</span>
+              <span className="text-[13px] font-semibold text-[var(--lm-ink)]">{formatInr(courseFee)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[var(--lm-line)] pb-4">
               <span className="text-[12px] font-medium text-[var(--lm-muted)]">GST (18%)</span>
-              <span className="text-[13px] font-semibold text-[var(--lm-ink)]">{(gst / 100).toFixed(2)} INR</span>
+              <span className="text-[13px] font-semibold text-[var(--lm-ink)]">{formatInr(gst)}</span>
             </div>
             <div className="flex items-center justify-between border-b border-[var(--lm-line)] pb-4">
               <span className="text-[12px] font-bold text-[var(--lm-ink-strong)]">Total Paid by Student</span>
-              <span className="text-[14px] font-bold text-[var(--lm-ink-strong)]">{(payment.amount / 100).toFixed(2)} INR</span>
+              <span className="text-[14px] font-bold text-[var(--lm-ink-strong)]">{formatInr(payment.amount)}</span>
             </div>
             
             <div className="pt-2"></div>
             
             <div className="flex items-center justify-between border-b border-[var(--lm-line)] pb-4">
               <span className="text-[12px] font-medium text-[var(--lm-muted)]">LM Commission (30%)</span>
-              <span className="text-[13px] font-bold text-[var(--lm-teal-deep)]">{(lmShare / 100).toFixed(2)} INR</span>
+              <span className="text-[13px] font-bold text-[var(--lm-teal-deep)]">{formatInr(lmShare)}</span>
             </div>
             <div className="flex items-center justify-between pb-1">
               <span className="text-[12px] font-medium text-[var(--lm-muted)]">Teacher Share (70%)</span>
-              <span className="text-[13px] font-bold text-[var(--lm-ink)]">{(teacherShare / 100).toFixed(2)} INR</span>
+              <span className="text-[13px] font-bold text-[var(--lm-ink)]">{formatInr(teacherShare)}</span>
             </div>
           </div>
         </section>

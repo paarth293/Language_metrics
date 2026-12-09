@@ -4,13 +4,20 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Loader2, Wallet, Clock, AlertCircle } from "lucide-react";
+import { formatMoney } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
 
 interface Rate {
   id: string;
   type: string;
+  /** Minor units of the teacher's currency (₹212 → 21200) — not coins. */
   amount: number;
+  /** Coins held for this rate (1 hour, or the fixed course price); null if unpriceable. */
+  coins: number | null;
+  currency: string;
+  displayAmount: number;
+  displayCurrency: string;
 }
 
 interface DemoInfo {
@@ -156,7 +163,7 @@ export default function BookClassPage() {
   }
 
   const selectedPrice =
-    selectedRate === DEMO ? demo?.coins : rates.find((r) => r.id === selectedRate)?.amount;
+    selectedRate === DEMO ? demo?.coins : rates.find((r) => r.id === selectedRate)?.coins ?? undefined;
   const canAfford = selectedPrice !== undefined && balance >= selectedPrice;
 
   // Nothing to book against: say so rather than rendering an empty form.
@@ -251,7 +258,8 @@ export default function BookClassPage() {
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-brand">{rate.amount} coins</div>
+                <div className="font-bold text-brand">{rate.coins ?? "—"} coins</div>
+                <div className="text-[11px] text-text-muted">≈ {formatMoney(rate.displayAmount, rate.displayCurrency)}</div>
               </div>
             </label>
           ))}

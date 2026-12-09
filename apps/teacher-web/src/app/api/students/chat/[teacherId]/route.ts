@@ -7,7 +7,7 @@ import { stripHtml } from "@/lib/sanitize";
 import { validateChatMessage } from "@repo/api-contracts";
 import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
 import { uploadFile } from "@/lib/storage";
-import { resolveStoredFileUrl } from "@repo/live-classes";
+import { resolveStoredFileUrl } from "@repo/live-classes/private-files";
 
 const NO_CONVERSATION = "You don't have a conversation with this teacher.";
 const ALLOWED_ATTACHMENT_TYPES = [

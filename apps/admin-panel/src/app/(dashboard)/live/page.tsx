@@ -18,11 +18,11 @@ export default async function LiveOpsPage() {
           Live Classes
         </h1>
         <div className="flex items-center gap-2 text-[13px]">
-          <span style={{ color: "var(--lm-text)" }} className="font-semibold">
+          <span style={{ color: "var(--text)" }} className="font-semibold">
             Dashboard
           </span>
-          <span style={{ color: "var(--lm-text-subtle)" }}>/</span>
-          <span style={{ color: "var(--lm-text-muted)" }}>Live</span>
+          <span style={{ color: "var(--text-subtle)" }}>/</span>
+          <span style={{ color: "var(--text-muted)" }}>Live</span>
         </div>
       </div>
 

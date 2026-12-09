@@ -1,0 +1,771 @@
+{
+  "env": {
+    "server": "http://localhost:3101",
+    "runs": 3,
+    "note": "local machine, production build, remote production database; not real-user data"
+  },
+  "pages": [
+    {
+      "viewport": "1440x900",
+      "route": "/",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 217,
+      "fcp": 440,
+      "lcp": 928,
+      "cls": 0,
+      "tbt": 57,
+      "jsKB": 200,
+      "requests": 31,
+      "duplicates": [
+        "GET http://localhost:3101/ x2",
+        "GET http://localhost:3101/teachers x3",
+        "GET http://localhost:3101/complaints x2",
+        "GET http://localhost:3101/payouts x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/analytics",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 222,
+      "fcp": 372,
+      "lcp": 976,
+      "cls": 0,
+      "tbt": 24,
+      "jsKB": 161,
+      "requests": 23,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/students",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 212,
+      "fcp": 336,
+      "lcp": 744,
+      "cls": 0,
+      "tbt": 5,
+      "jsKB": 161,
+      "requests": 23,
+      "duplicates": [
+        "GET http://localhost:3101/students x2",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/teachers",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 229,
+      "fcp": 408,
+      "lcp": 832,
+      "cls": 0,
+      "tbt": 51,
+      "jsKB": 161,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/teachers x4",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/admin-users",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 335,
+      "fcp": 636,
+      "lcp": 1236,
+      "cls": 0,
+      "tbt": 39,
+      "jsKB": 162,
+      "requests": 22,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/languages",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 233,
+      "fcp": 460,
+      "lcp": 712,
+      "cls": 0,
+      "tbt": 13,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/courses",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 221,
+      "fcp": 384,
+      "lcp": 760,
+      "cls": 0,
+      "tbt": 43,
+      "jsKB": 159,
+      "requests": 22,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/classes",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 222,
+      "fcp": 348,
+      "lcp": 708,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 159,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/classes x5",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/payments",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 222,
+      "fcp": 340,
+      "lcp": 820,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 161,
+      "requests": 24,
+      "duplicates": [
+        "GET http://localhost:3101/payments x2",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/invoices",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 217,
+      "fcp": 384,
+      "lcp": 660,
+      "cls": 0,
+      "tbt": 11,
+      "jsKB": 161,
+      "requests": 23,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/payouts",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 209,
+      "fcp": 344,
+      "lcp": 624,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 159,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/payouts x5",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/complaints",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 216,
+      "fcp": 332,
+      "lcp": 1096,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 161,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/complaints x4",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/reviews",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 593,
+      "fcp": 800,
+      "lcp": 1012,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/recordings",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 249,
+      "fcp": 360,
+      "lcp": 640,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/coupons",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 213,
+      "fcp": 348,
+      "lcp": 612,
+      "cls": 0,
+      "tbt": 0,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/notifications",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 225,
+      "fcp": 464,
+      "lcp": 680,
+      "cls": 0,
+      "tbt": 49,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/live",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 303,
+      "fcp": 656,
+      "lcp": 656,
+      "cls": 0,
+      "tbt": 168,
+      "jsKB": 165,
+      "requests": 22,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/security",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 218,
+      "fcp": 572,
+      "lcp": 1076,
+      "cls": 0,
+      "tbt": 101,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/settings",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 241,
+      "fcp": 428,
+      "lcp": 668,
+      "cls": 0,
+      "tbt": 42,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/legal",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 198,
+      "fcp": 392,
+      "lcp": 392,
+      "cls": 0,
+      "tbt": 25,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "route": "/audit-logs",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 198,
+      "fcp": 400,
+      "lcp": 724,
+      "cls": 0,
+      "tbt": 32,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 565,
+      "fcp": 1000,
+      "lcp": 1900,
+      "cls": 0,
+      "tbt": 647,
+      "jsKB": 200,
+      "requests": 24,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/analytics",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 235,
+      "fcp": 1136,
+      "lcp": 3132,
+      "cls": 0,
+      "tbt": 1184,
+      "jsKB": 161,
+      "requests": 23,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/students",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 239,
+      "fcp": 1392,
+      "lcp": 3160,
+      "cls": 0,
+      "tbt": 1778,
+      "jsKB": 161,
+      "requests": 20,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/teachers",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 255,
+      "fcp": 1116,
+      "lcp": 3076,
+      "cls": 0,
+      "tbt": 1760,
+      "jsKB": 161,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/teachers x4",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/admin-users",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 205,
+      "fcp": 968,
+      "lcp": 1984,
+      "cls": 0,
+      "tbt": 724,
+      "jsKB": 162,
+      "requests": 22,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/languages",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 214,
+      "fcp": 912,
+      "lcp": 1940,
+      "cls": 0,
+      "tbt": 766,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/courses",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 206,
+      "fcp": 932,
+      "lcp": 2072,
+      "cls": 0,
+      "tbt": 777,
+      "jsKB": 159,
+      "requests": 22,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/classes",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 228,
+      "fcp": 1008,
+      "lcp": 2172,
+      "cls": 0,
+      "tbt": 673,
+      "jsKB": 159,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/classes x5",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/payments",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 221,
+      "fcp": 912,
+      "lcp": 1776,
+      "cls": 0,
+      "tbt": 518,
+      "jsKB": 161,
+      "requests": 24,
+      "duplicates": [
+        "GET http://localhost:3101/payments x2",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/invoices",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 215,
+      "fcp": 844,
+      "lcp": 1624,
+      "cls": 0,
+      "tbt": 499,
+      "jsKB": 161,
+      "requests": 23,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/payouts",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 196,
+      "fcp": 704,
+      "lcp": 1100,
+      "cls": 0,
+      "tbt": 394,
+      "jsKB": 159,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/payouts x5",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/complaints",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 198,
+      "fcp": 632,
+      "lcp": 1112,
+      "cls": 0,
+      "tbt": 399,
+      "jsKB": 161,
+      "requests": 25,
+      "duplicates": [
+        "GET http://localhost:3101/complaints x4",
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/reviews",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 186,
+      "fcp": 524,
+      "lcp": 864,
+      "cls": 0,
+      "tbt": 279,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/recordings",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 195,
+      "fcp": 588,
+      "lcp": 852,
+      "cls": 0,
+      "tbt": 287,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/coupons",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 196,
+      "fcp": 540,
+      "lcp": 904,
+      "cls": 0,
+      "tbt": 292,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/notifications",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 196,
+      "fcp": 568,
+      "lcp": 1192,
+      "cls": 0,
+      "tbt": 527,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/live",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 196,
+      "fcp": 644,
+      "lcp": 1020,
+      "cls": 0,
+      "tbt": 486,
+      "jsKB": 165,
+      "requests": 24,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/security",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 190,
+      "fcp": 512,
+      "lcp": 1108,
+      "cls": 0,
+      "tbt": 385,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/settings",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 213,
+      "fcp": 988,
+      "lcp": 1716,
+      "cls": 0,
+      "tbt": 681,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/legal",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 203,
+      "fcp": 696,
+      "lcp": 696,
+      "cls": 0,
+      "tbt": 463,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "route": "/audit-logs",
+      "ok": 3,
+      "errors": 0,
+      "ttfb": 311,
+      "fcp": 1648,
+      "lcp": 3500,
+      "cls": 0,
+      "tbt": 1399,
+      "jsKB": 159,
+      "requests": 21,
+      "duplicates": [
+        "GET http://localhost:3101/ x2"
+      ]
+    }
+  ],
+  "nav": [
+    {
+      "to": "/students",
+      "ms": 1674,
+      "requests": 4,
+      "dwell": 0
+    },
+    {
+      "to": "/teachers",
+      "ms": 667,
+      "requests": 1,
+      "dwell": 0
+    },
+    {
+      "to": "/payments",
+      "ms": 665,
+      "requests": 4,
+      "dwell": 0
+    },
+    {
+      "to": "/courses",
+      "ms": 987,
+      "requests": 3,
+      "dwell": 0
+    },
+    {
+      "to": "/",
+      "ms": 56,
+      "requests": 0,
+      "dwell": 0
+    },
+    {
+      "to": "/analytics",
+      "ms": 856,
+      "requests": 4,
+      "dwell": 0
+    },
+    {
+      "to": "/audit-logs",
+      "ms": 756,
+      "requests": 3,
+      "dwell": 0
+    },
+    {
+      "to": "/students",
+      "ms": 61,
+      "requests": 0,
+      "dwell": 0
+    },
+    {
+      "to": "/classes",
+      "ms": 720,
+      "requests": 3,
+      "dwell": 0
+    },
+    {
+      "to": "/reviews",
+      "ms": 395,
+      "requests": 3,
+      "dwell": 0
+    }
+  ],
+  "drawer": [
+    {
+      "openMs": 120,
+      "closeMs": 60
+    },
+    {
+      "openMs": 40,
+      "closeMs": 52
+    },
+    {
+      "openMs": 36,
+      "closeMs": 54
+    }
+  ]
+}

@@ -1,23 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { validateDeviceToken } from "@/lib/validation";
+import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
 
 // POST - Register a device token for push notifications
 export async function POST(request: NextRequest) {
   const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
 
+  if (exceedsMaxBodySize(request)) {
+    return NextResponse.json({ error: "Request body too large." }, { status: 413 });
+  }
+
+  const isLimited = await rateLimitRedis(auth.user.sub, "device-tokens", { windowMs: 60_000, max: 20 });
+  if (isLimited) {
+    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+  }
+
   try {
     const userId = auth.user.sub;
     const body = await request.json();
-    const { token: deviceToken, platform } = body;
 
-    if (!deviceToken || !platform) {
+    const validation = validateDeviceToken(body);
+    if (!validation.ok) {
       return NextResponse.json(
-        { error: "Token and platform are required" },
+        { code: "VALIDATION_ERROR", error: validation.errors[0], errors: validation.errors },
         { status: 400 }
       );
     }
+    const { token: deviceToken, platform } = validation.data;
 
     // Upsert the device token (one per token)
     await prisma.deviceToken.upsert({

@@ -11,6 +11,8 @@ import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
+import { formatCount, formatRupees } from "@/lib/format";
+import { MetricCard } from "@/components/dashboard/MetricCard";
 
 type Student = {
   id: string;
@@ -50,20 +52,6 @@ function formatNextClass(dateStr: string): string {
   if (d.toDateString() === today.toDateString()) return `today, ${time}`;
   if (d.toDateString() === tomorrow.toDateString()) return `tomorrow, ${time}`;
   return `${d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
-}
-
-function StatTile({ icon: Icon, label, value, tone }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; tone: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-surface p-4 shadow-level-1 sm:p-5">
-      <div className="flex items-center gap-2 text-[12px] font-semibold text-text-muted">
-        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tone}`}>
-          <Icon className="h-3.5 w-3.5" />
-        </span>
-        <span className="truncate">{label}</span>
-      </div>
-      <div className="mt-3 font-display text-[26px] font-bold leading-none tracking-[-0.01em] text-text">{value}</div>
-    </div>
-  );
 }
 
 export default function TeacherStudentsPage() {
@@ -125,25 +113,34 @@ function TeacherStudents() {
 
       {/* ── SUMMARY STATS ──────────────────────────── */}
       {students.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatTile icon={Users} label="Students" value={String(students.length)} tone="bg-brand/10 text-brand" />
-          <StatTile
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+          <MetricCard
+            icon={Users}
+            label="Students"
+            value={formatCount(students.length)}
+            accentColor="var(--color-brand)"
+            accentBg="var(--color-brand-subtle)"
+          />
+          <MetricCard
             icon={CheckCircle2}
             label="Classes completed"
-            value={String(students.reduce((a, s) => a + s.completedClasses, 0))}
-            tone="bg-trust/10 text-trust"
+            value={formatCount(students.reduce((a, s) => a + s.completedClasses, 0))}
+            accentColor="var(--color-trust)"
+            accentBg="var(--color-trust-subtle)"
           />
-          <StatTile
+          <MetricCard
             icon={Star}
             label="Rated 4 and above"
-            value={String(students.filter((s) => s.rating && s.rating >= 4).length)}
-            tone="bg-action/15 text-gold-strong"
+            value={formatCount(students.filter((s) => s.rating && s.rating >= 4).length)}
+            accentColor="var(--brand-gold-strong)"
+            accentBg="var(--color-action-subtle)"
           />
-          <StatTile
+          <MetricCard
             icon={TrendingUp}
             label="Total earned"
-            value={`₹${Math.round(students.reduce((a, s) => a + s.totalSpent, 0) / 100).toLocaleString("en-IN")}`}
-            tone="bg-brand/10 text-brand"
+            value={formatRupees(students.reduce((a, s) => a + s.totalSpent, 0))}
+            accentColor="var(--color-brand)"
+            accentBg="var(--color-brand-subtle)"
           />
         </div>
       )}
@@ -283,7 +280,7 @@ function TeacherStudents() {
                         </span>
                       </div>
                       <div className="text-brand font-bold bg-brand/10 px-2.5 py-1 rounded-md">
-                        ₹{Math.round(student.totalSpent / 100).toLocaleString("en-IN")}
+                        {formatRupees(student.totalSpent)}
                       </div>
                     </div>
 

@@ -13,6 +13,7 @@ import { CircleDot } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import CostChart, { type DailyCost } from "./CostChart";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
+import { formatDateTime, formatInteger } from "@/lib/format";
 
 interface LiveRoom {
   classSessionId: string;
@@ -212,7 +213,7 @@ export default function LiveOpsClient() {
         />
         <Stat
           label="Free class-minutes left"
-          value={cost ? cost.remainingFreeClassMinutes.toLocaleString() : "—"}
+          value={cost ? formatInteger(cost.remainingFreeClassMinutes) : "—"}
           sub={cost ? `≈ ${Math.floor(cost.remainingFreeClassMinutes / 60)} hours of 1:1 teaching` : ""}
         />
         <Stat
@@ -239,7 +240,7 @@ export default function LiveOpsClient() {
             label="Connection minutes"
             used={cost.usage.connectionMinutes}
             total={cost.breakdown.tier.includedConnectionMinutes}
-            format={(n) => `${Math.round(n).toLocaleString()} min`}
+            format={(n) => `${formatInteger(n)} min`}
           />
           <Meter
             label="Downstream data"
@@ -391,7 +392,7 @@ export default function LiveOpsClient() {
                 {review.map((r) => (
                   <tr key={r.classSessionId} style={{ borderBottom: "1px solid var(--border)" }}>
                     <td className="py-3 px-5 tabular-nums" style={{ color: "var(--text-muted)" }}>
-                      {new Date(r.scheduledStart).toLocaleString()}
+                      {formatDateTime(r.scheduledStart)}
                     </td>
                     <td className="py-3 px-5" style={{ color: "var(--text)" }}>{r.teacherName}</td>
                     <td className="py-3 px-5" style={{ color: "var(--text)" }}>{r.studentName}</td>

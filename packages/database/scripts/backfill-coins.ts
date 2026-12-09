@@ -12,8 +12,11 @@
  * deploy as a check; it should report drift: 0.
  */
 import { auditCoinAccounts, backfillCoinAccounts } from "../src/coin-ledger";
+import { assertSafeTarget } from "./guard-target-db.mjs";
 
 async function main() {
+  assertSafeTarget("backfill-coins");
+
   console.log("Normalising CoinTransaction signs and rebuilding CoinAccount…");
   const result = await backfillCoinAccounts();
   console.log(`  ledger rows corrected : ${result.rowsNormalised}`);
