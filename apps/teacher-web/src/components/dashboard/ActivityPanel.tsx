@@ -100,7 +100,7 @@ export function ActivityPanel({
           >
             {t.label}
             {!!t.badge && (
-              <span className="rounded-full bg-alert px-1.5 text-[10px] font-bold leading-4 text-alert-on" aria-label={`${t.badge} unread`}>
+              <span className="rounded-full bg-alert px-1.5 text-[11px] font-bold leading-4 text-alert-on" aria-label={`${t.badge} unread`}>
                 {t.badge > 99 ? "99+" : t.badge}
               </span>
             )}
