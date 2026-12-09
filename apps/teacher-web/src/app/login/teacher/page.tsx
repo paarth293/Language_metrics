@@ -13,6 +13,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
 import { loginSchema } from "@/features/auth/validators/auth";
 import { useAuth, useRedirectIfSignedIn } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
@@ -31,6 +32,7 @@ export default function TeacherLoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const redirecting = useRedirectIfSignedIn();
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -158,7 +160,7 @@ export default function TeacherLoginPage() {
           <label htmlFor="remember" className="flex min-h-11 items-center text-sm text-text-muted cursor-pointer">Remember me for 30 days</label>
         </div>
 
-        <Button type="submit" variant="primary" className="w-full mt-2" disabled={isLoading}>
+        <Button type="submit" variant="primary" className="w-full mt-2" disabled={isLoading || !hydrated}>
           {isLoading ? "Signing in…" : "Sign in as Teacher"}
         </Button>
       </form>
