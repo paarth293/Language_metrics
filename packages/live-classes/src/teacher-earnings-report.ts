@@ -15,7 +15,7 @@
  */
 import { db } from "@repo/database";
 import { splitRevenue } from "@repo/api-contracts";
-import { getEarningsBalances, getUpcomingExpected, type EarningsBalances } from "./teacher-earnings";
+import type { EarningsBalances } from "./teacher-earnings";
 
 export const EARNINGS_RANGES = ["all", "today", "week", "month", "prev_month", "custom"] as const;
 export const EARNINGS_VIEWS = ["all", "completed", "upcoming", "pending", "available", "paid"] as const;
@@ -135,6 +135,85 @@ export function parseEarningsQuery(params: URLSearchParams): { ok: true; query: 
   return { ok: true, query: { range, view, tzOffsetMinutes: tz, from, to, limit, cursor } };
 }
 
+// ── Summary: balances, rollups and upcoming, in one statement ──────────────
+
+export interface EarningsSummary {
+  balances: EarningsBalances & { upcoming: { classes: number; gross: number; commission: number; teacher: number } };
+  rollups: Record<"today" | "week" | "month" | "lifetime", { earned: number; classes: number }>;
+}
+
+interface SummaryRow {
+  totalEarned: number; pending: number; paidOut: number; gross: number; commission: number;
+  lifetimeClasses: number; todayEarned: number; todayClasses: number; weekEarned: number; weekClasses: number;
+  monthEarned: number; monthClasses: number; upClasses: number; upGross: number; upCommission: number;
+}
+
+/**
+ * Everything the earnings cards show, from one round trip. The definitions
+ * match `summarizeLedger` (balances) and `splitRevenue` (upcoming: the same
+ * half-up rounding, per class) and the tests pin both.
+ *
+ *   available = max(0, earned - pending - paidOut); anything above that is a
+ *   real overpayment and is reported as `overpaid` rather than hidden.
+ *   upcoming  = classes whose coins are HELD for a SCHEDULED/ONGOING,
+ *   non-cancelled booking: paid for, not yet taught, never in a balance.
+ */
+export async function getEarningsSummary(teacherId: string, tzOffsetMinutes = 0, now: Date = new Date()): Promise<EarningsSummary> {
+  const b = periodBounds(now, tzOffsetMinutes);
+  const nextMonth = resolveEarningsRange("month", now, tzOffsetMinutes).to!;
+  const rows = await db.$queryRaw<SummaryRow[]>`
+    WITH l AS (
+      SELECT kind, "grossAmount", "commissionAmount", "teacherAmount", "availableAt", "createdAt"
+        FROM "TeacherLedgerEntry" WHERE "teacherId" = ${teacherId}::uuid
+    ),
+    up AS (
+      SELECT sb."heldCoins" AS h, bk."commissionPct" AS p
+        FROM "SessionBilling" sb
+        JOIN "ClassSession" s ON s.id = sb."classSessionId"
+        JOIN "Booking" bk ON bk.id = s."bookingId"
+       WHERE sb."teacherId" = ${teacherId}::uuid AND sb.status = 'HELD'
+         AND s.status IN ('SCHEDULED', 'ONGOING') AND bk.status <> 'CANCELLED'
+    )
+    SELECT
+      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT'), 0)::float8 FROM l) AS "totalEarned",
+      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "availableAt" > (${now}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM l) AS "pending",
+      (SELECT COALESCE(-SUM("teacherAmount") FILTER (WHERE kind = 'PAYOUT'), 0)::float8 FROM l) AS "paidOut",
+      (SELECT COALESCE(SUM("grossAmount"), 0)::float8 FROM l) AS "gross",
+      (SELECT COALESCE(SUM("commissionAmount"), 0)::float8 FROM l) AS "commission",
+      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING')::int FROM l) AS "lifetimeClasses",
+      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "createdAt" >= (${b.todayStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM l) AS "todayEarned",
+      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING' AND "createdAt" >= (${b.todayStart}::timestamptz AT TIME ZONE 'UTC'))::int FROM l) AS "todayClasses",
+      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "createdAt" >= (${b.weekStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM l) AS "weekEarned",
+      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING' AND "createdAt" >= (${b.weekStart}::timestamptz AT TIME ZONE 'UTC'))::int FROM l) AS "weekClasses",
+      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "createdAt" >= (${b.monthStart}::timestamptz AT TIME ZONE 'UTC') AND "createdAt" < (${nextMonth}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM l) AS "monthEarned",
+      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING' AND "createdAt" >= (${b.monthStart}::timestamptz AT TIME ZONE 'UTC') AND "createdAt" < (${nextMonth}::timestamptz AT TIME ZONE 'UTC'))::int FROM l) AS "monthClasses",
+      (SELECT COUNT(*)::int FROM up) AS "upClasses",
+      (SELECT COALESCE(SUM(h), 0)::float8 FROM up) AS "upGross",
+      (SELECT COALESCE(SUM((h * p + 50) / 100), 0)::float8 FROM up) AS "upCommission"
+  `;
+  const r = rows[0];
+  if (!r) throw new Error("Earnings summary returned no row.");
+  const raw = r.totalEarned - r.pending - r.paidOut;
+  return {
+    balances: {
+      totalEarned: r.totalEarned,
+      pending: r.pending,
+      paidOut: r.paidOut,
+      available: Math.max(0, raw),
+      overpaid: Math.max(0, -raw),
+      gross: r.gross,
+      commission: r.commission,
+      upcoming: { classes: r.upClasses, gross: r.upGross, commission: r.upCommission, teacher: r.upGross - r.upCommission },
+    },
+    rollups: {
+      today: { earned: r.todayEarned, classes: r.todayClasses },
+      week: { earned: r.weekEarned, classes: r.weekClasses },
+      month: { earned: r.monthEarned, classes: r.monthClasses },
+      lifetime: { earned: r.totalEarned, classes: r.lifetimeClasses },
+    },
+  };
+}
+
 // ── Report ─────────────────────────────────────────────────────────────────
 
 export type EarningStatus = "PENDING" | "AVAILABLE" | "REVERSED" | "ADJUSTED" | "PAID_OUT" | "PAYOUT_RETURNED";
@@ -175,9 +254,7 @@ export interface UpcomingClassRow {
   teacher: number;
 }
 
-export interface TeacherEarningsReport {
-  balances: EarningsBalances & { upcoming: { classes: number; gross: number; commission: number; teacher: number } };
-  rollups: Record<"today" | "week" | "month" | "lifetime", { earned: number; classes: number }>;
+export interface TeacherEarningsReport extends EarningsSummary {
   /** Totals for exactly the rows the current filters select. */
   period: { range: EarningsRange; view: EarningsView; from: Date | null; to: Date | null; gross: number; commission: number; earned: number; paidOut: number; classes: number };
   history: { rows: EarningsHistoryRow[]; hasMore: boolean; nextCursor: { before: string; beforeId: string } | null };
@@ -185,14 +262,6 @@ export interface TeacherEarningsReport {
 }
 
 interface AggregateRow {
-  lifetimeEarned: number;
-  lifetimeClasses: number;
-  todayEarned: number;
-  todayClasses: number;
-  weekEarned: number;
-  weekClasses: number;
-  monthEarned: number;
-  monthClasses: number;
   pGross: number;
   pCommission: number;
   pEarned: number;
@@ -235,49 +304,32 @@ export function refundStatusOf(grossAmount: number, reversedGross: number | null
 
 export async function getTeacherEarningsReport(teacherId: string, q: EarningsQuery, now: Date = new Date()): Promise<TeacherEarningsReport> {
   const { from, to } = resolveEarningsRange(q.range, now, q.tzOffsetMinutes, { from: q.from, to: q.to });
-  const b = periodBounds(now, q.tzOffsetMinutes);
-  const nextMonth = resolveEarningsRange("month", now, q.tzOffsetMinutes).to!;
   const showLedger = q.view !== "upcoming";
 
-  // One statement for every rollup and the filtered totals. The filter below
-  // is the same predicate the history query uses, so the totals always
-  // describe exactly the rows listed.
+  // The filtered totals, with the same predicate the history query uses, so
+  // the totals always describe exactly the rows listed.
   const aggregates = await db.$queryRaw<AggregateRow[]>`
-    WITH e AS (
-      SELECT kind, "grossAmount", "commissionAmount", "teacherAmount", "availableAt", "createdAt"
-        FROM "TeacherLedgerEntry"
-       WHERE "teacherId" = ${teacherId}::uuid
-    ),
-    f AS (
-      SELECT * FROM e
-       WHERE ${showLedger}::boolean
-         AND (${q.view}::text = 'all'
-           OR (${q.view}::text = 'completed' AND kind <> 'PAYOUT')
-           OR (${q.view}::text = 'pending'   AND kind <> 'PAYOUT' AND "availableAt" >  (${now}::timestamptz AT TIME ZONE 'UTC'))
-           OR (${q.view}::text = 'available' AND kind <> 'PAYOUT' AND "availableAt" <= (${now}::timestamptz AT TIME ZONE 'UTC'))
-           OR (${q.view}::text = 'paid'      AND kind = 'PAYOUT'))
-         AND (${from}::timestamptz IS NULL OR "createdAt" >= (${from}::timestamptz AT TIME ZONE 'UTC'))
-         AND (${to}::timestamptz   IS NULL OR "createdAt" <  (${to}::timestamptz   AT TIME ZONE 'UTC'))
-    )
     SELECT
-      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT'), 0)::float8 FROM e) AS "lifetimeEarned",
-      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING')::int FROM e) AS "lifetimeClasses",
-      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "createdAt" >= (${b.todayStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM e) AS "todayEarned",
-      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING' AND "createdAt" >= (${b.todayStart}::timestamptz AT TIME ZONE 'UTC'))::int FROM e) AS "todayClasses",
-      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "createdAt" >= (${b.weekStart}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM e) AS "weekEarned",
-      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING' AND "createdAt" >= (${b.weekStart}::timestamptz AT TIME ZONE 'UTC'))::int FROM e) AS "weekClasses",
-      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT' AND "createdAt" >= (${b.monthStart}::timestamptz AT TIME ZONE 'UTC') AND "createdAt" < (${nextMonth}::timestamptz AT TIME ZONE 'UTC')), 0)::float8 FROM e) AS "monthEarned",
-      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING' AND "createdAt" >= (${b.monthStart}::timestamptz AT TIME ZONE 'UTC') AND "createdAt" < (${nextMonth}::timestamptz AT TIME ZONE 'UTC'))::int FROM e) AS "monthClasses",
-      (SELECT COALESCE(SUM("grossAmount"), 0)::float8 FROM f) AS "pGross",
-      (SELECT COALESCE(SUM("commissionAmount"), 0)::float8 FROM f) AS "pCommission",
-      (SELECT COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT'), 0)::float8 FROM f) AS "pEarned",
-      (SELECT COALESCE(-SUM("teacherAmount") FILTER (WHERE kind = 'PAYOUT'), 0)::float8 FROM f) AS "pPaidOut",
-      (SELECT COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING')::int FROM f) AS "pClasses"
+      COALESCE(SUM("grossAmount"), 0)::float8 AS "pGross",
+      COALESCE(SUM("commissionAmount"), 0)::float8 AS "pCommission",
+      COALESCE(SUM("teacherAmount") FILTER (WHERE kind <> 'PAYOUT'), 0)::float8 AS "pEarned",
+      COALESCE(-SUM("teacherAmount") FILTER (WHERE kind = 'PAYOUT'), 0)::float8 AS "pPaidOut",
+      (COUNT(*) FILTER (WHERE kind = 'CLASS_EARNING'))::int AS "pClasses"
+      FROM "TeacherLedgerEntry"
+     WHERE "teacherId" = ${teacherId}::uuid
+       AND ${showLedger}::boolean
+       AND (${q.view}::text = 'all'
+         OR (${q.view}::text = 'completed' AND kind <> 'PAYOUT')
+         OR (${q.view}::text = 'pending'   AND kind <> 'PAYOUT' AND "availableAt" >  (${now}::timestamptz AT TIME ZONE 'UTC'))
+         OR (${q.view}::text = 'available' AND kind <> 'PAYOUT' AND "availableAt" <= (${now}::timestamptz AT TIME ZONE 'UTC'))
+         OR (${q.view}::text = 'paid'      AND kind = 'PAYOUT'))
+       AND (${from}::timestamptz IS NULL OR "createdAt" >= (${from}::timestamptz AT TIME ZONE 'UTC'))
+       AND (${to}::timestamptz   IS NULL OR "createdAt" <  (${to}::timestamptz   AT TIME ZONE 'UTC'))
   `;
   const agg = aggregates[0];
   if (!agg) throw new Error("Earnings aggregate returned no row.");
 
-  const [balances, upcomingTotals] = await Promise.all([getEarningsBalances(teacherId, now), getUpcomingExpected(teacherId)]);
+  const summary = await getEarningsSummary(teacherId, q.tzOffsetMinutes, now);
 
   let rows: EarningsHistoryRow[] = [];
   let hasMore = false;
@@ -360,13 +412,8 @@ export async function getTeacherEarningsReport(teacherId: string, q: EarningsQue
   }
 
   return {
-    balances: { ...balances, upcoming: upcomingTotals },
-    rollups: {
-      today: { earned: agg.todayEarned, classes: agg.todayClasses },
-      week: { earned: agg.weekEarned, classes: agg.weekClasses },
-      month: { earned: agg.monthEarned, classes: agg.monthClasses },
-      lifetime: { earned: agg.lifetimeEarned, classes: agg.lifetimeClasses },
-    },
+    balances: summary.balances,
+    rollups: summary.rollups,
     period:
       q.view === "upcoming"
         ? {
