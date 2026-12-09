@@ -26,11 +26,22 @@ export async function GET(
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
     }
 
-    // Fetch teacher profile with all relations
+    // Fetch the teacher's public profile. Columns are named rather than
+    // `include`d so this page does not depend on unrelated TeacherProfile
+    // columns existing in the database (see discover/route.ts).
     const [teacher, studentCurrency] = await Promise.all([
       db.teacherProfile.findUnique({
         where: { userId: id },
-        include: {
+        select: {
+          userId: true,
+          status: true,
+          name: true,
+          avatarUrl: true,
+          bio: true,
+          experienceLevel: true,
+          language: true,
+          languages: true,
+          demoVideoUrl: true,
           rates: true,
           availability: true,
           reviews: true,
