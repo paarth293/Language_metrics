@@ -7,6 +7,7 @@ import {
   reverseClassEarning,
   summarizeLedger,
   syncClassEarning,
+  canTransitionPayout,
   returnFailedPayout,
   type LedgerRowForSummary,
 } from "./teacher-earnings";
@@ -73,6 +74,7 @@ function fakeLedger() {
       findMany: vi.fn(async ({ where }: { where: { classSessionId: string; kind: { in: string[] } } }) =>
         rows.filter((r) => r.classSessionId === where.classSessionId && where.kind.in.includes(r.kind))
       ),
+      findUnique: vi.fn(async ({ where }: { where: { idempotencyKey: string } }) => rows.find((r) => r.idempotencyKey === where.idempotencyKey) ?? null),
       createMany: vi.fn(async ({ data, skipDuplicates }: { data: Parameters<typeof insert>[0][]; skipDuplicates?: boolean }) => {
         let count = 0;
         for (const d of data) {
@@ -232,12 +234,44 @@ describe("reverseClassEarning", () => {
 });
 
 describe("returnFailedPayout", () => {
-  it("credits the failed payout back exactly once", async () => {
-    const payout = { id: "p1", teacherId: "t1", amount: 250 };
+  const payout = { id: "p1", teacherId: "t1", amount: 250 };
+  const debit = (l: ReturnType<typeof fakeLedger>) =>
+    (l.tx as unknown as { teacherLedgerEntry: { createMany: (a: unknown) => Promise<unknown> } }).teacherLedgerEntry.createMany({
+      data: [{ teacherId: "t1", kind: "PAYOUT", payoutId: "p1", teacherAmount: -250, idempotencyKey: "payout:p1", source: "ADMIN" }],
+    });
+
+  it("credits a debited payout back exactly once", async () => {
+    await debit(ledger);
     expect(await returnFailedPayout(ledger.tx, payout)).toBe(true);
     expect(await returnFailedPayout(ledger.tx, payout)).toBe(false);
-    expect(ledger.rows).toHaveLength(1);
-    expect(ledger.rows[0]).toMatchObject({ kind: "PAYOUT", teacherAmount: 250, idempotencyKey: "payout-failed:p1" });
+    expect(ledger.rows).toHaveLength(2);
+    expect(ledger.rows[1]).toMatchObject({ kind: "PAYOUT", teacherAmount: 250, idempotencyKey: "payout-failed:p1" });
+    expect(ledger.rows.reduce((n, r) => n + r.teacherAmount, 0)).toBe(0);
+  });
+
+  it("returns nothing for a payout that was never debited (it predates the ledger)", async () => {
+    expect(await returnFailedPayout(ledger.tx, payout)).toBe(false);
+    expect(ledger.rows).toHaveLength(0);
+  });
+});
+
+describe("canTransitionPayout", () => {
+  it("allows the real lifecycle", () => {
+    expect(canTransitionPayout("PENDING", "PROCESSING")).toBe(true);
+    expect(canTransitionPayout("PENDING", "PAID")).toBe(true);
+    expect(canTransitionPayout("PROCESSING", "PAID")).toBe(true);
+    expect(canTransitionPayout("PAID", "FAILED")).toBe(true);
+  });
+  it("never resurrects a failed payout or walks a payout backwards", () => {
+    expect(canTransitionPayout("FAILED", "PAID")).toBe(false);
+    expect(canTransitionPayout("FAILED", "PENDING")).toBe(false);
+    expect(canTransitionPayout("PAID", "PENDING")).toBe(false);
+    expect(canTransitionPayout("PAID", "PROCESSING")).toBe(false);
+    expect(canTransitionPayout("PROCESSING", "PENDING")).toBe(false);
+  });
+  it("treats a repeat of the same status as harmless", () => {
+    expect(canTransitionPayout("PAID", "PAID")).toBe(true);
+    expect(canTransitionPayout("FAILED", "FAILED")).toBe(true);
   });
 });
 
