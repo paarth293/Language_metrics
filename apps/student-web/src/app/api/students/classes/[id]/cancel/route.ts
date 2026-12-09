@@ -8,6 +8,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
+import { invalidateCache } from "@/lib/api-cache";
 import { prisma } from "@/lib/db";
 import { rateLimitRedis } from "@/lib/rate-limit";
 import {
@@ -85,6 +86,9 @@ export async function POST(
       bookingId,
       `Cancelled booking #${booking.id.slice(0, 8)}`
     );
+
+    // The class's slot is open again for other students.
+    void invalidateCache("availability:");
 
     return NextResponse.json({
       success: true,
