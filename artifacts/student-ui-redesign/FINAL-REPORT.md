@@ -106,6 +106,8 @@ All 13 requested viewports were measured on every route: 1920×1080, 1600×900, 
 
 `artifacts/student-ui-redesign/`: `before/{desktop,tablet,mobile}` (189 PNGs) and `after/...` (189 PNGs), `component-audit/` (11), `contrast-audit/` (two CSVs), `reports/before-capture.json` and `after-capture.json` (per-route, per-viewport metrics and raw contrast rows).
 
+> **Update 2026-12-10:** the 388 PNGs (`before/`, `after/`, `component-audit/`) were removed from the branch tip by `chore/student-production-cleanup` to shrink the repository by 32.8 MB. The CSVs and JSON reports below are kept. Restore the images with `git checkout da198386 -- artifacts/student-ui-redesign`; see `docs/production-cleanup/STUDENT_DELETION_MANIFEST.md`.
+
 The before set is of unmodified `origin/main` (rebuilt and captured in this session). An earlier, separate before-set exists untracked under `artifacts/student-ui-audit/`.
 
 ## 8. Files modified
