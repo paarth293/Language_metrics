@@ -250,6 +250,42 @@ export async function getReservation(studentId: string, reservationId: string): 
   return view(row);
 }
 
+export interface ConfirmedBookingView {
+  id: string;
+  sessionId: string | null;
+  type: "DEMO" | "HOURLY" | "COURSE";
+  status: string;
+  /** Coins held for the class. */
+  amountPaid: number;
+  slotStart: string;
+  slotEnd: string;
+}
+
+async function bookingViewFor(row: Row): Promise<ConfirmedBookingView | null> {
+  if (!row.bookingId) return null;
+  const booking = await db.booking.findUnique({
+    where: { id: row.bookingId },
+    select: { id: true, type: true, status: true, amountPaid: true },
+  });
+  if (!booking) return null;
+  return {
+    id: booking.id,
+    sessionId: row.sessionId,
+    type: booking.type,
+    status: booking.status,
+    amountPaid: booking.amountPaid,
+    slotStart: row.startAt.toISOString(),
+    slotEnd: row.endAt.toISOString(),
+  };
+}
+
+export interface ConfirmResult {
+  reservation: ReservationView;
+  booking: ConfirmedBookingView | null;
+  /** True when this reservation was already confirmed: nothing was charged again. */
+  replayed: boolean;
+}
+
 /**
  * Pay for and book a held slot. Safe to call twice: the second call finds the
  * reservation CONFIRMED and returns the same booking.
@@ -257,7 +293,7 @@ export async function getReservation(studentId: string, reservationId: string): 
 export async function confirmReservation(
   input: { studentId: string; reservationId: string },
   now: Date = new Date()
-) {
+): Promise<ConfirmResult> {
   const { studentId, reservationId } = input;
   if (!isUuid(reservationId)) throw new BookingError("RESERVATION_NOT_FOUND", "Reservation not found.", 404);
   const row = await readRow(reservationId);
@@ -265,13 +301,15 @@ export async function confirmReservation(
   if (!row || row.studentId !== studentId) {
     throw new BookingError("RESERVATION_NOT_FOUND", "Reservation not found.", 404);
   }
-  if (row.status === "CONFIRMED") return { reservation: view(row), replayed: true as const };
+  if (row.status === "CONFIRMED") {
+    return { reservation: view(row), booking: await bookingViewFor(row), replayed: true };
+  }
   if (row.status !== "HELD" || row.expiresAt <= now) {
     throw new BookingError("RESERVATION_EXPIRED", "Your hold on this slot has expired. Please select the time again.", 409);
   }
 
   try {
-    const booked = await bookClass(
+    await bookClass(
       {
         studentId,
         teacherId: row.teacherId,
@@ -282,14 +320,16 @@ export async function confirmReservation(
       },
       now
     );
-    const done = await readRow(row.id);
-    return { reservation: view(done ?? row), booked, replayed: false as const };
+    const done = (await readRow(row.id)) ?? row;
+    return { reservation: view(done), booking: await bookingViewFor(done), replayed: false };
   } catch (error) {
     // A concurrent confirm of this same reservation won the race: it is
     // booked now, so answer as a replay rather than an error.
     if (error instanceof BookingError && error.code === "RESERVATION_EXPIRED") {
       const again = await readRow(row.id);
-      if (again?.status === "CONFIRMED") return { reservation: view(again), replayed: true as const };
+      if (again?.status === "CONFIRMED") {
+        return { reservation: view(again), booking: await bookingViewFor(again), replayed: true };
+      }
     }
     throw error;
   }
