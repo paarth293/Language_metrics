@@ -216,7 +216,12 @@ export async function getEarningsSummary(teacherId: string, tzOffsetMinutes = 0,
 
 // ── Report ─────────────────────────────────────────────────────────────────
 
-export type EarningStatus = "PENDING" | "AVAILABLE" | "REVERSED" | "ADJUSTED" | "PAID_OUT" | "PAYOUT_RETURNED";
+/**
+ * PAYOUT_RESERVED: money set aside for a payout an admin has not confirmed yet.
+ * PAID_OUT: an admin confirmed the transfer. PAYOUT_VOID: the payout this debit
+ * belonged to failed or was cancelled (a PAYOUT_RETURNED row gives it back).
+ */
+export type EarningStatus = "PENDING" | "AVAILABLE" | "REVERSED" | "ADJUSTED" | "PAYOUT_RESERVED" | "PAID_OUT" | "PAYOUT_VOID" | "PAYOUT_RETURNED";
 export type RefundStatus = "NONE" | "PARTIAL" | "FULL";
 
 export interface EarningsHistoryRow {
@@ -286,11 +291,23 @@ interface HistoryRaw {
   scheduledStart: Date | null;
   billingStatus: string | null;
   reversedGross: number | null;
+  payoutStatus: string | null;
 }
 
 /** The status a row is shown with. Pure, so the labels are pinned by tests. */
-export function earningStatusOf(kind: EarningsHistoryRow["kind"], teacherAmount: number, availableAt: Date | null, now: Date): EarningStatus {
-  if (kind === "PAYOUT") return teacherAmount < 0 ? "PAID_OUT" : "PAYOUT_RETURNED";
+export function earningStatusOf(
+  kind: EarningsHistoryRow["kind"],
+  teacherAmount: number,
+  availableAt: Date | null,
+  now: Date,
+  payoutStatus: string | null = null
+): EarningStatus {
+  if (kind === "PAYOUT") {
+    if (teacherAmount > 0) return "PAYOUT_RETURNED";
+    if (payoutStatus === "PENDING" || payoutStatus === "PROCESSING") return "PAYOUT_RESERVED";
+    if (payoutStatus === "FAILED" || payoutStatus === "CANCELLED") return "PAYOUT_VOID";
+    return "PAID_OUT"; // PAID, or a payout from before payout statuses were tracked on the ledger
+  }
   if (kind === "REVERSAL") return "REVERSED";
   if (kind === "ADJUSTMENT") return "ADJUSTED";
   return availableAt && availableAt.getTime() > now.getTime() ? "PENDING" : "AVAILABLE";
@@ -343,8 +360,10 @@ export async function getTeacherEarningsReport(teacherId: string, q: EarningsQue
              CASE WHEN e.kind = 'CLASS_EARNING' THEN
                (SELECT COALESCE(-SUM(r."grossAmount"), 0)::int FROM "TeacherLedgerEntry" r
                  WHERE r."classSessionId" = e."classSessionId" AND r.kind = 'REVERSAL')
-             END AS "reversedGross"
+             END AS "reversedGross",
+             po.status::text AS "payoutStatus"
         FROM "TeacherLedgerEntry" e
+        LEFT JOIN "Payout" po ON po.id = e."payoutId"
         LEFT JOIN "ClassSession" s ON s.id = e."classSessionId"
         LEFT JOIN "Booking" bk ON bk.id = e."bookingId"
         LEFT JOIN "StudentProfile" st ON st."userId" = bk."studentId"
@@ -378,7 +397,7 @@ export async function getTeacherEarningsReport(teacherId: string, q: EarningsQue
       commission: r.commissionAmount,
       teacher: r.teacherAmount,
       paymentStatus: r.billingStatus,
-      earningStatus: earningStatusOf(r.kind, r.teacherAmount, r.availableAt, now),
+      earningStatus: earningStatusOf(r.kind, r.teacherAmount, r.availableAt, now, r.payoutStatus),
       refundStatus: r.kind === "CLASS_EARNING" ? refundStatusOf(r.grossAmount, r.reversedGross) : "NONE",
       availableAt: r.availableAt,
       note: r.note,

@@ -318,6 +318,11 @@ describe.skipIf(!url)("manual payout workflow on a real database", () => {
     // The identity the screens rely on.
     expect(cards.availableForPayout + cards.pendingPayout + cards.totalReceived).toBe(cards.lifetimeEarnings);
 
+    // The teacher's ledger history never calls reserved money "paid".
+    const earningsReport = await import("./teacher-earnings-report");
+    const hist = await earningsReport.getTeacherEarningsReport(t, { range: "all", view: "paid", tzOffsetMinutes: 0, limit: 20 });
+    expect(hist.history.rows.map((r) => r.earningStatus).sort()).toEqual(["PAID_OUT", "PAYOUT_RESERVED"]);
+
     const rows = await reporting.getTeacherFinancialRows([t]);
     expect(rows.get(t)).toMatchObject({ lifetimeEarnings: 700, available: 200, received: 400, pendingPayout: 100, detailsStatus: "VERIFIED" });
 
