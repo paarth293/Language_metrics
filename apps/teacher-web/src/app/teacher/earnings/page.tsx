@@ -294,7 +294,7 @@ export default function TeacherEarnings() {
                 <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-[var(--status-success-fg)] ring-1 ring-[var(--status-success-edge)]">
                   <TrendingUp className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--status-success-fg)]">Available to withdraw</div>
+                <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--status-success-fg)]">Ready for payout</div>
                 <div className="lm-figure text-[28px] font-bold leading-tight text-text">{formatCurrency(balances?.available ?? 0)}</div>
                 <div className="mx-auto mt-2 rounded-md border border-border bg-surface px-2 py-1 text-[12px] font-medium text-text-muted">
                   After the {PLATFORM_COMMISSION_PCT}% platform fee
@@ -310,7 +310,7 @@ export default function TeacherEarnings() {
                 <CardContent className="p-5">
                   <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Pending earnings</div>
                   <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.pending)}</div>
-                  <p className="text-[12px] text-text-muted mt-1">Earned from taught classes; released after a short hold.</p>
+                  <p className="text-[12px] text-text-muted mt-1">Earned, but not yet available for payout.</p>
                 </CardContent>
               </Card>
               <Card>
@@ -348,7 +348,7 @@ export default function TeacherEarnings() {
                     <Banknote className="h-7 w-7 text-text-muted" aria-hidden="true" />
                   </div>
                   <h3 className="mb-2 text-[18px] font-bold text-text">No payouts yet</h3>
-                  <p className="text-[14px] text-text-muted">Payouts are processed automatically bi-weekly.</p>
+                  <p className="text-[14px] text-text-muted">Payouts are made by our team, usually at the end of the month. We will email you if we need your bank details.</p>
                 </div>
               ) : (
                 <div className="space-y-2">
