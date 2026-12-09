@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@repo/database", () => ({ db: {} }));
 
-import { TEACHER_EARNING_HOLD_HOURS } from "@repo/api-contracts";
+import { teacherEarningReleaseAt } from "@repo/api-contracts";
 import {
   reverseClassEarning,
   summarizeLedger,
@@ -121,9 +121,10 @@ describe("syncClassEarning", () => {
     expect(ledger.rows[0]).toMatchObject({ grossAmount: 500, commissionAmount: 150, teacherAmount: 350 });
   });
 
-  it("the earning waits out the hold period before it can be paid", async () => {
+  it("the earning is available for an admin to pay the moment the class settles (no automatic hold)", async () => {
     await syncClassEarning(ledger.tx, { ...base, chargedCoins: 1000, settledAt });
-    expect(ledger.rows[0]!.availableAt!.getTime() - settledAt.getTime()).toBe(TEACHER_EARNING_HOLD_HOURS * 3_600_000);
+    expect(ledger.rows[0]!.availableAt).toEqual(teacherEarningReleaseAt(settledAt));
+    expect(ledger.rows[0]!.availableAt!.getTime()).toBe(settledAt.getTime());
   });
 
   it("a payment that charged nothing (failed, refunded, no-show) creates no earning", async () => {
