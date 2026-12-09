@@ -28,6 +28,21 @@ export function twoFactorRequired(env: Record<string, string | undefined> = proc
   return env.ADMIN_2FA_REQUIRED !== "false";
 }
 
+/**
+ * Admins who receive their second factor by email instead of an authenticator
+ * app. A comma-separated list of admin emails in ADMIN_EMAIL_2FA_EMAILS. Such an
+ * admin satisfies the mandatory-2FA rule without TOTP setup (lib/email-otp.ts).
+ */
+export function usesEmailTwoFactor(email: string, env: Record<string, string | undefined> = process.env): boolean {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return false;
+  return (env.ADMIN_EMAIL_2FA_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(wanted);
+}
+
 /** Is this path the setup page (or under it), which an admin without 2FA may still open? */
 export function isTwoFactorSetupPath(pathname: string): boolean {
   return pathname === TWO_FACTOR_SETUP_PATH || pathname.startsWith(`${TWO_FACTOR_SETUP_PATH}/`);
