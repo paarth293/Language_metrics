@@ -14,11 +14,8 @@ export default async function CouponsPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 style={{ color: "var(--lm-text)" }} className="text-2xl font-bold tracking-tight">Coupons & Offers</h1>
-          <p style={{ color: "var(--lm-text-muted)" }} className="text-[13px] mt-1">Create and manage promotional discounts.</p>
+          <p style={{ color: "var(--lm-text-muted)" }} className="text-[13px] mt-1">Read-only. Coupons are not applied at checkout yet, so none can be created here.</p>
         </div>
-        <button style={{ background: "var(--lm-accent)", color: "#000" }} className="px-4 py-2 rounded-lg text-[13px] font-bold hover:opacity-90 transition-opacity">
-          Create Coupon
-        </button>
       </div>
 
       <div style={cardStyle} className="rounded-lg overflow-hidden">
@@ -26,7 +23,7 @@ export default async function CouponsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr style={{ background: "var(--lm-bg)", borderBottom: "1px solid var(--lm-border2)" }}>
-                {["Code", "Type", "Value", "Scope", "Used", "Max", "Expires", "Status", "Action"].map((h) => (
+                {["Code", "Type", "Value", "Scope", "Used", "Max", "Expires", "Status"].map((h) => (
                   <th key={h} style={{ color: "var(--lm-text-subtle)" }} className="py-3 px-5 text-[11px] font-semibold uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -44,13 +41,10 @@ export default async function CouponsPage() {
                   <td className="py-3.5 px-5">
                     <span style={{ color: c.isActive ? "var(--lm-ok)" : "var(--lm-err)" }} className="px-2 py-0.5 rounded text-[11px] font-medium">{c.isActive ? "Active" : "Disabled"}</span>
                   </td>
-                  <td className="py-3.5 px-5">
-                    <button style={{ border: "1px solid var(--lm-border2)", color: "var(--lm-text-muted)" }} className="px-3 py-1 rounded text-[12px] font-medium hover:bg-gray-700 hover:text-white transition-colors">Edit</button>
-                  </td>
                 </tr>
               ))}
               {coupons.length === 0 && (
-                <tr><td colSpan={9} className="py-14 text-center"><p style={{ color: "var(--lm-text-muted)" }} className="text-[13px]">No coupons yet.</p></td></tr>
+                <tr><td colSpan={8} className="py-14 text-center"><p style={{ color: "var(--lm-text-muted)" }} className="text-[13px]">No coupons yet.</p></td></tr>
               )}
             </tbody>
           </table>

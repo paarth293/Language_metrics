@@ -29,4 +29,7 @@ export * from "./cron-lock";
 export * from "./invoice-config";
 export * from "./invoice-pdf";
 export * from "./invoice-storage";
+export * from "./private-files";
+export * from "./account-erasure";
+export * from "./reviews";
 export * from "./invoices";

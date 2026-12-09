@@ -37,6 +37,10 @@ function parseHttps(value: string): URL | null {
 export function isUploadedFileUrl(value: unknown, env: StorageEnv = process.env): value is string {
   if (typeof value !== "string" || value.length === 0 || value.length > MAX_URL_LENGTH) return false;
 
+  // Private storage: the reference the upload endpoint returns when
+  // STORAGE_PRIVATE_BUCKET is set (@repo/live-classes private-files).
+  if (value.startsWith("private:")) return new RegExp(`^private:temp/${FILE_NAME}$`).test(value) && !value.includes("..");
+
   // Local provider. Nothing but the path: no query, no fragment, no traversal.
   if (new RegExp(`^/uploads/temp/${FILE_NAME}$`).test(value)) return !value.includes("..");
 

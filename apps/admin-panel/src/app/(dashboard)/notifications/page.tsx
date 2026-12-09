@@ -14,11 +14,8 @@ export default async function NotificationsPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 style={{ color: "var(--lm-text)" }} className="text-2xl font-bold tracking-tight">Communication Management</h1>
-          <p style={{ color: "var(--lm-text-muted)" }} className="text-[13px] mt-1">Send notifications via push, email, SMS, and in-app announcements.</p>
+          <p style={{ color: "var(--lm-text-muted)" }} className="text-[13px] mt-1">Notification templates. Users get in-app notifications; push and SMS delivery are not connected yet.</p>
         </div>
-        <button style={{ background: "var(--lm-accent)", color: "#000" }} className="px-4 py-2 rounded-lg text-[13px] font-bold hover:opacity-90 transition-opacity">
-          New Notification
-        </button>
       </div>
 
       <div style={cardStyle} className="rounded-lg overflow-hidden">

@@ -6,6 +6,7 @@ import { getRedisClient } from "@/lib/redis-client";
 import { sendVerificationEmail } from "@/lib/email";
 import { rateLimit, exceedsMaxBodySize } from "@/lib/rate-limit";
 import { registerTeacherSchema } from "@/features/auth/validators/auth";
+import { isUploadedFileUrl } from "@/lib/uploaded-file-url";
 import { memoryOtpStore } from "@/lib/memory-otp-store";
 import { AuthService } from "@/features/auth/services/auth-service";
 import {
@@ -54,6 +55,17 @@ export async function POST(request: NextRequest) {
     if (!result.success) {
       const message = result.error.issues[0]?.message ?? "Invalid inputs.";
       return NextResponse.json({ message }, { status: 400 });
+    }
+
+    // Same rule as onboarding: a document must be something our own upload
+    // endpoint handed out, never an arbitrary link an admin would then open.
+    const { qualificationDocUrl, idProofDocUrl, experienceDocUrl } = result.data;
+    if (
+      !isUploadedFileUrl(qualificationDocUrl) ||
+      !isUploadedFileUrl(idProofDocUrl) ||
+      (experienceDocUrl !== undefined && experienceDocUrl !== "" && !isUploadedFileUrl(experienceDocUrl))
+    ) {
+      return NextResponse.json({ message: "Please upload your documents again." }, { status: 400 });
     }
 
     const redis = getRedisClient();

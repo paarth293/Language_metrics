@@ -74,8 +74,8 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
     language: "Spanish",
     languages: ["Spanish", "English"],
     dateOfBirth: "1990-01-01",
-    qualificationDocUrl: "https://example.com/qual.pdf",
-    idProofDocUrl: "https://example.com/id.pdf",
+    qualificationDocUrl: "private:temp/1700000000000_qual.pdf",
+    idProofDocUrl: "private:temp/1700000000000_id.pdf",
     experienceType: "fresher" as const,
   };
 
@@ -341,6 +341,24 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       expect(body.message).toBe(
         "This email address is already registered. Please use another email address or sign in to your existing account."
       );
+    });
+
+    it.each([
+      ["qualificationDocUrl", "https://evil.example/phish.pdf"],
+      ["idProofDocUrl", "/uploads/../etc/passwd"],
+      ["experienceDocUrl", "private:chat-attachments/someone-else.pdf"],
+    ])("rejects a %s that our upload endpoint did not hand out, before touching the database", async (field, value) => {
+      const req = new NextRequest("http://localhost/api/auth/register/teacher", {
+        method: "POST",
+        // Own client address per case, so the per-IP registration limit is not what answers.
+        headers: { "Content-Type": "application/json", "x-forwarded-for": `203.0.113.${field.length}` },
+        body: JSON.stringify({ ...validTeacherInput, experienceType: "experienced", experienceDocUrl: "private:temp/1_exp.pdf", [field]: value }),
+      });
+
+      const res = await registerTeacherHandler(req);
+
+      expect(res.status).toBe(400);
+      expect(db.user.create).not.toHaveBeenCalled();
     });
   });
 

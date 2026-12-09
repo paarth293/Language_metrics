@@ -44,11 +44,12 @@ function safeStorageKey(storagePath: string): string {
   return normalized;
 }
 
-function createS3Client(): S3Client {
+/** S3 client from STORAGE_* credentials; shared with private-files.ts. */
+export function createS3Client(): S3Client {
   const accessKeyId = process.env.STORAGE_ACCESS_KEY?.trim();
   const secretAccessKey = process.env.STORAGE_SECRET_KEY?.trim();
   if (!accessKeyId || !secretAccessKey) {
-    throw new Error("STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY are required for S3 invoice storage");
+    throw new Error("STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY are required for S3 storage");
   }
   const region = process.env.STORAGE_REGION?.trim() || "ap-south-1";
   const endpoint = process.env.STORAGE_ENDPOINT?.trim() || undefined;
@@ -62,11 +63,12 @@ function createS3Client(): S3Client {
   });
 }
 
-function createSupabaseAdminClient() {
+/** Supabase service-role client; shared with private-files.ts. */
+export function createSupabaseAdminClient() {
   const url = process.env.SUPABASE_URL?.trim();
   const serviceKey = process.env.SUPABASE_SERVICE_KEY?.trim();
   if (!url || !serviceKey) {
-    throw new Error("SUPABASE_URL and SUPABASE_SERVICE_KEY are required for Supabase invoice storage");
+    throw new Error("SUPABASE_URL and SUPABASE_SERVICE_KEY are required for Supabase storage");
   }
   return createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },

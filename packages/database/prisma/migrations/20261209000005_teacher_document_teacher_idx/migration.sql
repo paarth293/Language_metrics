@@ -1,0 +1,11 @@
+-- TeacherDocument.teacherId is a foreign key with no index: loading a teacher's
+-- documents (admin review, teacher profile) and the ON DELETE CASCADE from
+-- TeacherProfile scan the table (audit item #23).
+--
+-- CONCURRENTLY does not lock writes, but cannot run inside a transaction
+-- block, so this file holds exactly one statement. If the build fails it
+-- leaves an INVALID index behind: check with
+--   SELECT indexrelid::regclass, indisvalid FROM pg_index
+--   WHERE indexrelid = '"TeacherDocument_teacherId_idx"'::regclass;
+-- then run rollback.sql and apply this again.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "TeacherDocument_teacherId_idx" ON "TeacherDocument" ("teacherId");

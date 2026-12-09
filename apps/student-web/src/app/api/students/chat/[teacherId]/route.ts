@@ -7,6 +7,7 @@ import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
 import { uploadFile } from "@/lib/storage";
 import { isUuid } from "@repo/live-classes/ids";
 import { fetchConversationPage, parseChatPageQuery } from "@/lib/chat-messages";
+import { resolveStoredFileUrl } from "@repo/live-classes";
 
 const ALLOWED_ATTACHMENT_TYPES = [
   "image/jpeg",
@@ -158,6 +159,7 @@ export async function POST(
           const buffer = Buffer.from(arrayBuffer);
           const uploaded = await uploadFile(buffer, file.name, file.type, {
             folder: "chat-attachments",
+            visibility: "private",
             allowedTypes: ALLOWED_ATTACHMENT_TYPES,
             maxSizeBytes: MAX_ATTACHMENT_SIZE,
           });
@@ -204,7 +206,9 @@ export async function POST(
       },
     });
 
-    return NextResponse.json({ message }, { status: 201 });
+    // The sender sees their attachment straight away: sign it like a read would.
+    const signedAttachmentUrl = await resolveStoredFileUrl(message.attachmentUrl);
+    return NextResponse.json({ message: { ...message, attachmentUrl: signedAttachmentUrl } }, { status: 201 });
   } catch (error) {
     console.error("Failed to send message:", error);
     return NextResponse.json(

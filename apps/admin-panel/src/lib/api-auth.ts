@@ -4,6 +4,7 @@ import { readSession } from "./session";
 import { permissionsForRole } from "./permissions";
 import { hasPermission, type SessionUser } from "./rbac";
 import type { Permission } from "./permissions";
+import { TWO_FACTOR_REQUIRED_MESSAGE, twoFactorRequired } from "./two-factor";
 
 export type ApiAuth =
   | { ok: true; admin: SessionUser }
@@ -31,6 +32,7 @@ export async function requireApiAdmin(
     isSuperAdmin: boolean;
     permissions: string[];
     status: string;
+    user: { totpEnabled: boolean } | null;
   } | null = null;
 
   try {
@@ -45,6 +47,7 @@ export async function requireApiAdmin(
           isSuperAdmin: true,
           permissions: true,
           status: true,
+          user: { select: { totpEnabled: true } },
         },
       })
     );
@@ -63,6 +66,14 @@ export async function requireApiAdmin(
 
   if (!admin || admin.status !== "ACTIVE") {
     return { ok: false, response: NextResponse.json({ message: "Unauthorized" }, { status: 401 }) };
+  }
+
+  // Mandatory 2FA (lib/two-factor.ts): a password-only session can do nothing here.
+  if (twoFactorRequired() && !admin.user?.totpEnabled) {
+    return {
+      ok: false,
+      response: NextResponse.json({ message: TWO_FACTOR_REQUIRED_MESSAGE, code: "2FA_SETUP_REQUIRED" }, { status: 403 }),
+    };
   }
 
   const user: SessionUser = {

@@ -12,6 +12,9 @@
  * Messages are always returned oldest first.
  */
 
+import { resolveStoredFileUrls } from "@repo/live-classes";
+import { log } from "@repo/logger";
+
 export const CHAT_PAGE_SIZE = 50;
 export const CHAT_MAX_PAGE_SIZE = 100;
 
@@ -117,7 +120,11 @@ export async function fetchConversationPage(
 
   const hasMore = rows.length > query.limit;
   const page = rows.slice(0, query.limit);
-  const messages = newestFirst ? page.reverse() : page;
+  // Attachments may be private references: sign them for this reader, who
+  // the route has already checked is part of the conversation.
+  const messages = await resolveStoredFileUrls(newestFirst ? page.reverse() : page, "attachmentUrl", (error) =>
+    log.error("chat: attachment URL could not be signed", { error })
+  );
   const toCursor = (m: ChatMessageRow | undefined): ChatCursor | null =>
     m ? { createdAt: m.createdAt.toISOString(), id: m.id } : null;
 

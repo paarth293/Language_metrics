@@ -32,6 +32,8 @@ model User {
   emailVerificationTokenPrefix String?
   /// Email verification — Boolean for simplicity; verified = true
   emailVerified                Boolean                 @default(false)
+  /// Set when the account was erased (personal data wiped; financial records kept). See live-classes account-erasure.ts.
+  deletedAt                    DateTime?
   adminLogs                    AdminAuditLog[]
   adminUser                    AdminUser?
   receivedMessages             ChatMessage[]           @relation("ReceivedMessages")
@@ -72,6 +74,8 @@ model StudentProfile {
   sessionBillings    SessionBilling[]
   preferredCurrency  String        @default("INR")
   billingState       String?
+  /// When the student asked to delete their account; erased ERASURE_GRACE_DAYS later.
+  deletionRequestedAt DateTime?
   user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -125,6 +129,7 @@ model TeacherDocument {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   teacher   TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  @@index([teacherId])
 }
 
 /// RLS: Owner read. Admin read/write.
@@ -139,6 +144,7 @@ model Interview {
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   teacher     TeacherProfile  @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  @@index([teacherId])
 }
 
 /// RLS: Owner read. Service role only write (via edge functions).
@@ -412,6 +418,7 @@ model Payment {
   invoice           Invoice?
 
   @@index([status])
+  @@index([userId])
 }
 
 /// RLS: Owner read. Admin read/write.
@@ -470,6 +477,7 @@ model Review {
   teacher   TeacherProfile @relation(fields: [teacherId], references: [userId])
 
   @@index([teacherId, rating])
+  @@index([studentId])
 }
 
 /// RLS: Owner read/write.
@@ -517,6 +525,7 @@ model AdminAuditLog {
   outcome   String?
   userAgent String?  @map("user_agent")
   admin     User?    @relation(fields: [adminId], references: [id])
+  @@index([createdAt(sort: Desc)])
 }
 
 /// Admin panel credential store. Linked to a User row (which mirrors
@@ -685,6 +694,7 @@ model Complaint {
 
   @@index([status])
   @@index([ticketNumber])
+  @@index([studentId, createdAt(sort: Desc)])
 }
 
 model NotificationTemplate {
@@ -972,6 +982,7 @@ model DeviceToken {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
 }
 
 /// Orders created with the payment gateway (Cashfree). The table keeps its
@@ -994,4 +1005,5 @@ model PaymentOrder {
 
   @@index([userId])
   @@map("RazorpayOrder")
+  @@index([status, createdAt])
 }

@@ -1,0 +1,14 @@
+-- The payment reconciler (packages/live-classes/src/payment-reconciliation.ts)
+-- runs every night and reads
+--   WHERE status IN ('CREATED','FAILED') AND "createdAt" BETWEEN $1 AND $2 ORDER BY "createdAt"
+-- PaymentOrder is indexed on userId only, so each run scans every order ever
+-- made. This index serves the filter and the sort (audit item #22).
+-- The model is PaymentOrder; its table is still named "RazorpayOrder" (@@map).
+--
+-- CONCURRENTLY does not lock writes, but cannot run inside a transaction
+-- block, so this file holds exactly one statement. If the build fails it
+-- leaves an INVALID index behind: check with
+--   SELECT indexrelid::regclass, indisvalid FROM pg_index
+--   WHERE indexrelid = '"RazorpayOrder_status_createdAt_idx"'::regclass;
+-- then run rollback.sql and apply this again.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "RazorpayOrder_status_createdAt_idx" ON "RazorpayOrder" ("status", "createdAt");

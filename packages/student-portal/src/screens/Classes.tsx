@@ -64,6 +64,7 @@ export function ClassesScreen() {
   const [tab, setTab] = useStickyState<Tab>("classes:tab", "upcoming");
   const [cancelling, setCancelling] = useState<Booking | null>(null);
   const [rescheduling, setRescheduling] = useState<{ booking: Booking; session: Session } | null>(null);
+  const [reviewing, setReviewing] = useState<Booking | null>(null);
 
   // One cache key per tab: switching back is instant and a tab never shows
   // another tab's bookings while it loads.
@@ -186,6 +187,7 @@ export function ClassesScreen() {
                             ? () => setRescheduling({ booking: b, session: b.nextSession! })
                             : undefined
                         }
+                        onReview={tab === "past" && reviewable(b) ? () => setReviewing(b) : undefined}
                       />
                     ))}
                   </ul>
@@ -198,6 +200,7 @@ export function ClassesScreen() {
 
       <CancelDialog booking={cancelling} onClose={() => setCancelling(null)} fetchImpl={fetch} now={now} />
       <RescheduleDialog target={rescheduling} onClose={() => setRescheduling(null)} fetchImpl={fetch} now={now} />
+      <ReviewDialog booking={reviewing} onClose={() => setReviewing(null)} fetchImpl={fetch} />
     </div>
   );
 }
@@ -210,12 +213,14 @@ function ClassRow({
   now,
   onCancel,
   onReschedule,
+  onReview,
 }: {
   booking: Booking;
   tab: Tab;
   now: number;
   onCancel: () => void;
   onReschedule?: () => void;
+  onReview?: () => void;
 }) {
   const { href } = usePortal();
   const session = b.nextSession;
@@ -322,6 +327,13 @@ function ClassRow({
           )}
         </div>
       )}
+      {tab === "past" && onReview && (
+        <div className="flex shrink-0 flex-col justify-center gap-2 border-t border-border px-5 py-4 sm:w-[220px] sm:border-l sm:border-t-0">
+          <Button variant="outline" className="w-full" onClick={onReview}>
+            <Star className="h-4 w-4" /> Rate this class
+          </Button>
+        </div>
+      )}
     </li>
   );
 }
@@ -368,6 +380,114 @@ function StatusLine({ booking: b, tab, state, start, now }: { booking: Booking; 
 async function errorFrom(res: Response, fallback: string) {
   const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
   return body?.error || body?.message || fallback;
+}
+
+/** Mirrors the server rule (@repo/live-classes reviews.ts): a class that took place, not yet reviewed. */
+function reviewable(b: Booking): boolean {
+  return !b.review && (b.status === "COMPLETED" || b.completedSessions > 0);
+}
+
+const REVIEW_COMMENT_MAX = 1000;
+const STAR_LABELS = ["Poor", "Fair", "Good", "Very good", "Excellent"];
+
+function ReviewDialog({ booking, onClose, fetchImpl }: { booking: Booking | null; onClose: () => void; fetchImpl: typeof fetch }) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const close = () => {
+    setRating(0);
+    setComment("");
+    setError(null);
+    onClose();
+  };
+
+  const submit = async () => {
+    if (!booking || rating === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetchImpl(`/api/students/classes/${booking.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ rating, comment: comment.trim() || undefined }),
+      });
+      if (!res.ok) throw new Error(await errorFrom(res, "Could not save your review"));
+      invalidateResource("/api/students/classes");
+      close();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save your review");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={!!booking}
+      onClose={close}
+      busy={busy}
+      title="How was your class?"
+      icon={
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-action/10 text-action">
+          <Star className="h-5 w-5" />
+        </span>
+      }
+      description={
+        booking ? (
+          <>
+            {kindOf(booking.type)} with <span className="font-semibold text-text">{booking.teacher}</span>. Your rating helps other students choose.
+          </>
+        ) : null
+      }
+    >
+      <div role="radiogroup" aria-label="Rating" className="flex items-center gap-1">
+        {STAR_LABELS.map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            role="radio"
+            aria-checked={rating === i + 1}
+            aria-label={`${i + 1} star${i ? "s" : ""}: ${label}`}
+            onClick={() => setRating(i + 1)}
+            disabled={busy}
+            className="flex h-11 w-11 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
+          >
+            <Star className={cn("h-7 w-7", i < rating ? "fill-action text-action" : "text-border-strong")} />
+          </button>
+        ))}
+        <span className="ml-2 text-[13px] font-semibold text-text-muted" aria-live="polite">
+          {rating ? STAR_LABELS[rating - 1] : ""}
+        </span>
+      </div>
+      <label className="mt-4 block text-[13px] font-semibold text-text" htmlFor="review-comment">
+        What went well, or could be better? <span className="font-normal text-text-subtle">(optional)</span>
+      </label>
+      <textarea
+        id="review-comment"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        maxLength={REVIEW_COMMENT_MAX}
+        rows={4}
+        disabled={busy}
+        className="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2 text-[14px] text-text"
+      />
+      <p className="mt-1 text-right text-[11px] text-text-subtle">
+        {comment.length}/{REVIEW_COMMENT_MAX}
+      </p>
+      {error && <InlineError className="mt-3">{error}</InlineError>}
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="outline" onClick={close} disabled={busy}>
+          Not now
+        </Button>
+        <Button variant="primary" onClick={() => void submit()} disabled={busy || rating === 0}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Submit review
+        </Button>
+      </div>
+    </Dialog>
+  );
 }
 
 function CancelDialog({ booking, onClose, fetchImpl, now }: { booking: Booking | null; onClose: () => void; fetchImpl: typeof fetch; now: number }) {

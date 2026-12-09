@@ -5,6 +5,7 @@ import { db, withDbRetry } from "@repo/database";
 import { readSession } from "./session";
 import { permissionsForRole } from "./permissions";
 import type { SessionUser } from "./rbac";
+import { TWO_FACTOR_SETUP_PATH, isTwoFactorSetupPath, twoFactorRequired } from "./two-factor";
 
 /**
  * Server-side gate used by the dashboard layout and every protected page.
@@ -31,6 +32,7 @@ export const requireAdmin = cache(async (): Promise<SessionUser> => {
         permissions: true,
         status: true,
         mustChangePassword: true,
+        user: { select: { totpEnabled: true } },
       },
     })
   );
@@ -42,6 +44,16 @@ export const requireAdmin = cache(async (): Promise<SessionUser> => {
   const pathname = h.get("x-pathname") ?? "";
   if (admin.mustChangePassword && !pathname.includes("/settings/change-password")) {
     redirect("/settings/change-password");
+  }
+
+  // Then two-factor setup, which is mandatory (lib/two-factor.ts).
+  if (
+    twoFactorRequired() &&
+    !admin.user?.totpEnabled &&
+    !admin.mustChangePassword &&
+    !isTwoFactorSetupPath(pathname)
+  ) {
+    redirect(TWO_FACTOR_SETUP_PATH);
   }
 
   return {

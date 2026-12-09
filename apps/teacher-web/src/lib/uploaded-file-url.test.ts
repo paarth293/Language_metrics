@@ -10,6 +10,20 @@ const file = "1796648076930_9c0c5f0e-2f4a-4c53-9b7a-0d6b1a2c3d4e.pdf";
 const supabaseUrl = `https://abcdefgh.supabase.co/storage/v1/object/public/lm-uploads/temp/${file}`;
 
 describe("isUploadedFileUrl", () => {
+  it("accepts a private-storage reference to a registration upload", () => {
+    expect(isUploadedFileUrl(`private:temp/${file}`, {})).toBe(true);
+  });
+
+  it.each([
+    "private:chat-attachments/x.pdf",
+    "private:temp/../x.pdf",
+    "private:temp/a/b.pdf",
+    "private:temp/",
+    `private:temp/${file}?x=1`,
+  ])("rejects a private reference outside the registration folder or malformed: %s", (value) => {
+    expect(isUploadedFileUrl(value, {})).toBe(false);
+  });
+
   it("accepts a local upload", () => {
     expect(isUploadedFileUrl(`/uploads/temp/${file}`, {})).toBe(true);
   });

@@ -30,10 +30,9 @@ export default async function LegalPage() {
       <div style={cardStyle} className="rounded-xl p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {docs.map((d) => (
-            <button key={d} style={{ border: "1px solid var(--lm-border2)", background: "var(--lm-bg)" }} className="flex items-center justify-between px-4 py-3 rounded-lg text-[13px] font-medium hover:border-yellow-500/50 transition-colors text-left">
+            <div key={d} style={{ border: "1px solid var(--lm-border2)", background: "var(--lm-bg)" }} className="flex items-center px-4 py-3 rounded-lg text-[13px] font-medium">
               <span style={{ color: "var(--lm-text)" }}>{d}</span>
-              <span style={{ color: "var(--lm-accent)" }} className="text-[11px] font-bold uppercase">Manage</span>
-            </button>
+            </div>
           ))}
         </div>
       </div>

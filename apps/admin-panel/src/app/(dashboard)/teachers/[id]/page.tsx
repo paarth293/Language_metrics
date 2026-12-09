@@ -7,6 +7,8 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle, XCircle, Clock, GraduationCap, IdCard, Briefcase, ScrollText } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { updateTeacherStatus } from "./actions";
+import { resolveStoredFileUrls } from "@repo/live-classes";
+import { log } from "@repo/logger";
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +45,12 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
   if (!teacher) {
     return notFound();
   }
+
+  // Verification documents may live in private storage: each view gets
+  // short-lived signed links, never the stored reference.
+  const documents = await resolveStoredFileUrls(teacher.documents, "url", (error) =>
+    log.error("admin: teacher document URL could not be signed", { teacherId: id, error })
+  );
 
   const payouts = await db.payout.findMany({
     where: { teacherId: id },
@@ -114,24 +122,28 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
 
           <div style={cardStyle} className="rounded-lg p-6">
             <h2 className="text-lg font-semibold text-white mb-4">Verification Documents</h2>
-            {teacher.documents.length === 0 ? (
+            {documents.length === 0 ? (
               <p className="text-sm text-gray-400">No documents uploaded.</p>
             ) : (
               <ul className="space-y-3">
-                {teacher.documents.map((doc) => (
+                {documents.map((doc) => (
                   <li key={doc.id} className="flex items-center justify-between p-3 bg-gray-800 rounded border border-gray-700">
                     <div>
                       <p className="text-sm font-medium text-white">
                         <DocLabel type={doc.type} />
                       </p>
-                      <a 
-                        href={doc.url.startsWith('http') ? doc.url : `${process.env.NEXT_PUBLIC_APP_URL || ''}${doc.url}`}
-                        target="_blank" 
-                        rel="noreferrer" 
-                        className="text-xs text-indigo-400 hover:underline"
-                      >
-                        View Document
-                      </a>
+                      {doc.url ? (
+                        <a
+                          href={doc.url.startsWith('http') ? doc.url : `${process.env.NEXT_PUBLIC_APP_URL || ''}${doc.url}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs text-indigo-400 hover:underline"
+                        >
+                          View Document
+                        </a>
+                      ) : (
+                        <span className="text-xs text-red-400">Link unavailable. Reload to try again.</span>
+                      )}
                     </div>
                     <div>
                       <span className={`text-xs font-semibold px-2 py-1 rounded ${

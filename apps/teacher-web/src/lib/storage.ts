@@ -19,6 +19,8 @@
  */
 import { promises as fs } from "fs";
 import path from "path";
+import { privateFilesEnabled, uploadPrivateFile } from "@repo/live-classes";
+import { log } from "@repo/logger";
 
 const PROVIDER = (process.env.STORAGE_PROVIDER ?? "local") as "s3" | "supabase" | "local";
 const BUCKET = process.env.STORAGE_BUCKET ?? "lm-uploads";
@@ -35,6 +37,13 @@ export interface UploadResult {
 export interface UploadOptions {
   folder: string;         // e.g. "teachers", "sessions", "documents"
   allowedTypes: string[]; // MIME types
+  /**
+   * "private" for anything personal (ID documents, chat attachments): stored
+   * in STORAGE_PRIVATE_BUCKET and returned as a "private:<key>" reference that
+   * readers sign on demand (@repo/live-classes private-files). Falls back to
+   * the public path while that bucket is not configured.
+   */
+  visibility?: "public" | "private";
   maxSizeBytes?: number;  // default 10MB
 }
 
@@ -146,6 +155,15 @@ export async function uploadFile(
   // Random stored name; the extension comes from the checked type, never from
   // `filename` (kept in the signature for callers, but no longer used).
   const key = `${folder}/${Date.now()}_${crypto.randomUUID()}.${fileType.ext}`;
+
+  if (options.visibility === "private") {
+    if (privateFilesEnabled()) {
+      return { url: await uploadPrivateFile(key, file, contentType), key, size: file.length, contentType };
+    }
+    if (process.env.NODE_ENV === "production") {
+      log.warn("storage: private upload stored publicly; set STORAGE_PRIVATE_BUCKET", { folder });
+    }
+  }
 
   switch (PROVIDER) {
     case "s3":

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { VerificationStatus } from "@repo/database";
-import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
+import { currentOrNextSession, getJoinWindow, resolveStoredFileUrls } from "@repo/live-classes";
 
 type DashboardSessionRow = {
   id: string;
@@ -77,7 +77,8 @@ export class TeacherService {
       },
     });
     if (!profile) return null;
-    return { ...profile, user: { ...profile.user, name: profile.name } };
+    const documents = await resolveStoredFileUrls(profile.documents, "url");
+    return { ...profile, documents, user: { ...profile.user, name: profile.name } };
   }
 
   static async getProfileWithSettings(userId: string) {
@@ -87,7 +88,9 @@ export class TeacherService {
     });
     if (!profile) return null;
     const { user, ...rest } = profile;
-    return { ...rest, email: user.email };
+    // Documents may be private references: sign them for their owner.
+    const documents = await resolveStoredFileUrls(rest.documents, "url");
+    return { ...rest, documents, email: user.email };
   }
 
   static async updateProfile(userId: string, data: { bio?: string; avatarUrl?: string; demoVideoUrl?: string }) {

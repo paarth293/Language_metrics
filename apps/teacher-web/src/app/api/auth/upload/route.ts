@@ -83,6 +83,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await uploadFile(buffer, safeName, contentType, {
       folder: "temp",
+      visibility: "private",
       allowedTypes: ALLOWED_TYPES,
       maxSizeBytes: 10 * 1024 * 1024, // 10MB
     });

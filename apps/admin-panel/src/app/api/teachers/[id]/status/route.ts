@@ -4,6 +4,7 @@ import { requireApiAdmin } from "@/lib/api-auth";
 import { auditLog, recordSecurityEvent } from "@/lib/audit";
 import { teacherActionSchema, parseBody } from "@/lib/validators";
 import { invalidateAllUserSessions } from "@/lib/session";
+import { cancelOpenBookingsForTeacher, cleanupFailureMessage } from "@/lib/teacher-deactivation";
 import { requestLogger } from "@repo/logger";
 
 const ACTIONS: Record<string, string> = {
@@ -38,6 +39,11 @@ export async function POST(
     const newStatus = action === "suspend" || action === "ban" ? "REJECTED" : "PENDING";
     await db.teacherProfile.update({ where: { userId: id }, data: { status: newStatus } });
 
+    // A teacher who is no longer APPROVED cannot teach the classes already
+    // booked with them: cancel those and return the students' coins.
+    const bookings =
+      action === "suspend" || action === "ban" ? await cancelOpenBookingsForTeacher(id) : null;
+
     if (action === "suspend" || action === "ban") {
       await invalidateAllUserSessions(id).catch(() => {});
     }
@@ -49,7 +55,14 @@ export async function POST(
       userAgent: h.get("user-agent") ?? null,
     };
 
-    await auditLog(ctx, new Map(Object.entries(ACTIONS)).get(action)!, id, { teacherId: id });
+    await auditLog(ctx, new Map(Object.entries(ACTIONS)).get(action)!, id, {
+      teacherId: id,
+      ...(bookings && {
+        bookingsCancelled: bookings.cancelled,
+        coinsRefunded: bookings.refundedCoins,
+        bookingsFailed: bookings.failed,
+      }),
+    });
     await recordSecurityEvent(
       action === "ban" ? "ACCOUNT_BANNED" : action === "suspend" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_REACTIVATED",
       action === "ban" ? "CRITICAL" : "WARN",
@@ -58,7 +71,14 @@ export async function POST(
       ctx.ip
     );
 
-    return NextResponse.json({ ok: true, action });
+    if (bookings && bookings.failed.length > 0) {
+      return NextResponse.json(
+        { ok: false, action, bookings, message: cleanupFailureMessage(bookings.failed.length) },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ ok: true, action, ...(bookings && { bookings }) });
   } catch (err) {
     requestLogger(request).error("POST /api/teachers/[id]/status error", { id, action, error: err });
     const status = isTransientDbError(err) ? 503 : 500;

@@ -85,9 +85,6 @@ export async function GET(request: Request) {
           availability: {
             select: { dayOfWeek: true, startTime: true, endTime: true },
           },
-          reviews: {
-            select: { rating: true },
-          },
         },
         orderBy: { createdAt: "desc" },
         take: query.limit + 1,
@@ -97,12 +94,26 @@ export async function GET(request: Request) {
 
       const page = paginate(teachers, query.limit);
 
+      // One grouped query for the page instead of loading every review row of
+      // every teacher to average it in JS (audit item #25); served by the
+      // (teacherId, rating) index. Same approach as teacher-web's copy.
+      const ratingRows =
+        page.items.length > 0
+          ? await db.review.groupBy({
+              by: ["teacherId"],
+              where: { teacherId: { in: page.items.map((t) => t.userId) } },
+              _avg: { rating: true },
+              _count: { rating: true },
+            })
+          : [];
+      // A teacher with no reviews has no row here and shows 0 and 0, as before.
+      const ratingByTeacher = new Map(
+        ratingRows.map((r) => [r.teacherId, { avg: r._avg.rating ?? 0, count: r._count.rating }])
+      );
+
       // Calculate ratings and format response
       const formattedTeachers = await Promise.all(page.items.map(async (t) => {
-        const avgRating =
-          t.reviews.length > 0
-            ? t.reviews.reduce((acc, r) => acc + r.rating, 0) / t.reviews.length
-            : 0;
+        const { avg: avgRating, count: reviewCount } = ratingByTeacher.get(t.userId) ?? { avg: 0, count: 0 };
 
         // Stored in the teacher's own currency, minor units; converted to
         // whatever the viewing student prefers before it's ever shown.
@@ -161,7 +172,7 @@ export async function GET(request: Request) {
             new Set([t.language, ...(t.languages || [])].filter((l): l is string => !!l).map(getLanguageDisplayName))
           ),
           rating: Math.round(avgRating * 10) / 10,
-          reviews: t.reviews.length,
+          reviews: reviewCount,
           hourlyRate,
           currency: shownCurrency,
           demoRate,

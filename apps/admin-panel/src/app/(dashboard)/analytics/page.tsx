@@ -1,7 +1,7 @@
 import { db } from "@repo/database";
 import { log } from "@repo/logger";
 import { requireAdmin } from "@/lib/guards";
-import { AlertTriangle, ArrowDownToLine, TrendingUp, Users, BookOpen, GraduationCap, XCircle, Star, DollarSign } from "lucide-react";
+import { AlertTriangle, TrendingUp, Users, BookOpen, GraduationCap, XCircle, Star, DollarSign } from "lucide-react";
 
 export const dynamic = 'force-dynamic';
 
@@ -98,9 +98,6 @@ export default async function AnalyticsPage() {
             <h1 className="lm-page-title">Reports & Analytics</h1>
             <p className="lm-body-copy mt-1">Revenue, teacher, student, language, and operations insights.</p>
           </div>
-          <button className="lm-button-secondary min-h-9 px-4 text-[12px] flex items-center gap-2">
-            <ArrowDownToLine size={14} /> Export Report
-          </button>
         </div>
       </div>
 

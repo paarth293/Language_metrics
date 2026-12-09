@@ -41,7 +41,7 @@ export default async function RecordingsPage() {
                   <td style={{ color: "var(--lm-text-muted)" }} className="py-3.5 px-5 text-[13px]">{c.scheduledStart.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</td>
                   <td style={{ color: "var(--lm-ok)" }} className="py-3.5 px-5 text-[13px] font-medium">Available</td>
                   <td className="py-3.5 px-5">
-                    <button style={{ border: "1px solid var(--lm-border2)", color: "var(--lm-text-muted)" }} className="px-3 py-1 rounded text-[12px] font-medium hover:bg-gray-700 hover:text-white transition-colors">View</button>
+                    <a href={c.recordingUrl ?? undefined} target="_blank" rel="noopener noreferrer" style={{ border: "1px solid var(--lm-border2)", color: "var(--lm-text-muted)" }} className="px-3 py-1 rounded text-[12px] font-medium hover:bg-gray-700 hover:text-white transition-colors">View</a>
                   </td>
                 </tr>
               ))}

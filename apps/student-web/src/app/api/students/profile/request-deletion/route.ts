@@ -3,8 +3,11 @@ import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { revokeAllRefreshSessions } from "@/lib/redis-session";
 import { rateLimitRedis } from "@/lib/rate-limit";
+import { ERASURE_GRACE_DAYS } from "@repo/live-classes";
 
-// POST - Request account deletion (soft-delete / flag for admin)
+// POST - Request account deletion. The account is blocked now and erased
+// ERASURE_GRACE_DAYS later by the nightly erase-accounts job
+// (packages/live-classes/src/account-erasure.ts).
 export async function POST(request: NextRequest) {
   const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
@@ -40,10 +43,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Update student profile status
+    // Block the account now and start the grace period. SUSPENDED alone was
+    // indistinguishable from an admin suspension and was never acted on.
     await prisma.studentProfile.update({
       where: { userId },
-      data: { status: "SUSPENDED" },
+      data: { status: "SUSPENDED", deletionRequestedAt: new Date() },
     });
 
     // Revoke all refresh tokens
@@ -56,7 +60,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message:
-        "Account deletion request submitted. Your data will be removed within 30 days.",
+        `Account deletion request submitted. Your personal data will be erased in ${ERASURE_GRACE_DAYS} days. Payment and invoice records are kept as the law requires.`,
     });
   } catch (error) {
     console.error("Failed to request deletion:", error);

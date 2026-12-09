@@ -13,11 +13,12 @@ describe("student-web vercel.json (#21)", () => {
     expect(existsSync(join(repoRoot, "vercel.json"))).toBe(false);
   });
 
-  it("registers both reconcile crons daily, each pointing at a real student-web route", () => {
+  it("registers the daily crons (both reconcilers, account erasure), each pointing at a real student-web route", () => {
     const config = JSON.parse(readFileSync(join(appRoot, "vercel.json"), "utf8")) as { crons?: { path: string; schedule: string }[] };
     expect(config.crons).toEqual([
       { path: "/api/cron/reconcile-sessions", schedule: "0 0 * * *" },
       { path: "/api/cron/reconcile-payments", schedule: "30 0 * * *" },
+      { path: "/api/cron/erase-accounts", schedule: "0 1 * * *" },
     ]);
     for (const { path } of config.crons ?? []) {
       // eslint-disable-next-line security/detect-non-literal-fs-filename -- path comes from the committed vercel.json and stays under src/app.
