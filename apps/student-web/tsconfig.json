@@ -24,6 +24,9 @@
       ],
       "@repo/api-contracts": [
         "../../packages/api-contracts/src/index.ts"
+      ],
+      "@repo/api-contracts/coin-packages": [
+        "../../packages/api-contracts/src/coin-packages.ts"
       ]
     }
   },

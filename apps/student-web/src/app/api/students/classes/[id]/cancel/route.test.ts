@@ -17,9 +17,14 @@ vi.mock("@/lib/rate-limit", () => ({ rateLimitRedis: mocks.limited }));
 vi.mock("@/lib/db", () => ({ prisma: { booking: { findUnique: mocks.findUnique } } }));
 vi.mock("@repo/live-classes", async () => {
   // The real isUuid, by path: the package exports only its index, which pulls in the whole service layer.
-  const actual = await vi.importActual<{ isUuid: (v: unknown) => boolean }>(
+  const ids = await vi.importActual<{ isUuid: (v: unknown) => boolean }>(
     "../../../../../../../../../packages/live-classes/src/ids"
   );
+  // The real cancel window too, so the route is tested against the shared rule, not a copy.
+  const window = await vi.importActual<Record<string, unknown>>(
+    "../../../../../../../../../packages/live-classes/src/cancel-window"
+  );
+  const actual = { ...ids, ...window };
   class BookingNotCancellableError extends Error {}
   return { ...actual, BookingNotCancellableError, cancelBookingAndReturnCoins: mocks.cancel };
 });
@@ -81,14 +86,14 @@ describe("student-web POST /api/students/classes/[id]/cancel", () => {
     expect(mocks.cancel).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a booking inside the 12 hour window", async () => {
+  it("refuses a booking inside the cancel window", async () => {
     mocks.findUnique.mockResolvedValue({
       id: BOOKING,
       studentId: STUDENT,
       status: "CONFIRMED",
       sessions: [{ scheduledStart: hoursFromNow(2) }],
     });
-    expect((await call(BOOKING)).status).toBe(400);
+    expect((await call(BOOKING)).status).toBe(409);
     expect(mocks.cancel).not.toHaveBeenCalled();
   });
 });

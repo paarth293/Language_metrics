@@ -5,7 +5,7 @@ import { db, withDbRetry } from "@repo/database";
 import { readSession } from "./session";
 import { permissionsForRole } from "./permissions";
 import type { SessionUser } from "./rbac";
-import { TWO_FACTOR_SETUP_PATH, isTwoFactorSetupPath, twoFactorRequired } from "./two-factor";
+import { TWO_FACTOR_SETUP_PATH, isTwoFactorSetupPath, twoFactorRequired, usesEmailTwoFactor } from "./two-factor";
 
 /**
  * Server-side gate used by the dashboard layout and every protected page.
@@ -50,6 +50,7 @@ export const requireAdmin = cache(async (): Promise<SessionUser> => {
   if (
     twoFactorRequired() &&
     !admin.user?.totpEnabled &&
+    !usesEmailTwoFactor(admin.email) &&
     !admin.mustChangePassword &&
     !isTwoFactorSetupPath(pathname)
   ) {

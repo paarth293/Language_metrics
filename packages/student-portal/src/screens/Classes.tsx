@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, CalendarPlus, CalendarX2, CheckCircle2, History, Loader2, Star, Video, XCircle } from "lucide-react";
@@ -12,7 +12,7 @@ import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
 import { canJoin, getJoinState, useNow, type JoinState } from "@repo/classroom/join-window";
 import { usePortal } from "../config";
-import { clock, countdown, dayLabel, dayPhrase, HOUR, MINUTE } from "../format";
+import { clock, countdown, dayLabel, dayPhrase, MINUTE } from "../format";
 import { Avatar, Dialog, EmptyState, ErrorState, InlineError, PageHeader, Pill, Segmented, Skeleton, ease } from "../primitives";
 
 type Session = {
@@ -34,6 +34,12 @@ type Booking = {
   totalSessions: number;
   completedSessions: number;
   nextSession: Session | null;
+  /**
+   * When student cancellation closes, from the server (the same rule the cancel
+   * route enforces). null means no session is scheduled yet, which the route
+   * treats as cancellable.
+   */
+  cancelClosesAt?: string | null;
   /** Past its join window, waiting for automatic settlement. */
   endedSession?: { scheduledStart: string; scheduledEnd: string } | null;
   review: { rating: number; comment: string | null } | null;
@@ -44,8 +50,17 @@ type Booking = {
 
 type Tab = "upcoming" | "past" | "cancelled";
 
-/** Free cancellation closes this long before the start (enforced by the cancel route). */
-const CANCEL_CUTOFF_MS = 12 * HOUR;
+/**
+ * Whether the cancel route will still accept a cancel. The boundary comes from
+ * the server (`cancelClosesAt`), not from a number written here, so this button
+ * cannot drift from the route. Inclusive: landing exactly on the boundary is
+ * allowed.
+ */
+function canCancelNow(b: Booking, now: number): boolean {
+  if (!b.cancelClosesAt) return true;
+  const closesAt = Date.parse(b.cancelClosesAt);
+  return Number.isFinite(closesAt) && now <= closesAt;
+}
 
 const kindOf = (type: string) => (type === "DEMO" ? "Demo class" : type === "COURSE" ? "Course" : "Class");
 
@@ -229,7 +244,7 @@ function ClassRow({
   const start = session ? new Date(session.scheduledStart) : null;
   const end = session ? new Date(session.scheduledEnd) : null;
   const minutes = start && end ? Math.round((end.getTime() - start.getTime()) / MINUTE) : null;
-  const cancellable = tab === "upcoming" && !!start && start.getTime() - now > CANCEL_CUTOFF_MS;
+  const cancellable = tab === "upcoming" && !!start && canCancelNow(b, now);
   const anchor = new Date(anchorOf(b));
 
   const rail =
@@ -316,14 +331,14 @@ function ClassRow({
                 className={cn("flex-1", cancellable && "hover:bg-alert/10 hover:text-alert")}
                 onClick={onCancel}
                 disabled={!cancellable}
-                title={cancellable ? undefined : "Free cancellation closes 12 hours before class"}
+                title={cancellable ? undefined : "Cancellation has closed for this class"}
               >
                 <CalendarX2 className="h-3.5 w-3.5" /> Cancel
               </Button>
             </div>
           )}
           {session && !cancellable && (
-            <p className="text-center text-[11px] text-text-subtle sm:text-left">Cancellation closed 12 h before start</p>
+            <p className="text-center text-[11px] text-text-subtle sm:text-left">Cancellation has closed for this class</p>
           )}
         </div>
       )}
@@ -543,7 +558,7 @@ function CancelDialog({ booking, onClose, fetchImpl, now }: { booking: Booking |
       }
     >
       <p className="rounded-lg border border-border bg-surface-inset px-4 py-3 text-[13px] leading-relaxed text-text-muted">
-        It is more than 12 hours away, so the coins held for it go back to your wallet in full.
+        It is still inside the cancellation window, so the coins held for it go back to your wallet in full.
       </p>
       {error && <InlineError className="mt-4">{error}</InlineError>}
       <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -559,8 +574,7 @@ function CancelDialog({ booking, onClose, fetchImpl, now }: { booking: Booking |
   );
 }
 
-/** Offsets the reschedule route accepts: within an hour either side, in 15-minute steps. */
-const OFFSETS = [-60, -45, -30, -15, 15, 30, 45, 60];
+type RescheduleOption = { startAt: string; endAt: string; offsetMinutes: number; available: boolean };
 
 function RescheduleDialog({
   target,
@@ -573,10 +587,38 @@ function RescheduleDialog({
   fetchImpl: typeof fetch;
   now: number;
 }) {
-  const [choice, setChoice] = useState<number | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [options, setOptions] = useState<RescheduleOption[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const original = target ? new Date(target.session.scheduledStart) : null;
+  const sessionId = target?.session.id ?? null;
+
+  // Which times the teacher is actually free for comes from the server, the
+  // same engine the move itself is checked against, so every time offered
+  // here is one the move will accept.
+  useEffect(() => {
+    if (!sessionId) return;
+    let live = true;
+    /* eslint-disable react-hooks/set-state-in-effect -- reset and load when a
+       different class is opened; there is nothing to derive this from. */
+    setOptions(null);
+    setLoadError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    fetchImpl(`/api/students/classes/${sessionId}/reschedule-options`, { credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await errorFrom(res, "Couldn’t load the open times"));
+        return (await res.json()) as { options: RescheduleOption[] };
+      })
+      .then((body) => live && setOptions(body.options))
+      .catch((err) => live && setLoadError(err instanceof Error ? err.message : "Couldn’t load the open times"));
+    return () => {
+      live = false;
+    };
+  }, [sessionId, fetchImpl]);
+
+  const open = (options ?? []).filter((o) => o.available && new Date(o.startAt).getTime() > now);
 
   const close = () => {
     setChoice(null);
@@ -593,9 +635,8 @@ function RescheduleDialog({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        // A full ISO timestamp: the route parses it with `new Date()`, and a
-        // bare datetime-local value would be read in the server's time zone.
-        body: JSON.stringify({ newStartTime: new Date(original.getTime() + choice * MINUTE).toISOString() }),
+        // A full ISO timestamp, so the server never reads it in its own zone.
+        body: JSON.stringify({ newStartTime: choice }),
       });
       if (!res.ok) throw new Error(await errorFrom(res, "Failed to reschedule booking"));
       invalidateResource("/api/students/classes");
@@ -623,34 +664,45 @@ function RescheduleDialog({
         target && original ? (
           <>
             Booked {dayPhrase(original, now)} at <span className="font-semibold text-text">{clock(original)}</span> with {target.booking.teacher}. You can move it
-            up to an hour either way, if the teacher is free.
+            up to an hour either way, to a time the teacher is free.
           </>
         ) : null
       }
     >
-      {original && (
+      {original && options === null && !loadError && (
+        <div className="grid grid-cols-4 gap-2" aria-busy="true" aria-label="Loading open times">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-12 rounded-lg" />
+          ))}
+        </div>
+      )}
+      {loadError && <InlineError>{loadError}</InlineError>}
+      {options !== null && open.length === 0 && (
+        <p className="rounded-lg border border-border bg-surface-inset px-4 py-3 text-[13px] leading-relaxed text-text-muted">
+          The teacher has no other open time within an hour of this class. Cancel it from the list if you need a different day.
+        </p>
+      )}
+      {open.length > 0 && (
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="New start time">
-          {OFFSETS.map((offset) => {
-            const t = new Date(original.getTime() + offset * MINUTE);
-            const past = t.getTime() <= now;
-            const selected = choice === offset;
+          {open.map((o) => {
+            const selected = choice === o.startAt;
             return (
               <button
-                key={offset}
+                key={o.startAt}
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                disabled={past || busy}
-                onClick={() => setChoice(offset)}
+                disabled={busy}
+                onClick={() => setChoice(o.startAt)}
                 className={cn(
                   "flex flex-col items-center rounded-lg border py-2 transition-colors focus-ring disabled:cursor-not-allowed disabled:opacity-40",
                   selected ? "border-brand bg-brand text-brand-on dark:text-navy" : "border-border bg-surface hover:border-border-strong"
                 )}
               >
-                <span className="text-[13px] font-bold tabular-nums">{clock(t)}</span>
+                <span className="text-[13px] font-bold tabular-nums">{clock(new Date(o.startAt))}</span>
                 <span className={cn("text-[10px]", selected ? "opacity-80" : "text-text-subtle")}>
-                  {offset > 0 ? "+" : "−"}
-                  {Math.abs(offset)} min
+                  {o.offsetMinutes > 0 ? "+" : "−"}
+                  {Math.abs(o.offsetMinutes)} min
                 </span>
               </button>
             );

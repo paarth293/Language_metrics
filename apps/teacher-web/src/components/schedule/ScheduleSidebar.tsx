@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import Link from "next/link";
 import { CalendarCheck2, Clock, Pencil } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
@@ -26,6 +27,7 @@ export function DayAgenda({
   availabilityLoading,
   now,
   selectedSessionId,
+  onCancelled,
 }: {
   day: Date;
   sessions: ScheduleSession[];
@@ -33,6 +35,8 @@ export function DayAgenda({
   availabilityLoading: boolean;
   now: number;
   selectedSessionId: string | null;
+  /** Reload the week after a teacher cancels one of these classes. */
+  onCancelled: () => void;
 }) {
   const isToday = isSameDay(day, new Date(now));
   const slots = availability
@@ -89,7 +93,7 @@ export function DayAgenda({
           <div className="space-y-2">
             {sessions.map((s) => (
               <div key={s.id} id={`agenda-${s.id}`} className="scroll-m-3">
-                <SessionRow session={s} now={now} compact highlighted={s.id === selectedSessionId} />
+                <SessionRow session={s} now={now} compact highlighted={s.id === selectedSessionId} onCancelled={onCancelled} />
               </div>
             ))}
           </div>
@@ -103,12 +107,13 @@ export function AvailabilitySummary({
   availability,
   loading,
   now,
-  onEdit,
+  editHref,
 }: {
   availability: AvailabilitySlot[];
   loading: boolean;
   now: number;
-  onEdit: () => void;
+  /** Where hours are edited: the availability page. */
+  editHref: string;
 }) {
   if (loading) {
     return (
@@ -137,8 +142,10 @@ export function AvailabilitySummary({
           </p>
         </div>
         {availability.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={onEdit} className="h-8 px-3 text-[12px] text-brand hover:text-brand">
-            <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
+          <Button asChild variant="ghost" size="sm" className="h-8 px-3 text-[12px] text-brand hover:text-brand">
+            <Link href={editHref}>
+              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
+            </Link>
           </Button>
         )}
       </div>
@@ -146,8 +153,8 @@ export function AvailabilitySummary({
       {availability.length === 0 ? (
         <div className="mx-5 mb-5 rounded-xl border border-dashed border-border-strong p-4 text-center">
           <p className="text-[13px] text-text-muted">Add your working hours so students know when they can book you.</p>
-          <Button variant="primary" size="sm" onClick={onEdit} className="mt-3">
-            Set working hours
+          <Button asChild variant="primary" size="sm" className="mt-3">
+            <Link href={editHref}>Set working hours</Link>
           </Button>
         </div>
       ) : (

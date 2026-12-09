@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@repo/auth": "*",
     "@repo/database": "*",
     "@repo/live-classes": "*",
     "@repo/livekit": "*",

@@ -26,9 +26,17 @@ import { convertMinorUnitsSafe } from "@repo/currency";
 import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, assertDemoAvailable } from "./demo";
 import { isUuid } from "./ids";
 import { holdCoinsForSession } from "./settlement";
+import { findBookableSlot, fitsOpenTime, generateSlots, type SchedulePreferences } from "./availability";
+import { classMinutesFor, loadAvailability, toEngineInput } from "./availability-data";
+import {
+  isOverlapViolation,
+  mirrorConfirmedSlot,
+  recordScheduleEvent,
+  expireLapsedHolds,
+} from "./slot-ledger";
+import { addDaysToDateKey, localDateKey, resolveTeacherTimeZone, toMinutes, wallClock, zonedToUtc } from "./time-zone";
 
-/** Zone assumed for teachers who have not saved one yet. */
-export const DEFAULT_TEACHER_TIME_ZONE = process.env.DEFAULT_TEACHER_TIME_ZONE || "Asia/Kolkata";
+export { DEFAULT_TEACHER_TIME_ZONE, isValidTimeZone, resolveTeacherTimeZone } from "./time-zone";
 
 export const MIN_CLASS_MINUTES = 15;
 export const MAX_CLASS_MINUTES = 180;
@@ -48,7 +56,11 @@ export class BookingError extends Error {
       | "SLOT_TAKEN"
       | "SESSION_NOT_FOUND"
       | "NOT_RESCHEDULABLE"
-      | "PRICE_UNAVAILABLE",
+      | "PRICE_UNAVAILABLE"
+      | "RESERVATION_NOT_FOUND"
+      | "RESERVATION_EXPIRED"
+      | "IDEMPOTENCY_CONFLICT"
+      | "TOO_MANY_HOLDS",
     message: string,
     readonly httpStatus: number
   ) {
@@ -57,72 +69,12 @@ export class BookingError extends Error {
   }
 }
 
-// ── Time-zone arithmetic ───────────────────────────────────────────────────
+// ── Weekly availability (legacy helpers; the slot engine is availability.ts) ──
 
 export interface WeeklySlot {
   dayOfWeek: number;
   startTime: string;
   endTime: string;
-}
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const formatters = new Map<string, Intl.DateTimeFormat>();
-
-export function isValidTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function resolveTeacherTimeZone(timeZone: string | null | undefined): string {
-  return timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TEACHER_TIME_ZONE;
-}
-
-/** Wall-clock fields of `instant` as seen in `timeZone`. */
-function wallClock(instant: Date, timeZone: string) {
-  let f = formatters.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      weekday: "short",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    formatters.set(timeZone, f);
-  }
-  const p = Object.fromEntries(f.formatToParts(instant).map((x) => [x.type, x.value]));
-  return {
-    year: Number(p.year),
-    month: Number(p.month),
-    day: Number(p.day),
-    minutes: (Number(p.hour) % 24) * 60 + Number(p.minute),
-    dayOfWeek: WEEKDAYS.indexOf(p.weekday ?? ""),
-  };
-}
-
-/** The UTC instant at which it is `minutes` past midnight on y-m-d in `timeZone`. */
-function zonedToUtc(year: number, month: number, day: number, minutes: number, timeZone: string): Date {
-  const asUtc = Date.UTC(year, month - 1, day, 0, minutes);
-  const offsetAt = (t: number) => {
-    const w = wallClock(new Date(t), timeZone);
-    return Date.UTC(w.year, w.month - 1, w.day, 0, w.minutes) - Math.floor(t / 60_000) * 60_000;
-  };
-  // Twice, so an instant whose offset differs from the guess's (a DST
-  // boundary between them) still lands on the right wall-clock time.
-  const first = asUtc - offsetAt(asUtc);
-  return new Date(asUtc - offsetAt(first));
-}
-
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return Number.isFinite(h) && Number.isFinite(m) ? h! * 60 + m! : NaN;
 }
 
 /** Does [start, start + duration) sit inside one of the teacher's weekly slots? */
@@ -213,18 +165,26 @@ export function classPrice(
 
 // ── Calendar ───────────────────────────────────────────────────────────────
 
+/** What a student is told when a slot is gone, whichever check noticed. */
+export const SLOT_GONE_MESSAGE = "This slot is no longer available. Please select another time.";
+
 /** Serialise writes to one teacher's calendar until the transaction ends. */
 export async function lockTeacherCalendar(tx: Tx, teacherId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`teacher-calendar:${teacherId}`}))`;
 }
 
-/** Call with the calendar lock held. */
+/**
+ * Call with the calendar lock held. A class, or a live hold belonging to
+ * someone else, that overlaps [start, end) means the teacher is not free.
+ */
 export async function assertTeacherFree(
   tx: Tx,
   teacherId: string,
   start: Date,
   end: Date,
-  excludeSessionId?: string
+  excludeSessionId?: string,
+  excludeReservationId?: string,
+  now: Date = new Date()
 ): Promise<void> {
   const clash = await tx.classSession.findFirst({
     where: {
@@ -236,9 +196,20 @@ export async function assertTeacherFree(
     },
     select: { id: true },
   });
-  if (clash) {
-    throw new BookingError("SLOT_TAKEN", "This time slot has already been booked by another student.", 409);
-  }
+  if (clash) throw new BookingError("SLOT_TAKEN", SLOT_GONE_MESSAGE, 409);
+
+  const hold = await tx.slotReservation.findFirst({
+    where: {
+      teacherId,
+      status: "HELD",
+      expiresAt: { gt: now },
+      ...(excludeReservationId ? { id: { not: excludeReservationId } } : {}),
+      startAt: { lt: end },
+      endAt: { gt: start },
+    },
+    select: { id: true },
+  });
+  if (hold) throw new BookingError("SLOT_TAKEN", SLOT_GONE_MESSAGE, 409);
 }
 
 // ── Booking ────────────────────────────────────────────────────────────────
@@ -248,18 +219,45 @@ export interface BookClassInput {
   teacherId: string;
   /** null books the teacher's demo class. */
   rateId: string | null;
-  /** Unvalidated client value; normalised here. */
+  /**
+   * Ignored. The class length is the teacher's setting (or the fixed demo
+   * length); a client-supplied length is not trusted. Kept so older callers
+   * still type-check.
+   */
   durationMinutes?: unknown;
-  /** Explicit start. Omitted: the teacher's next free availability. */
+  /** Explicit start. Omitted: the teacher's next free slot. */
   slotStart?: Date;
+  /** Confirm this HELD reservation instead of booking in one step. */
+  reservationId?: string;
+  studentTimeZone?: string | null;
+}
+
+export interface BookedClass {
+  booking: { id: string; type: "DEMO" | "HOURLY" | "COURSE"; status: string; amountPaid: number; createdAt: Date };
+  session: { id: string; scheduledStart: Date; scheduledEnd: Date };
+  price: number;
+  isDemo: boolean;
+  teacherName: string;
+  reservationId: string;
+}
+
+function localRange(start: Date, timeZone: string) {
+  const date = localDateKey(start, timeZone);
+  return { fromDate: addDaysToDateKey(date, -1), toDate: addDaysToDateKey(date, 1) };
 }
 
 /**
- * Book a class: booking, session and coin hold commit together or not at all.
+ * Book a class: booking, session, coin hold and ledger entry commit together
+ * or not at all.
+ *
+ * Under the teacher's calendar lock the slot is re-checked by the availability
+ * engine against FRESH data (so a teacher who blocked the day after the
+ * student picked it, or another student's booking, is seen), and the ledger's
+ * exclusion constraint is the last line of defence.
  *
  * Throws BookingError, InsufficientCoinsError or DemoAlreadyUsedError.
  */
-export async function bookClass(input: BookClassInput, now: Date = new Date()) {
+export async function bookClass(input: BookClassInput, now: Date = new Date()): Promise<BookedClass> {
   const { studentId, teacherId, rateId } = input;
   // Both ids are @db.Uuid; a malformed one would make Prisma throw (a 500)
   // where the honest answer is "no such teacher" or "no such rate".
@@ -270,53 +268,53 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
     throw new BookingError("INVALID_RATE", "Invalid rate selected", 400);
   }
   const isDemo = rateId === null;
-  const durationMinutes = normaliseDuration(input.durationMinutes, isDemo);
 
-  const teacher = await db.teacherProfile.findUnique({
-    where: { userId: teacherId },
-    // Named columns, not `include`: booking must not depend on unrelated
-    // TeacherProfile columns existing in the database.
-    select: {
-      status: true,
-      name: true,
-      timeZone: true,
-      rates: rateId ? { where: { id: rateId } } : { take: 0 },
-      availability: true,
-    },
+  // Pre-flight, outside the transaction: everything that can fail fast
+  // without holding the teacher's lock.
+  const probeStart = input.slotStart && !Number.isNaN(input.slotStart.getTime()) ? input.slotStart : now;
+  const probeDate = localDateKey(probeStart, "UTC");
+  const pre = await loadAvailability(db, teacherId, {
+    fromDate: addDaysToDateKey(probeDate, -1),
+    // Looking for "the next free slot" needs every exception up to the horizon.
+    toDate: addDaysToDateKey(probeDate, input.slotStart ? 1 : 61),
+    now,
   });
-  if (!teacher || teacher.status !== "APPROVED") {
+  if (!pre.teacherFound || pre.status !== "APPROVED") {
     throw new BookingError("TEACHER_NOT_AVAILABLE", "Teacher not found or not available", 404);
   }
-  const rate = rateId ? teacher.rates[0] : null;
+  const rate = rateId ? pre.rates.find((r) => r.id === rateId) : null;
   if (rateId && !rate) throw new BookingError("INVALID_RATE", "Invalid rate selected", 400);
 
+  const durationMinutes = classMinutesFor(isDemo, pre.preferences);
   const price = classPrice(
     rate ? { type: rate.type, amount: await rateInInrPaise(rate) } : null,
     durationMinutes
   );
-  const bookingType = rate ? (rate.type === "HOURLY" ? "HOURLY" : "COURSE") : "DEMO";
-  const timeZone = resolveTeacherTimeZone(teacher.timeZone);
+  const bookingType: "DEMO" | "HOURLY" | "COURSE" = rate ? rate.type : "DEMO";
+  const timeZone = pre.timeZone;
 
-  let slotStart: Date | null;
+  let start: Date;
   if (input.slotStart) {
     if (Number.isNaN(input.slotStart.getTime()) || input.slotStart <= now) {
       throw new BookingError("INVALID_SLOT", "The selected time must be in the future.", 400);
     }
-    if (!fitsAvailability(input.slotStart, durationMinutes, teacher.availability, timeZone)) {
-      throw new BookingError("INVALID_SLOT", "The selected time is outside the teacher's available hours.", 400);
-    }
-    slotStart = input.slotStart;
+    start = input.slotStart;
   } else {
-    slotStart = nextAvailableStart(teacher.availability, timeZone, durationMinutes, now);
+    const today = localDateKey(now, timeZone);
+    const next = generateSlots(toEngineInput(pre, now), {
+      fromDate: today,
+      toDate: addDaysToDateKey(today, Math.min(pre.preferences.maxAdvanceDays, 60)),
+      durationMinutes,
+    })[0];
+    if (!next) {
+      throw new BookingError(
+        "SLOT_REQUIRED",
+        "This teacher has no open slots right now. Please check back later.",
+        400
+      );
+    }
+    start = next.startAt;
   }
-  if (!slotStart) {
-    throw new BookingError(
-      "SLOT_REQUIRED",
-      "This teacher has not published any availability. Please pick a time before booking.",
-      400
-    );
-  }
-  const start = slotStart;
   const end = new Date(start.getTime() + durationMinutes * 60_000);
 
   // Fail fast with a clear message. The authoritative check is the hold's
@@ -326,42 +324,128 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
 
   const split = splitRevenue(price, COMMISSION_PCT);
 
-  const { booking, session } = await db.$transaction(
-    async (tx) => {
-      await lockTeacherCalendar(tx, teacherId);
-      if (isDemo) await assertDemoAvailable(tx, studentId, teacherId);
-      await assertTeacherFree(tx, teacherId, start, end);
+  try {
+    const { booking, session, reservationId } = await db.$transaction(
+      async (tx) => {
+        await lockTeacherCalendar(tx, teacherId);
+        await expireLapsedHolds(tx, teacherId, now);
 
-      const booking = await tx.booking.create({
-        data: {
-          studentId,
+        // The reservation being confirmed must still be this student's, live and
+        // for exactly this slot. Re-read under the lock: it may have expired, been
+        // released, or already confirmed by a concurrent request.
+        if (input.reservationId) {
+          const held = await tx.slotReservation.findUnique({ where: { id: input.reservationId } });
+          if (!held || held.studentId !== studentId || held.teacherId !== teacherId) {
+            throw new BookingError("RESERVATION_NOT_FOUND", "Reservation not found.", 404);
+          }
+          if (held.status !== "HELD" || held.expiresAt <= now) {
+            throw new BookingError(
+              "RESERVATION_EXPIRED",
+              "Your hold on this slot has expired. Please select the time again.",
+              409
+            );
+          }
+          if (held.startAt.getTime() !== start.getTime()) {
+            throw new BookingError("INVALID_SLOT", "The reservation is for a different time.", 400);
+          }
+        }
+
+        // Fresh read inside the lock, leaving out the caller's own hold.
+        const fresh = await loadAvailability(tx, teacherId, {
+          ...localRange(start, timeZone),
+          now,
+          excludeReservationId: input.reservationId,
+        });
+        const engineInput = toEngineInput(fresh, now);
+        if (!findBookableSlot(engineInput, start, durationMinutes)) {
+          throw new BookingError("SLOT_TAKEN", SLOT_GONE_MESSAGE, 409);
+        }
+
+        if (isDemo) await assertDemoAvailable(tx, studentId, teacherId);
+        await assertTeacherFree(tx, teacherId, start, end, undefined, input.reservationId, now);
+
+        const booking = await tx.booking.create({
+          data: {
+            studentId,
+            teacherId,
+            type: bookingType,
+            status: "CONFIRMED",
+            amountPaid: price,
+            commissionPct: split.commissionPct,
+            commissionAmount: split.commission,
+            teacherEarnings: split.teacher,
+          },
+        });
+        const session = await tx.classSession.create({
+          data: { bookingId: booking.id, scheduledStart: start, scheduledEnd: end, status: "SCHEDULED" },
+        });
+
+        // Inside the transaction: settlement and cancellation read "no billing
+        // row" as a legacy, already-paid booking, so one must never be created
+        // without the other. Insufficient coins here rolls the booking back and
+        // leaves the reservation HELD, so the student can top up and retry.
+        await holdCoinsForSession(
+          { classSessionId: session.id, studentId, teacherId, heldCoins: price, durationMinutes },
+          tx
+        );
+
+        const reservationId = await mirrorConfirmedSlot(
+          tx,
+          {
+            teacherId,
+            studentId,
+            start,
+            end,
+            bookingType,
+            rateId,
+            durationMinutes,
+            coins: price,
+            bookingId: booking.id,
+            sessionId: session.id,
+            studentTimeZone: input.studentTimeZone,
+            reservationId: input.reservationId,
+          },
+          now
+        );
+        await recordScheduleEvent(tx, {
+          kind: "CONFIRMED",
           teacherId,
-          type: bookingType,
-          status: "CONFIRMED",
-          amountPaid: price,
-          commissionPct: split.commissionPct,
-          commissionAmount: split.commission,
-          teacherEarnings: split.teacher,
-        },
-      });
-      const session = await tx.classSession.create({
-        data: { bookingId: booking.id, scheduledStart: start, scheduledEnd: end, status: "SCHEDULED" },
-      });
+          studentId,
+          reservationId,
+          bookingId: booking.id,
+          sessionId: session.id,
+          toStart: start,
+          actor: "STUDENT",
+        });
+        // The student's confirmation and the teacher's heads-up commit with the booking.
+        await tx.notification.createMany({
+          data: [
+            {
+              userId: studentId,
+              type: "BOOKING_UPDATE",
+              title: "Class confirmed",
+              message: `Your ${isDemo ? "demo class" : "class"} with ${pre.name ?? "your teacher"} is booked.`,
+            },
+            {
+              userId: teacherId,
+              type: "BOOKING_UPDATE",
+              title: "New class booked",
+              message: `A student booked a ${isDemo ? "demo class" : "class"} with you.`,
+            },
+          ],
+        });
 
-      // Inside the transaction: settlement and cancellation read "no billing
-      // row" as a legacy, already-paid booking, so one must never be created
-      // without the other. Insufficient coins here rolls the booking back.
-      await holdCoinsForSession(
-        { classSessionId: session.id, studentId, teacherId, heldCoins: price, durationMinutes },
-        tx
-      );
+        return { booking, session, reservationId };
+      },
+      { timeout: 15_000 }
+    );
 
-      return { booking, session };
-    },
-    { timeout: 15_000 }
-  );
-
-  return { booking, session, price, isDemo, teacherName: teacher.name };
+    return { booking, session, price, isDemo, teacherName: pre.name ?? "", reservationId };
+  } catch (error) {
+    // Postgres refused an overlapping active range: someone else got there first.
+    if (isOverlapViolation(error)) throw new BookingError("SLOT_TAKEN", SLOT_GONE_MESSAGE, 409);
+    throw error;
+  }
 }
 
 // ── Rescheduling ───────────────────────────────────────────────────────────
@@ -369,6 +453,9 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()) {
 /**
  * Move a student's scheduled class. The window is measured from the time the
  * class was first booked, so repeated reschedules cannot walk it anywhere.
+ * The new time must be a slot the availability engine offers, with the class's
+ * own current time counted as free; the old time is released in the same
+ * transaction that claims the new one.
  */
 export async function rescheduleClass(
   input: { studentId: string; sessionId: string; newStart: Date },
@@ -387,44 +474,104 @@ export async function rescheduleClass(
   if (!owner) throw new BookingError("SESSION_NOT_FOUND", "Class session not found.", 404);
   const teacherId = owner.booking.teacherId;
 
-  return db.$transaction(async (tx) => {
-    await lockTeacherCalendar(tx, teacherId);
+  try {
+    return await db.$transaction(async (tx) => {
+      await lockTeacherCalendar(tx, teacherId);
+      await expireLapsedHolds(tx, teacherId, now);
 
-    // Re-read under the lock: a concurrent reschedule or cancel may have
-    // changed it since.
-    const session = await tx.classSession.findUniqueOrThrow({
-      where: { id: sessionId },
-      include: {
-        booking: { include: { teacher: { select: { timeZone: true, availability: true } } } },
-      },
-    });
-    if (session.status !== "SCHEDULED") {
-      throw new BookingError("NOT_RESCHEDULABLE", "Only scheduled classes can be rescheduled.", 400);
-    }
+      // Re-read under the lock: a concurrent reschedule or cancel may have
+      // changed it since.
+      const session = await tx.classSession.findUniqueOrThrow({
+        where: { id: sessionId },
+        include: { booking: { select: { id: true, type: true, teacherId: true } } },
+      });
+      if (session.status !== "SCHEDULED") {
+        throw new BookingError("NOT_RESCHEDULABLE", "Only scheduled classes can be rescheduled.", 400);
+      }
 
-    const anchor = session.originalStart ?? session.scheduledStart;
-    if (Math.abs(newStart.getTime() - anchor.getTime()) > RESCHEDULE_WINDOW_MINUTES * 60_000) {
-      throw new BookingError(
-        "INVALID_SLOT",
-        "You can only reschedule within a 1-hour window (before or after) of the original time.",
-        400
+      const anchor = session.originalStart ?? session.scheduledStart;
+      if (Math.abs(newStart.getTime() - anchor.getTime()) > RESCHEDULE_WINDOW_MINUTES * 60_000) {
+        throw new BookingError(
+          "INVALID_SLOT",
+          "You can only reschedule within a 1-hour window (before or after) of the original time.",
+          400
+        );
+      }
+
+      const durationMinutes = Math.round(
+        (session.scheduledEnd.getTime() - session.scheduledStart.getTime()) / 60_000
       );
-    }
+      const newEnd = new Date(newStart.getTime() + durationMinutes * 60_000);
 
-    const durationMinutes = Math.round(
-      (session.scheduledEnd.getTime() - session.scheduledStart.getTime()) / 60_000
-    );
-    const newEnd = new Date(newStart.getTime() + durationMinutes * 60_000);
-    const teacher = session.booking.teacher;
+      const fresh = await loadAvailability(tx, teacherId, {
+        fromDate: addDaysToDateKey(localDateKey(newStart, "UTC"), -1),
+        toDate: addDaysToDateKey(localDateKey(newStart, "UTC"), 1),
+        now,
+        excludeSessionId: session.id,
+      });
+      // Someone else's class or hold there is "taken"; anything else that rules
+      // the time out (closed hours, a blocked day, notice, buffer) is "unavailable".
+      await assertTeacherFree(tx, teacherId, newStart, newEnd, session.id, undefined, now);
+      // A move is not a new booking: it is judged by whether the time is open
+      // and free, not by whether it sits on the slot grid.
+      if (!fitsOpenTime(toEngineInput(fresh, now), newStart, durationMinutes)) {
+        throw new BookingError("INVALID_SLOT", "The selected time is not available for this teacher.", 400);
+      }
 
-    if (!fitsAvailability(newStart, durationMinutes, teacher.availability, resolveTeacherTimeZone(teacher.timeZone))) {
-      throw new BookingError("INVALID_SLOT", "The selected time is outside the teacher's available hours.", 400);
-    }
-    await assertTeacherFree(tx, teacherId, newStart, newEnd, session.id);
+      const updated = await tx.classSession.update({
+        where: { id: session.id },
+        data: { scheduledStart: newStart, scheduledEnd: newEnd, originalStart: anchor },
+      });
 
-    return tx.classSession.update({
-      where: { id: session.id },
-      data: { scheduledStart: newStart, scheduledEnd: newEnd, originalStart: anchor },
+      // Claim the new range and give back the old one in one statement: the
+      // reservation row moves, so there is never a moment both are held.
+      const moved = await tx.slotReservation.updateMany({
+        where: { sessionId: session.id, status: "CONFIRMED" },
+        data: { startAt: newStart, endAt: newEnd },
+      });
+      if (moved.count === 0) {
+        // A class booked before the ledger existed has no row yet.
+        await mirrorConfirmedSlot(
+          tx,
+          {
+            teacherId,
+            studentId,
+            start: newStart,
+            end: newEnd,
+            bookingType: session.booking.type,
+            rateId: null,
+            durationMinutes,
+            coins: 0,
+            bookingId: session.booking.id,
+            sessionId: session.id,
+          },
+          now
+        );
+      }
+      await recordScheduleEvent(tx, {
+        kind: "RESCHEDULED",
+        teacherId,
+        studentId,
+        bookingId: session.booking.id,
+        sessionId: session.id,
+        fromStart: session.scheduledStart,
+        toStart: newStart,
+        actor: "STUDENT",
+      });
+      await tx.notification.create({
+        data: {
+          userId: teacherId,
+          type: "BOOKING_UPDATE",
+          title: "Class rescheduled",
+          message: "A student moved a class to a new time. Check your schedule.",
+        },
+      });
+      return updated;
     });
-  });
+  } catch (error) {
+    if (isOverlapViolation(error)) throw new BookingError("SLOT_TAKEN", SLOT_GONE_MESSAGE, 409);
+    throw error;
+  }
 }
+
+export type { SchedulePreferences };

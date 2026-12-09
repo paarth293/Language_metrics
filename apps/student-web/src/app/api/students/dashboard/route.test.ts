@@ -50,6 +50,15 @@ describe("GET /api/students/dashboard", () => {
     expect(mocks.getCoinBalance).toHaveBeenCalledWith(STUDENT);
   });
 
+  it("loads only the relations and session columns the response uses", async () => {
+    await call();
+    const { include } = mocks.findBookings.mock.calls[0][0];
+    // Prisma runs each include as its own query on a one-connection pool, so an
+    // unused relation (the review) is a wasted round trip on every page load.
+    expect(Object.keys(include).sort()).toEqual(["sessions", "teacher"]);
+    expect(Object.keys(include.sessions.select).sort()).toEqual(["actualEnd", "id", "scheduledEnd", "scheduledStart", "status"]);
+  });
+
   it("reports the spendable balance from the coin account, not a sum of the ledger", async () => {
     const res = await call();
     expect(res.status).toBe(200);

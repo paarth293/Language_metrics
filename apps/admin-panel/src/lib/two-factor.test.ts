@@ -15,7 +15,7 @@ vi.mock("./totp", () => ({
   generateBackupCodes: async () => ({ plain: ["aaaa", "bbbb"], hashes: ["h1", "h2"] }),
 }));
 
-import { beginSetup, confirmSetup, isTwoFactorSetupPath, twoFactorRequired } from "./two-factor";
+import { beginSetup, confirmSetup, isTwoFactorSetupPath, twoFactorRequired, usesEmailTwoFactor } from "./two-factor";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 
@@ -118,5 +118,20 @@ describe("confirmSetup", () => {
     updateMany.mockResolvedValue({ count: 0 });
 
     expect(await confirmSetup(USER, "123456")).toEqual({ ok: false, error: expect.stringContaining("restarted") });
+  });
+});
+
+describe("usesEmailTwoFactor", () => {
+  const env = { ADMIN_EMAIL_2FA_EMAILS: " Boss@Example.com , other@example.com " };
+
+  it("matches listed emails regardless of case and spacing", () => {
+    expect(usesEmailTwoFactor("boss@example.com", env)).toBe(true);
+    expect(usesEmailTwoFactor("OTHER@example.com", env)).toBe(true);
+  });
+
+  it("is off for everyone else and when the list is unset or empty", () => {
+    expect(usesEmailTwoFactor("admin@example.com", env)).toBe(false);
+    expect(usesEmailTwoFactor("boss@example.com", {})).toBe(false);
+    expect(usesEmailTwoFactor("", { ADMIN_EMAIL_2FA_EMAILS: "," })).toBe(false);
   });
 });

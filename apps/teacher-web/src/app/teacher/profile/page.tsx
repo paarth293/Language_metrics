@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Save, Clock, DollarSign, Loader2, AlertCircle, Plus, Trash2, CheckCircle2, FileText, Video, Shield, Edit3, GraduationCap, IdCard, ScrollText, Briefcase } from "lucide-react";
+import { Save, Clock, DollarSign, Loader2, AlertCircle, CheckCircle2, FileText, Video, Shield, Edit3, GraduationCap, IdCard, ScrollText, Briefcase } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -17,7 +18,6 @@ import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 // The same constant booking applies server-side, so the preview can't drift.
 const COMMISSION_RATE = PLATFORM_COMMISSION_PCT / 100;
 
@@ -214,8 +214,6 @@ export default function TeacherProfileSettings() {
           hourlyRate: Math.round(hourlyRate * 100),
           courseRate: Math.round(courseRate * 100),
           currency,
-          availability,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
       });
 
@@ -231,22 +229,6 @@ export default function TeacherProfileSettings() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const addSlot = (day: number) => {
-    setAvailability([...availability, { dayOfWeek: day, startTime: "09:00", endTime: "17:00" }]);
-  };
-
-  const updateSlot = (index: number, field: keyof AvailabilitySlot, value: string) => {
-    const updated = [...availability];
-    updated[index] = { ...updated[index], [field]: value };
-    setAvailability(updated);
-  };
-
-  const removeSlot = (index: number) => {
-    const updated = [...availability];
-    updated.splice(index, 1);
-    setAvailability(updated);
   };
 
   const currencySymbol = getCurrencyInfo(currency).symbol;
@@ -501,76 +483,25 @@ export default function TeacherProfileSettings() {
         {/* ── RIGHT COLUMN ───────────────────────────── */}
         <div className="lg:col-span-2 space-y-6">
 
-          {/* Availability */}
+          {/* Availability lives on its own page: weekly hours, preferences and date changes. */}
           <Card className="h-fit">
             <CardHeader className="border-b border-border pb-4">
-              <SectionTitle icon={Clock}>Weekly availability</SectionTitle>
+              <SectionTitle icon={Clock}>Availability</SectionTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-border">
-                {DAYS.map((dayName, dayIndex) => {
-                  const daySlots = availability.filter((s) => s.dayOfWeek === dayIndex);
-                  const isToday = new Date().getDay() === dayIndex;
-                  return (
-                    <div key={dayIndex} className={`p-4 sm:p-5 ${isToday ? "bg-brand-subtle/60" : ""}`}>
-                      <div className="mb-3 flex items-center justify-between">
-                        <h3 className={`flex items-center gap-2 text-[14px] font-bold ${isToday ? "text-brand" : "text-text"}`}>
-                          {dayName}
-                          {isToday && <span className="lm-status" data-tone="info">Today</span>}
-                        </h3>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => addSlot(dayIndex)}
-                          aria-label={`Add a time slot on ${dayName}`}
-                          className="h-9 text-[13px] font-bold text-brand shadow-none hover:bg-brand-subtle hover:text-brand"
-                        >
-                          <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Add slot
-                        </Button>
-                      </div>
-
-                      {daySlots.length === 0 ? (
-                        <p className="text-[13px] font-medium italic text-text-muted">Unavailable on {dayName}s</p>
-                      ) : (
-                        <div className="space-y-2.5">
-                          {daySlots.map((slot) => {
-                            const globalIdx = availability.indexOf(slot);
-                            return (
-                              <div key={globalIdx} className="flex flex-wrap items-center gap-3">
-                                <div className="flex items-center gap-2">
-                                  <Input
-                                    type="time"
-                                    aria-label={`${dayName} slot start time`}
-                                    value={slot.startTime}
-                                    onChange={(e) => updateSlot(globalIdx, "startTime", e.target.value)}
-                                    className="h-10 w-28 text-[13px] font-medium"
-                                  />
-                                  <span className="text-[12px] font-bold text-text-muted" aria-hidden="true">to</span>
-                                  <Input
-                                    type="time"
-                                    aria-label={`${dayName} slot end time`}
-                                    value={slot.endTime}
-                                    onChange={(e) => updateSlot(globalIdx, "endTime", e.target.value)}
-                                    className="h-10 w-28 text-[13px] font-medium"
-                                  />
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => removeSlot(globalIdx)}
-                                  aria-label={`Remove ${dayName} slot ${slot.startTime} to ${slot.endTime}`}
-                                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-transparent text-text-muted transition-colors hover:border-[var(--status-danger-edge)] hover:bg-[var(--status-danger-bg)] hover:text-alert focus-ring"
-                                >
-                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-[14px] font-semibold text-text">
+                  {availability.length === 0
+                    ? "You haven't set any working hours yet"
+                    : `${availability.length} time ${availability.length === 1 ? "range" : "ranges"} across ${new Set(availability.map((s) => s.dayOfWeek)).size} ${new Set(availability.map((s) => s.dayOfWeek)).size === 1 ? "day" : "days"} a week`}
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+                  Set your weekly hours, class length, breaks and days off. Students can only book times that are open there.
+                </p>
               </div>
+              <Button asChild variant="outline" className="shrink-0">
+                <Link href="/teacher/availability">Manage availability</Link>
+              </Button>
             </CardContent>
           </Card>
 

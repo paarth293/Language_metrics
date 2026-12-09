@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
+import { currentOrNextSession, getJoinWindow, resolveTeacherTimeZone } from "@repo/live-classes";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,8 @@ type RangeSessionRow = {
   proficiencyLevel: string;
 };
 type AvailabilityRow = { dayOfWeek: number; startTime: string; endTime: string };
+type ExceptionRow = { id: string; date: string; kind: string; startMinute: number | null; endMinute: number | null; reason: string | null; note: string | null };
+type HoldRow = { id: string; startAt: string; endAt: string };
 
 export async function GET(request: Request) {
   const auth = await requireAuth(request, "TEACHER");
@@ -50,7 +52,7 @@ export async function GET(request: Request) {
       // One statement for the week's classes and the working hours: the DB is
       // reached through a single pooled connection, so every extra query
       // (and every Prisma `include`) is another full round trip.
-      const [row] = await db.$queryRaw<[{ sessions: RangeSessionRow[]; availability: AvailabilityRow[] }]>`
+      const [row] = await db.$queryRaw<[{ sessions: RangeSessionRow[]; availability: AvailabilityRow[]; exceptions: ExceptionRow[]; holds: HoldRow[]; timeZone: string | null }]>`
         SELECT
           (SELECT COALESCE(json_agg(x ORDER BY x."scheduledStart"), '[]'::json) FROM (
              SELECT s.id, s.status,
@@ -66,7 +68,21 @@ export async function GET(request: Request) {
                 AND s."scheduledStart" <  (${to}::timestamptz AT TIME ZONE 'UTC')
           ) x) AS sessions,
           (SELECT COALESCE(json_agg(json_build_object('dayOfWeek', "dayOfWeek", 'startTime', "startTime", 'endTime', "endTime")), '[]'::json)
-             FROM "AvailabilitySlot" WHERE "teacherId" = ${teacherId}::uuid) AS availability
+             FROM "AvailabilitySlot" WHERE "teacherId" = ${teacherId}::uuid) AS availability,
+          (SELECT COALESCE(json_agg(json_build_object(
+                    'id', "id", 'date', to_char("date", 'YYYY-MM-DD'), 'kind', "kind",
+                    'startMinute', "startMinute", 'endMinute', "endMinute", 'reason', "reason", 'note', "note")), '[]'::json)
+             FROM "AvailabilityException"
+            WHERE "teacherId" = ${teacherId}::uuid
+              AND "date" BETWEEN ((${from}::timestamptz AT TIME ZONE 'UTC')::date - 1) AND ((${to}::timestamptz AT TIME ZONE 'UTC')::date + 1)) AS exceptions,
+          (SELECT COALESCE(json_agg(json_build_object(
+                    'id', r."id", 'startAt', r."startAt" AT TIME ZONE 'UTC', 'endAt', r."endAt" AT TIME ZONE 'UTC')), '[]'::json)
+             FROM "SlotReservation" r
+            WHERE r."teacherId" = ${teacherId}::uuid AND r."status" = 'HELD'
+              AND r."expiresAt" > (${now}::timestamptz AT TIME ZONE 'UTC')
+              AND r."startAt" < (${to}::timestamptz AT TIME ZONE 'UTC')
+              AND r."endAt" > (${from}::timestamptz AT TIME ZONE 'UTC')) AS holds,
+          (SELECT "timeZone" FROM "TeacherProfile" WHERE "userId" = ${teacherId}::uuid) AS "timeZone"
       `;
 
       return NextResponse.json(
@@ -85,6 +101,11 @@ export async function GET(request: Request) {
             };
           }),
           availability: row.availability,
+          // One-off date changes, other students' temporary holds, and the zone the
+          // weekly hours are written in, so the calendar can show every kind of time.
+          exceptions: row.exceptions,
+          holds: row.holds,
+          timeZone: resolveTeacherTimeZone(row.timeZone),
         },
         { status: 200 }
       );
@@ -102,7 +123,7 @@ export async function GET(request: Request) {
         type: true,
         student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true } },
         sessions: {
-          select: { id: true, status: true, scheduledStart: true, scheduledEnd: true },
+          select: { id: true, status: true, scheduledStart: true, scheduledEnd: true, billing: { select: { status: true } } },
           orderBy: { scheduledStart: "asc" },
         },
       },
@@ -126,6 +147,10 @@ export async function GET(request: Request) {
           status: nextSession.status,
           scheduledStart: nextSession.scheduledStart,
           scheduledEnd: nextSession.scheduledEnd,
+          // HELD: the student's coins are reserved for this class; SETTLED: paid out
+          // for the minutes taught; REFUNDED: given back. Older classes with no
+          // billing row were paid up front.
+          paymentStatus: nextSession.billing?.status ?? "PAID",
           joinOpensAt: joinWindow.opensAt,
           joinClosesAt: joinWindow.closesAt,
         } : null,

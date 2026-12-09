@@ -30,6 +30,7 @@ type Booking = {
     status: string;
     scheduledStart: string;
     scheduledEnd: string;
+    paymentStatus?: string;
     joinOpensAt?: string;
     joinClosesAt?: string;
   } | null;
@@ -42,6 +43,13 @@ const STATUS_CONFIG: Record<string, { label: string; tone: string; icon: typeof 
   CONFIRMED: { label: "Confirmed", tone: "info", icon: Calendar },
   COMPLETED: { label: "Completed", tone: "success", icon: CheckCircle2 },
   CANCELLED: { label: "Cancelled", tone: "danger", icon: XCircle },
+};
+
+const PAYMENT_LABEL: Record<string, { label: string; tone: string }> = {
+  PAID: { label: "Paid", tone: "success" },
+  HELD: { label: "Paid · held", tone: "success" },
+  SETTLED: { label: "Settled", tone: "success" },
+  REFUNDED: { label: "Refunded", tone: "neutral" },
 };
 
 type SessionsData = { upcoming: Booking[]; past: Booking[] };
@@ -150,7 +158,7 @@ export default function TeacherSessions() {
             ) : (
               tab === "upcoming" && (
                 <Button asChild variant="outline" size="sm" className="mt-4">
-                  <Link href="/teacher/schedule">Review your working hours</Link>
+                  <Link href="/teacher/availability">Review your working hours</Link>
                 </Button>
               )
             )}
@@ -191,6 +199,11 @@ export default function TeacherSessions() {
                         <span className="lm-status" data-tone={booking.type === "DEMO" ? "warning" : "neutral"}>
                           {booking.type.charAt(0) + booking.type.slice(1).toLowerCase()}
                         </span>
+                        {session?.paymentStatus && PAYMENT_LABEL[session.paymentStatus] && (
+                          <span className="lm-status" data-tone={PAYMENT_LABEL[session.paymentStatus]!.tone}>
+                            {PAYMENT_LABEL[session.paymentStatus]!.label}
+                          </span>
+                        )}
                       </div>
                       <div className="text-sm text-text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                         <span className="flex items-center gap-1">
@@ -215,6 +228,10 @@ export default function TeacherSessions() {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
+                            <span className="text-text-subtle">
+                              {" "}
+                              · {Math.round((Date.parse(session.scheduledEnd) - Date.parse(session.scheduledStart)) / 60_000)} min
+                            </span>
                           </span>
                         )}
                       </div>

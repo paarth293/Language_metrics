@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useSyncExternalStore } from "r
 import { Bell, Menu, Search, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
-import { CommandPalette } from "./CommandPalette";
+import dynamic from "next/dynamic";
 import { NotificationsPanel } from "@repo/student-portal";
 import type { NavItem } from "./AppShell";
 
@@ -14,6 +14,10 @@ import {
   fetchUnreadCount,
   setSharedUnreadCount
 } from "@/lib/unread-notifications";
+
+// The palette is only needed once someone presses ⌘K or taps search, so it is
+// fetched then rather than shipped in every page's bundle.
+const CommandPalette = dynamic(() => import("./CommandPalette").then((m) => m.CommandPalette), { ssr: false });
 
 interface TopBarProps {
   onMenuClick: () => void;
@@ -37,6 +41,9 @@ const iconButton =
 export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnreadCount }: TopBarProps) {
   const { theme, setTheme } = useTheme();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Stays mounted after the first opening so its state and focus handling work as before.
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
+  if (paletteOpen && !paletteLoaded) setPaletteLoaded(true);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const isMac = useIsMac();
   const userId = user?.id;
@@ -187,12 +194,14 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
 
       <NotificationsPanel open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        navItems={navItems}
-        canSearchStudents={false}
-      />
+      {paletteLoaded && (
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          navItems={navItems}
+          canSearchStudents={false}
+        />
+      )}
     </header>
   );
 }
