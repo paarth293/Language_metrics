@@ -6,7 +6,7 @@ Branch: `earning`. Scope: how a student's coins become a teacher's earnings, wha
 
 1. **Apply the migration before deploying the code.** `20261209000200_teacher_earnings_ledger` is additive (one table, one enum, no existing table touched). Settlement, the teacher dashboard and the earnings endpoints read and write `TeacherLedgerEntry`. Without the table, settlement fails. Admin analytics tolerates a missing table; nothing else does. **It was applied to production on 2026-12-09**, on its own, through `prisma migrate deploy` run from a clean export of the committed migrations so the separate, unmerged `20261208000000_international_pricing_foundation` migration was not applied with it. The table is empty, the append-only trigger and all constraints are present, and nothing else changed. It is safe for the currently deployed code, which ignores the table; deploy this PR's code after it.
 2. **Upcoming 20% bookings were restated to 30% (done, 2026-12-09).** A booking keeps the rate it was made at, so the 10 upcoming CONFIRMED bookings snapshotted at 20% (4 teachers, 1,845 coins) would have settled at 20%. On the owner's instruction they were restated with `--apply --restate-unsettled-commission`; teachers' expected earnings on them fell from 1,475 to 1,290 coins. All 11 upcoming bookings are now at 30% with no drift. Completed bookings were not touched. The flag stays off by default.
-3. **The 24-hour hold before earnings become payable is a policy I introduced** (`TEACHER_EARNING_HOLD_HOURS` in `packages/api-contracts/src/commission.ts`). Nothing in the repo defined a hold. Confirm the number, or set it to 0.
+3. **No automatic release hold (owner decision, 2026-12-09).** A class's earnings are available for payout the moment it settles; nothing pays them automatically. An admin decides when to pay, normally at month end, by transferring the money outside the app and recording the reference. The audit had proposed a 24-hour hold; it was dropped. `availableAt` is still stored on every ledger row, so a hold can return without rewriting history. A refund after a payout writes a `REVERSAL` that can take a balance negative, shown as "overpaid".
 
 ## 1. Architecture (as found)
 
@@ -127,7 +127,7 @@ Production, read-only (aggregates only):
 ## 14. Remaining issues and decisions
 
 1. ~~Restate upcoming 20% bookings~~ Done (see top). Affected teachers now see a lower expected figure for classes already booked; consider telling them.
-2. **Confirm the 24-hour hold.**
+2. ~~Confirm the release hold~~ Decided: no automatic hold; an admin pays manually (see the top).
 3. **Rollout order:** migrate, then deploy; then run the reconciler dry run and read it before any `--apply`.
 4. **Payouts are still recorded by an admin, and no money is moved by this code.** Automated disbursement through Cashfree was out of scope, and the rules forbade real payouts.
 5. **Tax and currency handling are untouched.** Coins are 1:1 rupees; no GST or TDS on the teacher share is computed here.
