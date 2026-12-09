@@ -18,6 +18,8 @@ import {
   Video,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { isDateBlocked, type DateException } from "@repo/live-classes/availability";
+import { localDateKey } from "@repo/live-classes/time-zone";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
@@ -27,10 +29,8 @@ import { formatCount } from "@/lib/format";
 import { useNow } from "@/lib/class-join";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
-import { invalidateResource } from "@repo/ui/resource-cache";
 import { WeekGrid } from "@/components/schedule/WeekGrid";
 import { ListView } from "@/components/schedule/ListView";
-import { AvailabilityEditor } from "@/components/schedule/AvailabilityEditor";
 import { AvailabilitySummary, DayAgenda } from "@/components/schedule/ScheduleSidebar";
 import {
   type AvailabilitySlot,
@@ -75,7 +75,6 @@ export default function TeacherSchedule() {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekKey = dayKey(weekStart);
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const [selectedDay, setSelectedDay] = useState(() => new Date());
@@ -98,7 +97,13 @@ export default function TeacherSchedule() {
     return `/api/teachers/schedule?${params}`;
   }, [weekStart]);
 
-  const week = useJsonResource<{ sessions: ScheduleSession[]; availability: AvailabilitySlot[] }>(
+  const week = useJsonResource<{
+    sessions: ScheduleSession[];
+    availability: AvailabilitySlot[];
+    exceptions?: DateException[];
+    holds?: { id: string; startAt: string; endAt: string }[];
+    timeZone?: string;
+  }>(
     url,
     { staleMs: 30_000, pollMs: 60_000 }
   );
@@ -106,11 +111,10 @@ export default function TeacherSchedule() {
   const sessions = useMemo(() => week.data?.sessions ?? [], [week.data]);
   const isFetching = week.isRevalidating;
   const loadError = week.error !== undefined && week.data === undefined;
-  // Working hours ride along with every week's response, and a save shows
-  // immediately. null until the first response lands, so an empty "not set"
-  // state never flashes while fetching.
-  const [savedAvailability, setSavedAvailability] = useState<AvailabilitySlot[] | null>(null);
-  const loadedAvailability = savedAvailability ?? week.data?.availability ?? null;
+  // Working hours ride along with every week's response (they are edited on the
+  // Availability page). null until the first response lands, so an empty "not
+  // set" state never flashes while fetching.
+  const loadedAvailability = week.data?.availability ?? null;
   const availability = useMemo(() => loadedAvailability ?? [], [loadedAvailability]);
   const loadedWeek = week.data ? weekKey : null;
 
@@ -171,17 +175,6 @@ export default function TeacherSchedule() {
     setTimeout(() => setToast(null), 3000);
   }, [week]);
 
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-  const onAvailabilitySaved = (slots: AvailabilitySlot[]) => {
-    // Show the saved hours straight away, then mark every cached week stale so
-    // the server's own copy replaces this on the next revalidation.
-    setSavedAvailability(slots);
-    invalidateResource("/api/teachers/schedule");
-    setDrawerOpen(false);
-    setToast("Working hours saved");
-    setTimeout(() => setToast(null), 3000);
-  };
-
   const initialLoading = loadedWeek === null && !loadError;
   const selectedDaySessions = sessionsByDay.get(dayKey(selectedDay)) ?? [];
 
@@ -191,8 +184,10 @@ export default function TeacherSchedule() {
         title="Schedule"
         description="See who you're teaching and when, and keep your hours up to date."
         actions={
-          <Button onClick={() => setDrawerOpen(true)}>
-            <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" /> Working hours
+          <Button asChild>
+            <Link href="/teacher/availability">
+              <Settings2 className="mr-2 h-4 w-4" aria-hidden="true" /> Availability
+            </Link>
           </Button>
         }
       />
@@ -212,6 +207,8 @@ export default function TeacherSchedule() {
           <MetricCard icon={Users} label="Students" value={formatCount(stats.students)} helper={stats.students === 1 ? "learner" : "learners"} accentColor="var(--color-trust)" accentBg="var(--color-trust-subtle)" />
         </div>
       )}
+
+      <WeekNotices days={days} exceptions={week.data?.exceptions ?? []} holds={week.data?.holds ?? []} timeZone={week.data?.timeZone} />
 
       {/* ── Calendar + sidebar ───────────────────────── */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -308,17 +305,10 @@ export default function TeacherSchedule() {
             availability={availability}
             loading={loadedAvailability === null}
             now={now}
-            onEdit={() => setDrawerOpen(true)}
+            editHref="/teacher/availability"
           />
         </aside>
       </div>
-
-      <AvailabilityEditor
-        open={drawerOpen}
-        availability={availability}
-        onClose={closeDrawer}
-        onSaved={onAvailabilitySaved}
-      />
 
       {toast && (
         <div
@@ -333,6 +323,54 @@ export default function TeacherSchedule() {
 }
 
 // ── Small pieces ─────────────────────────────────────────────────────────
+
+/**
+ * What changes this week's availability beyond the weekly hours: days the
+ * teacher blocked, and bookings that are being paid for right now. Without
+ * this the week grid would show those days as open.
+ */
+function WeekNotices({
+  days,
+  exceptions,
+  holds,
+  timeZone,
+}: {
+  days: Date[];
+  exceptions: DateException[];
+  holds: { id: string; startAt: string; endAt: string }[];
+  timeZone?: string;
+}) {
+  const keys = days.map((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  const blocked = keys.filter((k) => isDateBlocked(k, exceptions));
+  const changed = keys.filter((k) => !blocked.includes(k) && exceptions.some((e) => e.date === k));
+  const pending = timeZone
+    ? holds.filter((h) => keys.includes(localDateKey(new Date(h.startAt), timeZone))).length
+    : holds.length;
+  if (blocked.length === 0 && changed.length === 0 && pending === 0) return null;
+  const label = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[12px]" aria-label="Availability changes this week">
+      {blocked.map((k) => (
+        <span key={k} className="rounded-full border border-danger/30 bg-danger/[0.07] px-3 py-1 font-semibold text-danger">
+          {label(k)} blocked
+        </span>
+      ))}
+      {changed.map((k) => (
+        <span key={k} className="rounded-full border border-border-strong bg-surface-inset px-3 py-1 font-semibold text-text-secondary">
+          {label(k)} has custom hours
+        </span>
+      ))}
+      {pending > 0 && (
+        <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 font-semibold text-text">
+          {pending} pending {pending === 1 ? "booking" : "bookings"} (held while a student pays)
+        </span>
+      )}
+      <Link href="/teacher/availability" className="font-semibold text-brand hover:underline focus-ring rounded">
+        Manage
+      </Link>
+    </div>
+  );
+}
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
