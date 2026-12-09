@@ -34,22 +34,6 @@ vi.mock("@repo/database", () => ({
     },
   },
 }));
-vi.mock("@repo/live-classes", () => {
-  class PayoutError extends Error {
-    constructor(message: string, readonly code: string) { super(message); }
-  }
-  return {
-    PayoutError,
-    createLedgerPayout: async (input: { amount: number }) => {
-      if (!s.teacher) throw new PayoutError("Teacher not found.", "TEACHER_NOT_FOUND");
-      if (input.amount > s.available) {
-        throw new PayoutError(`Only ${s.available} is available to pay out.`, "INSUFFICIENT_AVAILABLE");
-      }
-      s.writes.push("payout.create");
-      return { payoutId: "pay-1", availableAfter: s.available - input.amount };
-    },
-  };
-});
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1", "user-agent": "vitest" }),
 }));
@@ -81,7 +65,7 @@ vi.mock("@/lib/teacher-deactivation", () => ({
   cleanupFailureMessage: (n: number) => `${n} failed`,
 }));
 
-import { createPayout, markDocumentStatus, updateTeacherStatus } from "./teachers/[id]/actions";
+import { markDocumentStatus, updateTeacherStatus } from "./teachers/[id]/actions";
 import { updateStudentStatus } from "./students/[id]/actions";
 
 beforeEach(() => {
@@ -153,37 +137,6 @@ describe("markDocumentStatus", () => {
   it("rejects forged input", async () => {
     await expect(markDocumentStatus("x", ID, "APPROVED")).rejects.toThrow("documentId is not valid");
     await expect(markDocumentStatus(DOC, ID, "NOPE" as never)).rejects.toThrow("status is not valid");
-    expect(s.writes).toEqual([]);
-  });
-});
-
-describe("createPayout", () => {
-  it("creates and audits a valid payout", async () => {
-    await createPayout(ID, 1500, "March bonus");
-    expect(s.writes).toEqual(["payout.create"]);
-    expect(s.audits[0]).toMatchObject({
-      action: "CREATE_PAYOUT",
-      subject: "pay-1",
-      details: { teacherId: ID, amount: 1500, note: "March bonus" },
-    });
-  });
-
-  it("never writes a negative, fractional or NaN payout", async () => {
-    for (const amount of [-100, 0, 2.5, NaN]) {
-      await expect(createPayout(ID, amount, "n")).rejects.toThrow("amount");
-    }
-    expect(s.writes).toEqual([]);
-  });
-
-  it("refuses to pay more than the teacher has available, and writes nothing", async () => {
-    await expect(createPayout(ID, 5001, "too much")).rejects.toThrow("Only 5000 is available");
-    expect(s.writes).toEqual([]);
-    expect(s.audits).toEqual([]);
-  });
-
-  it("refuses a payout to an unknown teacher", async () => {
-    s.teacher = null;
-    await expect(createPayout(ID, 100, "n")).rejects.toThrow("Teacher not found");
     expect(s.writes).toEqual([]);
   });
 });

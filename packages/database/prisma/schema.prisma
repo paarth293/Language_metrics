@@ -77,7 +77,9 @@ model StudentProfile {
   billingState       String?
   /// When the student asked to delete their account; erased ERASURE_GRACE_DAYS later.
   deletionRequestedAt DateTime?
-  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// ISO 3166-1 alpha-2, confirmed by the user. Drives currency and tax; null = not yet confirmed.
+  billingCountry     String?
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// RLS: Public read (only approved/active fields). Self write.
@@ -104,6 +106,7 @@ model TeacherProfile {
   /// not re-saved since it was added, who fall back to the platform default.
   timeZone           String?
   billingState       String?
+  billingCountry     String?
   availability       AvailabilitySlot[]
   schedulePreference TeacherSchedulePreference?
   availabilityExceptions AvailabilityException[]
@@ -114,6 +117,8 @@ model TeacherProfile {
   reviews            Review[]
   sessionBillings    SessionBilling[]
   ledgerEntries      TeacherLedgerEntry[]
+  paymentDetails     TeacherPaymentDetails?
+  paymentDetailsEvents TeacherPaymentDetailsEvent[]
   documents          TeacherDocument[]
   user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   rates              TeacherRate[]
@@ -556,6 +561,15 @@ model Payment {
   status            PaymentStatus @default(PENDING)
   gatewayOrderId    String?       @unique @map("razorpayOrderId")
   gatewayPaymentId  String?       @unique @map("razorpayPaymentId")
+  /// `amount` stays INR paise (the accounting base) so existing reports are unchanged.
+  /// For a foreign-currency payment these hold what the customer actually paid.
+  gateway           String?
+  currencyCode      String?       @db.VarChar(3)
+  originalAmount    Decimal?      @db.Decimal(18, 4)
+  /// What the gateway settled to us, once known.
+  settlementCurrency String?      @db.VarChar(3)
+  settlementAmount  Decimal?      @db.Decimal(18, 4)
+  gatewayFee        Decimal?      @db.Decimal(18, 4)
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   booking           Booking?      @relation(fields: [bookingId], references: [id])
@@ -576,10 +590,31 @@ model Payout {
   periodStart    DateTime
   periodEnd      DateTime
   transactionRef String?
+  /// Payouts are in INR (coins are pegged 1:₹1); explicit so a future non-INR payout cannot be misread.
+  currency       String         @default("INR") @db.VarChar(3)
+  /// Human-quotable unique reference (e.g. LMP-2026-000123). Null only on payouts recorded before manual payouts existed.
+  payoutReference    String?        @unique
+  paymentMethod      PayoutMethod?
+  /// Masked destination at the time of payout (never the full number or UPI id).
+  destinationMasked  String?
+  /// Which version of the teacher's payment details this payout was sent to.
+  detailsVersion     Int?
+  /// Admin User ids. Plain ids, not relations: an audit trail must outlive the account.
+  initiatedById      String?        @db.Uuid
+  confirmedById      String?        @db.Uuid
+  /// When the admin confirmed the transfer actually happened.
+  paidAt             DateTime?
+  failureReason      String?
+  /// Client-generated per form submit, so a double click or retry returns the same payout.
+  idempotencyKey     String?        @unique
+  receiptNumber      String?        @unique
+  receiptStoragePath String?
+  receiptGeneratedAt DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   teacher        TeacherProfile @relation(fields: [teacherId], references: [userId])
   ledgerEntries  TeacherLedgerEntry[]
+  events         PayoutEvent[]
 
   @@index([status])
   @@index([createdAt])
@@ -790,6 +825,12 @@ model Invoice {
   sacCode             String?
   gstRatePct          Int                @default(0)
   lineItems           Json?
+  billingCountry      String?            @db.VarChar(2)
+  /// TaxTreatment from @repo/pricing, e.g. INDIA_GST_INTRA_STATE, EXPORT_ZERO_RATED_LUT.
+  taxTreatment        String?
+  /// Rate used to price this invoice (INR -> `currency`), frozen at order time.
+  exchangeRate        Decimal?           @db.Decimal(20, 10)
+  taxSnapshot         Json?
   grossAmount         Int
   cgstPct             Int
   sgstPct             Int
@@ -1035,6 +1076,7 @@ enum PayoutStatus {
   PROCESSING
   PAID
   FAILED
+  CANCELLED
 }
 
 enum NotificationType {
@@ -1145,13 +1187,73 @@ model PaymentOrder {
   receipt   String?
   paymentId String?  @unique
   signature String?
+  /// Gateway amount in the currency's minor units. Null on legacy INR rows,
+  /// whose `amount` is whole rupees.
+  amountMinor Int?
+  gateway   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pricingSnapshot PaymentPricingSnapshot?
 
   @@index([userId])
   @@map("RazorpayOrder")
   @@index([status, createdAt])
+}
+
+/// Every exchange rate we have ever fetched. Append-only (a trigger rejects
+/// UPDATE and DELETE): a historical payment points at the exact row it used.
+model ExchangeRate {
+  id        String   @id @default(uuid()) @db.Uuid
+  base      String   @db.VarChar(3)
+  quote     String   @db.VarChar(3)
+  /// Units of `quote` per 1 `base`.
+  rate      Decimal  @db.Decimal(20, 10)
+  provider  String
+  /// The date the provider says the rate is for.
+  asOf      DateTime
+  fetchedAt DateTime @default(now())
+  snapshots PaymentPricingSnapshot[]
+
+  @@index([base, quote, fetchedAt(sort: Desc)])
+}
+
+/// The immutable price breakdown a customer was quoted for one order
+/// (@repo/pricing PricingSnapshot). Append-only: settlement, invoices, refunds
+/// and reports read this instead of recomputing from today's rates.
+model PaymentPricingSnapshot {
+  id               String        @id @default(uuid()) @db.Uuid
+  orderId          String        @unique
+  userId           String        @db.Uuid
+  coins            Int
+  baseCurrency     String        @db.VarChar(3)
+  /// coins x coin value, in INR.
+  baseAmount       Decimal       @db.Decimal(18, 4)
+  currencyCode     String        @db.VarChar(3)
+  countryCode      String        @db.VarChar(2)
+  billingState     String?
+  exchangeRateId   String?       @db.Uuid
+  exchangeRate     Decimal       @db.Decimal(20, 10)
+  exchangeRateTimestamp DateTime
+  fxMarkupBps      Int           @default(0)
+  /// Quoted price before/including tax per `pricesTaxInclusive`.
+  subtotal         Decimal       @db.Decimal(18, 4)
+  taxType          String
+  taxRate          Decimal       @db.Decimal(7, 4)
+  taxAmount        Decimal       @db.Decimal(18, 4)
+  totalAmount      Decimal       @db.Decimal(18, 4)
+  gateway          String
+  taxCalculationSnapshot Json
+  /// SHA-256 of the canonical snapshot, to detect edits.
+  snapshotHash     String
+  expiresAt        DateTime
+  createdAt        DateTime      @default(now())
+  order            PaymentOrder  @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  rate             ExchangeRate? @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([currencyCode, createdAt])
+  @@index([exchangeRateId])
 }
 
 enum TeacherLedgerKind {
@@ -1214,4 +1316,107 @@ model TeacherLedgerEntry {
   @@index([bookingId])
   @@index([payoutId])
   @@index([kind, createdAt])
+}
+
+enum PayoutMethod {
+  BANK_TRANSFER
+  UPI
+}
+
+enum PaymentDetailsStatus {
+  NOT_SUBMITTED
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+}
+
+enum FinancialEmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Where a teacher is paid. One row per teacher. Sensitive values are
+/// AES-256-GCM encrypted at rest (see packages/live-classes/src/payment-crypto.ts);
+/// only the last four digits and a masked UPI id are stored in the clear.
+/// `status` is VERIFIED only after an admin approves; any change to the details
+/// resets it to PENDING_VERIFICATION and bumps `version`. NOT_SUBMITTED is the
+/// absence of a row.
+model TeacherPaymentDetails {
+  id                 String               @id @default(uuid()) @db.Uuid
+  teacherId          String               @unique @db.Uuid
+  preferredMethod    PayoutMethod
+  accountHolderName  String?
+  bankName           String?
+  ifsc               String?              @db.VarChar(11)
+  accountNumberEnc   String?
+  accountNumberLast4 String?              @db.VarChar(4)
+  upiIdEnc           String?
+  upiIdMasked        String?
+  status             PaymentDetailsStatus @default(PENDING_VERIFICATION)
+  version            Int                  @default(1)
+  submittedAt        DateTime             @default(now())
+  verifiedAt         DateTime?
+  verifiedById       String?              @db.Uuid
+  rejectionReason    String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  teacher            TeacherProfile       @relation(fields: [teacherId], references: [userId], onDelete: Restrict)
+
+  @@index([status])
+}
+
+/// Append-only history of every submission, approval, rejection and full-detail
+/// view. Never holds the sensitive values themselves.
+model TeacherPaymentDetailsEvent {
+  id             String         @id @default(uuid()) @db.Uuid
+  teacherId      String         @db.Uuid
+  action         String
+  actorId        String?        @db.Uuid
+  detailsVersion Int
+  reason         String?
+  createdAt      DateTime       @default(now())
+  teacher        TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Restrict)
+
+  @@index([teacherId, createdAt(sort: Desc)])
+}
+
+/// Append-only history of a payout's lifecycle: who did what, when, and the
+/// status it moved from and to.
+model PayoutEvent {
+  id         String        @id @default(uuid()) @db.Uuid
+  payoutId   String        @db.Uuid
+  action     String
+  fromStatus PayoutStatus?
+  toStatus   PayoutStatus?
+  actorId    String?       @db.Uuid
+  amount     Int?
+  note       String?
+  createdAt  DateTime      @default(now())
+  payout     Payout        @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+
+  @@index([payoutId, createdAt])
+}
+
+/// Outbox for payout and payment-details emails. The row is written in the same
+/// transaction as the event that caused it, so a failed send never loses the
+/// notice and never undoes the payout; a retry job drains PENDING/FAILED rows.
+/// The recipient address is read from User at send time, never stored here.
+model FinancialEmail {
+  id             String               @id @default(uuid()) @db.Uuid
+  kind           String
+  userId         String               @db.Uuid
+  payoutId       String?              @db.Uuid
+  status         FinancialEmailStatus @default(PENDING)
+  attempts       Int                  @default(0)
+  lastError      String?
+  sentAt         DateTime?
+  nextAttemptAt  DateTime             @default(now())
+  idempotencyKey String               @unique
+  payload        Json
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([payoutId])
 }

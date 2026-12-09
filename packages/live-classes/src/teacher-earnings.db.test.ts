@@ -211,7 +211,9 @@ describe.skipIf(!enabled)("teacher earnings ledger on a real database", () => {
       await seedClass({ teacherId: t, coins: 1000, billing: "HELD" });
       await seedClass({ teacherId: t, coins: 500, billing: "HELD" });
       await seedClass({ teacherId: t, coins: 300, billing: "REFUNDED", session: "COMPLETED" });
-      await mod.createLedgerPayout({ teacherId: t, amount: 200, note: "first payout" });
+      // A payout from before the manual workflow (no payoutReference): a row plus its ledger debit.
+      const paid = await db.payout.create({ data: { teacherId: t, amount: 200, status: "PAID", periodStart: now, periodEnd: now, transactionRef: "first payout" } });
+      await db.teacherLedgerEntry.create({ data: { teacherId: t, kind: "PAYOUT", payoutId: paid.id, teacherAmount: -200, idempotencyKey: `payout:${paid.id}`, source: "ADMIN" } });
     });
 
     it("balances: released minus paid is available; held money stays pending; upcoming is separate", async () => {
@@ -226,31 +228,6 @@ describe.skipIf(!enabled)("teacher earnings ledger on a real database", () => {
       const pure = mod.summarizeLedger(rows, now);
       const sql = await mod.getEarningsBalances(t, now);
       expect(sql).toEqual(pure);
-    });
-
-    it("cannot pay out more than is available, and the refusal changes nothing", async () => {
-      await expect(mod.createLedgerPayout({ teacherId: t, amount: 501, note: "too much" })).rejects.toMatchObject({ code: "INSUFFICIENT_AVAILABLE" });
-      expect(await db.payout.count({ where: { teacherId: t } })).toBe(1);
-      expect((await mod.getEarningsBalances(t, now)).available).toBe(500);
-    });
-
-    it("two simultaneous payouts that together exceed the balance: exactly one succeeds", async () => {
-      const results = await Promise.allSettled([
-        mod.createLedgerPayout({ teacherId: t, amount: 300, note: "a" }),
-        mod.createLedgerPayout({ teacherId: t, amount: 300, note: "b" }),
-      ]);
-      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-      expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
-      expect((await mod.getEarningsBalances(t, now)).available).toBe(200);
-    });
-
-    it("a failed payout returns to the balance exactly once", async () => {
-      const p = await db.payout.findFirstOrThrow({ where: { teacherId: t, transactionRef: { in: ["a", "b"] } } });
-      const before = (await mod.getEarningsBalances(t, now)).available;
-      // Same order as the admin route: the status moves to FAILED, then the debit is returned.
-      const failed = await db.payout.update({ where: { id: p.id }, data: { status: "FAILED" } });
-      for (let i = 0; i < 3; i++) await db.$transaction((tx) => mod.returnFailedPayout(tx, failed));
-      expect((await mod.getEarningsBalances(t, now)).available).toBe(before + p.amount);
     });
 
     it("history is filter-aware: totals describe exactly the rows listed", async () => {

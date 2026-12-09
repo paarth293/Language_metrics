@@ -2,7 +2,7 @@ import { db } from "@repo/database";
 import { requireAdmin } from "@/lib/guards";
 import { notFound } from "next/navigation";
 import { CoinWalletCard } from "@/components/coins/CoinWalletCard";
-import { TeacherPayoutCard } from "@/components/payouts/TeacherPayoutCard";
+import { TeacherFinancialProfile } from "@/components/payouts/TeacherFinancialProfile";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle, XCircle, Clock, GraduationCap, IdCard, Briefcase, ScrollText } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -34,21 +34,13 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
   const admin = await requireAdmin();
   const { id } = await params;
 
-  // Both lookups only need the route id, so fetch them together.
-  const [teacher, payouts] = await Promise.all([
-    db.teacherProfile.findUnique({
-      where: { userId: id },
-      include: {
-        user: true,
-        documents: true,
-      }
-    }),
-    db.payout.findMany({
-      where: { teacherId: id },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-    }),
-  ]);
+  const teacher = await db.teacherProfile.findUnique({
+    where: { userId: id },
+    include: {
+      user: true,
+      documents: true,
+    },
+  });
 
   if (!teacher) {
     return notFound();
@@ -208,9 +200,10 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
           </div>
 
           <CoinWalletCard userId={teacher.userId} admin={admin} />
-          <TeacherPayoutCard payouts={payouts} teacherId={teacher.userId} />
         </div>
       </div>
+
+      <TeacherFinancialProfile teacherId={teacher.userId} canManage={admin.isSuperAdmin || admin.permissions.includes("payouts:manage")} />
     </div>
   );
 }

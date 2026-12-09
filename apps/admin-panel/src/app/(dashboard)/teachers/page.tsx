@@ -1,8 +1,11 @@
 import { Inbox } from "lucide-react";
 import { db } from "@repo/database";
+import { getTeacherFinancialRows } from "@repo/live-classes";
 import { requireAdmin } from "@/lib/guards";
 import { SearchInput } from "@/components/SearchInput";
 import { Pagination } from "@/components/Pagination";
+import { StatusBadge } from "@/components/payouts/StatusBadge";
+import { formatInr } from "@/lib/format";
 import { statusClass, statusLabel } from "@/components/dashboard/teacher-approval-table";
 import type { ApprovalStatus } from "@/components/dashboard/types";
 import Link from "next/link";
@@ -27,8 +30,10 @@ function initials(name: string): string {
 export default async function TeachersPage(props: {
   searchParams: Promise<{ filter?: string; q?: string; page?: string }>;
 }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const searchParams = await props.searchParams;
+  // Money columns are for finance-capable admins only; others see the approval list as before.
+  const showMoney = admin.isSuperAdmin || admin.permissions.includes("payments:view") || admin.permissions.includes("payouts:manage");
 
   const filter = searchParams.filter || "approved";
   const q = searchParams.q || "";
@@ -54,6 +59,9 @@ export default async function TeachersPage(props: {
     db.teacherProfile.count({ where: whereClause }),
   ]);
 
+  const money = showMoney ? await getTeacherFinancialRows(teachers.map((t) => t.userId)) : new Map();
+  const rupees = (n: number) => formatInr(n * 100); // ledger and payouts are whole rupees; formatInr takes paise
+  const columns = showMoney ? 9 : 5;
   const totalPages = Math.ceil(totalCount / pageSize);
   const hasFilters = Boolean(q) || filter !== "approved";
 
@@ -87,7 +95,7 @@ export default async function TeachersPage(props: {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left">
+          <table className={`w-full ${showMoney ? "min-w-[1080px]" : "min-w-[760px]"} border-collapse text-left`}>
             <caption className="sr-only">Teacher approval directory</caption>
             <thead>
               <tr className="border-b border-[var(--lm-line)] bg-[var(--lm-paper-muted)]">
@@ -95,25 +103,42 @@ export default async function TeachersPage(props: {
                 <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Applied on</th>
                 <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Language</th>
                 <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Status</th>
+                {showMoney ? (
+                  <>
+                    <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Earned</th>
+                    <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Available</th>
+                    <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Paid</th>
+                    <th scope="col" className="px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Bank / UPI</th>
+                  </>
+                ) : null}
                 <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lm-subtle)]">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--lm-line)]">
               {teachers.map((teacher) => {
                 const approvalStatus = teacher.status as ApprovalStatus;
+                const fin = money.get(teacher.userId);
                 return (
                   <tr key={teacher.userId} className="group transition-colors hover:bg-[var(--lm-hover)]">
                     <td className="px-5 py-3"><div className="flex items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lm-teal-soft)] text-[11px] font-bold text-[var(--lm-teal-deep)]">{initials(teacher.name)}</span><div className="min-w-0"><p className="truncate text-[12px] font-bold text-[var(--lm-ink)]">{teacher.name}</p><p className="mt-0.5 truncate text-[11px] text-[var(--lm-subtle)]">{teacher.user.email}</p></div></div></td>
                     <td className="whitespace-nowrap px-5 py-3 text-[12px] text-[var(--lm-muted)]">{formatDate(teacher.createdAt)}</td>
                     <td className="px-5 py-3 text-[12px] text-[var(--lm-muted)]">{teacher.language || "Not specified"}</td>
                     <td className="px-5 py-3"><span className={statusClass(approvalStatus)}>{statusLabel(approvalStatus)}</span></td>
+                    {showMoney ? (
+                      <>
+                        <td className="whitespace-nowrap px-5 py-3 text-right text-[12px] tabular-nums text-[var(--lm-muted)]">{rupees(fin?.lifetimeEarnings ?? 0)}</td>
+                        <td className="whitespace-nowrap px-5 py-3 text-right text-[12px] font-semibold tabular-nums text-[var(--lm-ink)]">{rupees(fin?.available ?? 0)}</td>
+                        <td className="whitespace-nowrap px-5 py-3 text-right text-[12px] tabular-nums text-[var(--lm-muted)]">{rupees(fin?.received ?? 0)}{fin && fin.pendingPayout > 0 ? <span className="block text-[10px] text-[var(--warning)]">{rupees(fin.pendingPayout)} in progress</span> : null}</td>
+                        <td className="px-5 py-3"><StatusBadge status={fin?.detailsStatus ?? "NOT_SUBMITTED"} /></td>
+                      </>
+                    ) : null}
                     <td className="px-5 py-3 text-right"><Link href={`/teachers/${teacher.userId}`} prefetch={false} className="inline-flex min-h-9 items-center rounded-lg border border-[var(--lm-line)] px-3 text-[11px] font-bold text-[var(--lm-teal-deep)] transition-colors hover:border-[var(--lm-teal)] hover:bg-[var(--lm-teal-soft)]">{approvalStatus === "PENDING" || approvalStatus === "REJECTED" ? "Review profile" : "View profile"}</Link></td>
                   </tr>
                 );
               })}
               {teachers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-16 text-center">
+                  <td colSpan={columns} className="px-6 py-16 text-center">
                     <span className="lm-empty-icon"><Inbox size={19} aria-hidden="true" /></span>
                     <p className="mt-4 text-[13px] font-bold text-[var(--lm-ink)]">{hasFilters ? "No teachers match these filters" : "No teacher applications yet"}</p>
                     <p className="mx-auto mt-1 max-w-[320px] text-[11px] leading-5 text-[var(--lm-subtle)]">{hasFilters ? "Try clearing the search or switching to another view." : "New teacher applications will appear here when they are submitted."}</p>

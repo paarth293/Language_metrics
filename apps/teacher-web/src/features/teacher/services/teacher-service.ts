@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { VerificationStatus } from "@repo/database";
-import { currentOrNextSession, getEarningsSummary, getJoinWindow, resolveStoredFileUrls } from "@repo/live-classes";
+import { currentOrNextSession, getEarningsSummary, getJoinWindow, getTeacherMoneyCards, listTeacherPayouts, resolveStoredFileUrls } from "@repo/live-classes";
 
 type DashboardSessionRow = {
   id: string;
@@ -379,14 +379,12 @@ export class TeacherService {
     // One round trip for every figure (the database is reached through one
     // pooled connection, so statements run one after another), then the two
     // short lists.
-    const [summary, monthlyPayouts, recentTransactions] = await Promise.all([
+    const [summary, moneyCards, payoutHistory, recentTransactions] = await Promise.all([
       getEarningsSummary(teacherId, tzOffsetMinutes),
-      // Payout history
-      db.payout.findMany({
-        where: { teacherId },
-        orderBy: { createdAt: "desc" },
-        take: 12,
-      }),
+      // Received = payouts an admin confirmed; pending = reserved but not yet confirmed.
+      getTeacherMoneyCards(teacherId),
+      // Payout history, with the receipt and masked destination of each
+      listTeacherPayouts(teacherId, 12),
 
       // Recent coin transactions
       db.coinTransaction.findMany({
@@ -408,13 +406,19 @@ export class TeacherService {
         today: { earnings: rollups.today.earned, classes: rollups.today.classes },
       },
       balances,
-      payouts: monthlyPayouts.map((p) => ({
+      payoutTotals: { received: moneyCards.totalReceived, pending: moneyCards.pendingPayout },
+      payouts: payoutHistory.map((p) => ({
         id: p.id,
+        reference: p.payoutReference,
         amount: p.amount,
         status: p.status,
-        periodStart: p.periodStart,
-        periodEnd: p.periodEnd,
-        transactionRef: p.transactionRef,
+        method: p.methodLabel,
+        destination: p.destinationMasked,
+        // Only for a paid payout: a reference typed but not yet confirmed is not shown.
+        utr: p.utr,
+        paidAt: p.paidAt,
+        receiptAvailable: p.hasReceipt,
+        failureReason: p.status === "FAILED" || p.status === "CANCELLED" ? p.failureReason : null,
         createdAt: p.createdAt,
       })),
       transactions: recentTransactions.map((t) => ({

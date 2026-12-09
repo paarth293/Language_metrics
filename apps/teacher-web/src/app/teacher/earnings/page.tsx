@@ -14,6 +14,8 @@ import {
   Download,
   FileText,
   XCircle,
+  Landmark,
+  Percent,
 } from "lucide-react";
 import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
@@ -27,6 +29,7 @@ import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import { formatCoinRupees, formatCoins, formatRupeesExact } from "@/lib/format";
 import { EarningsHistoryPanel } from "@/components/earnings/EarningsHistoryPanel";
+import { PaymentDetailsPanel } from "@/components/earnings/PaymentDetailsPanel";
 
 type EarningsData = {
   summary: {
@@ -47,13 +50,19 @@ type EarningsData = {
     overpaid: number;
     upcoming: { classes: number; gross: number; commission: number; teacher: number };
   };
+  /** Money an admin confirmed as paid, and money reserved for a payout that is not confirmed yet. */
+  payoutTotals?: { received: number; pending: number };
   payouts: Array<{
     id: string;
+    reference?: string | null;
     amount: number;
     status: string;
-    periodStart: string;
-    periodEnd: string;
-    transactionRef: string | null;
+    method?: string | null;
+    destination?: string | null;
+    utr?: string | null;
+    paidAt?: string | null;
+    receiptAvailable?: boolean;
+    failureReason?: string | null;
     createdAt: string;
   }>;
   transactions: Array<{
@@ -101,10 +110,11 @@ const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; tone: "
   PROCESSING: { label: "Processing", icon: Clock, tone: "info", box: "bg-[var(--status-info-bg)] text-[var(--status-info-fg)]" },
   PAID: { label: "Paid", icon: CheckCircle2, tone: "success", box: "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]" },
   FAILED: { label: "Failed", icon: XCircle, tone: "danger", box: "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]" },
+  CANCELLED: { label: "Cancelled", icon: XCircle, tone: "danger", box: "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]" },
 };
 
 export default function TeacherEarnings() {
-  const [activeTab, setActiveTab] = useStickyState<"earnings" | "wallet">(
+  const [activeTab, setActiveTab] = useStickyState<"earnings" | "wallet" | "payment">(
     "teacher/earnings:tab",
     "earnings"
   );
@@ -174,6 +184,34 @@ export default function TeacherEarnings() {
     void invoicesResource.refetch();
   };
 
+  const [downloadingReceiptId, setDownloadingReceiptId] = React.useState<string | null>(null);
+  const [receiptError, setReceiptError] = React.useState<string | null>(null);
+
+  async function handleDownloadReceipt(payoutId: string, reference: string | null | undefined) {
+    setDownloadingReceiptId(payoutId);
+    setReceiptError(null);
+    try {
+      const res = await fetchWithRefresh(`/api/teachers/payouts/${encodeURIComponent(payoutId)}/receipt`);
+      if (!res.ok) {
+        setReceiptError("Could not download the receipt right now. Please try again.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `payout-receipt-${(reference ?? payoutId).replaceAll("/", "-")}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5_000);
+    } catch {
+      setReceiptError("Could not download the receipt right now. Please try again.");
+    } finally {
+      setDownloadingReceiptId(null);
+    }
+  }
+
   async function handleDownloadInvoice(inv: TeacherInvoiceItem) {
     setDownloadingInvoiceId(inv.id);
     setInvoiceDownloadError(null);
@@ -240,7 +278,7 @@ export default function TeacherEarnings() {
     <div className="space-y-6 pb-16 h-full flex flex-col">
       {isStale && <StaleDataNotice onRetry={retry} updatedAt={earningsResource.updatedAt} />}
 
-      <PageHeader title="Earnings & Wallet" description="Track your income and manage your coins" />
+      <PageHeader title="Earnings & Wallet" description="Track your income, payouts and payment details" />
 
       <Tabs
         label="Earnings sections"
@@ -250,6 +288,7 @@ export default function TeacherEarnings() {
         onChange={setActiveTab}
         items={[
           { value: "earnings", label: "Earnings", icon: Banknote },
+          { value: "payment", label: "Payment details", icon: Landmark },
           { value: "wallet", label: "Coin Wallet", icon: Coins },
         ]}
       />
@@ -263,7 +302,7 @@ export default function TeacherEarnings() {
             <Card className="border-gold/30 bg-navy text-cream shadow-level-2 md:col-span-2">
               <CardContent className="p-6">
                 <div className="mb-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.12em] text-cream/80">
-                  <Banknote className="h-4 w-4 text-gold" aria-hidden="true" /> Total earnings
+                  <Banknote className="h-4 w-4 text-gold" aria-hidden="true" /> Lifetime earnings
                 </div>
                 <div className="lm-figure mb-1 text-[40px] font-bold leading-none sm:text-[48px]">
                   {formatCurrency(summary.totalEarnings)}
@@ -294,7 +333,7 @@ export default function TeacherEarnings() {
                 <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-[var(--status-success-fg)] ring-1 ring-[var(--status-success-edge)]">
                   <TrendingUp className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--status-success-fg)]">Ready for payout</div>
+                <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--status-success-fg)]">Available for payout</div>
                 <div className="lm-figure text-[28px] font-bold leading-tight text-text">{formatCurrency(balances?.available ?? 0)}</div>
                 <div className="mx-auto mt-2 rounded-md border border-border bg-surface px-2 py-1 text-[12px] font-medium text-text-muted">
                   After the {PLATFORM_COMMISSION_PCT}% platform fee
@@ -303,33 +342,57 @@ export default function TeacherEarnings() {
             </Card>
           </div>
 
-          {/* Where the rest of the money is: held, expected, or already paid */}
+          {/* What was received, what is on its way, and what the platform kept */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-1 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Total amount received
+                </div>
+                <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(earnings.payoutTotals?.received ?? 0)}</div>
+                <p className="text-[12px] text-text-muted mt-1">Paid to you and confirmed by our team.</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-1 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Pending payout
+                </div>
+                <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}</div>
+                <p className="text-[12px] text-text-muted mt-1">Set aside for a payout that is being sent.</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <div className="mb-1 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">
+                  <Percent className="h-3.5 w-3.5" aria-hidden="true" /> Total platform commission
+                </div>
+                <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(summary.totalCommission)}</div>
+                <p className="text-[12px] text-text-muted mt-1">{PLATFORM_COMMISSION_PCT}% of {formatCurrency(summary.totalStudentPayments)} paid by students.</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* How the lifetime figure splits, plus what is still to come */}
           {balances && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Card>
-                <CardContent className="p-5">
-                  <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Pending earnings</div>
-                  <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.pending)}</div>
-                  <p className="text-[12px] text-text-muted mt-1">Earned, but not yet available for payout.</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-5">
-                  <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Upcoming class earnings</div>
-                  <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
-                  <p className="text-[12px] text-text-muted mt-1">
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-3 text-[14px] font-bold text-text">Where your earnings are</h2>
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-[14px] sm:grid-cols-2">
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Paid out</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.received ?? balances.paidOut)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">On its way (pending payout)</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Available for payout</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.available)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Pending earnings</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.pending)}</dd></div>
+                </dl>
+                <div className="mt-4 border-t border-border pt-3">
+                  <div className="text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Upcoming class earnings</div>
+                  <div className="lm-figure text-[20px] font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
+                  <p className="text-[12px] text-text-muted mt-0.5">
                     Expected from {balances.upcoming.classes} paid {balances.upcoming.classes === 1 ? "class" : "classes"}. Not earned until taught.
                   </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-5">
-                  <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Paid out</div>
-                  <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(balances.paidOut)}</div>
-                  <p className="text-[12px] text-text-muted mt-1">Total sent to you so far.</p>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           <EarningsHistoryPanel />
@@ -348,34 +411,52 @@ export default function TeacherEarnings() {
                     <Banknote className="h-7 w-7 text-text-muted" aria-hidden="true" />
                   </div>
                   <h3 className="mb-2 text-[18px] font-bold text-text">No payouts yet</h3>
-                  <p className="text-[14px] text-text-muted">Payouts are made by our team, usually at the end of the month. We will email you if we need your bank details.</p>
+                  <p className="text-[14px] text-text-muted">Payouts are made by our team, usually at the end of the month. Add your bank or UPI details under Payment details so we can pay you.</p>
                 </div>
               ) : (
                 <div className="space-y-2">
+                  {receiptError ? <p role="alert" className="rounded-md border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)] p-3 text-[13px] font-medium text-[var(--status-danger-fg)]">{receiptError}</p> : null}
                   {payouts.map((payout) => {
                     const st = PAYOUT_STATUS[payout.status] || PAYOUT_STATUS.PENDING;
+                    const when = payout.status === "PAID" && payout.paidAt ? payout.paidAt : payout.createdAt;
                     return (
-                      <div key={payout.id} className="flex items-center gap-4 rounded-lg border border-border bg-surface-inset p-3.5">
+                      <div key={payout.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-border bg-surface-inset p-3.5">
                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${st.box}`}>
                           <st.icon className="h-5 w-5" aria-hidden="true" />
                         </div>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 basis-48">
                           <div className="lm-figure mb-0.5 truncate text-[16px] font-bold text-text">
                             {formatCurrency(payout.amount)}
                           </div>
                           <div className="text-[12px] text-text-muted font-medium">
-                            {new Date(payout.periodStart).toLocaleDateString("en-IN", { month: "short", day: "numeric" })} –{" "}
-                            {new Date(payout.periodEnd).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
+                            {payout.reference ? <span className="lm-figure">{payout.reference}</span> : null}
+                            {payout.reference && payout.method ? " · " : null}
+                            {payout.method}
+                            {payout.destination ? ` · ${payout.destination}` : ""}
                           </div>
+                          {payout.utr ? <div className="text-[12px] text-text-muted">Reference (UTR): <span className="lm-figure font-medium text-text">{payout.utr}</span></div> : null}
+                          {payout.failureReason ? <div className="text-[12px] text-[var(--status-danger-fg)]">{payout.failureReason}</div> : null}
                         </div>
                         <div className="flex flex-col items-end gap-1 shrink-0">
                           <span className="lm-status" data-tone={st.tone}>
                             {st.label}
                           </span>
                           <div className="text-[12px] font-medium text-text-muted">
-                            {new Date(payout.createdAt).toLocaleDateString("en-IN")}
+                            {new Date(when).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                           </div>
                         </div>
+                        {payout.receiptAvailable ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleDownloadReceipt(payout.id, payout.reference)}
+                            disabled={downloadingReceiptId === payout.id}
+                            aria-label={`Download receipt for payout of ${formatCurrency(payout.amount)}`}
+                          >
+                            <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                            {downloadingReceiptId === payout.id ? "Preparing…" : "Receipt"}
+                          </Button>
+                        ) : null}
                       </div>
                     );
                   })}
@@ -383,6 +464,10 @@ export default function TeacherEarnings() {
               )}
             </CardContent>
           </Card>
+        </div>
+      ) : activeTab === "payment" ? (
+        <div role="tabpanel" id={tabPanelId("earnings", "payment")} aria-labelledby={tabId("earnings", "payment")}>
+          <PaymentDetailsPanel />
         </div>
       ) : (
         <div className="space-y-6" role="tabpanel" id={tabPanelId("earnings", "wallet")} aria-labelledby={tabId("earnings", "wallet")}>
