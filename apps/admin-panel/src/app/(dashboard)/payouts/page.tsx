@@ -178,8 +178,8 @@ export default async function PayoutsPage(props: { searchParams: Promise<Record<
 
         {filtered ? (
           <dl className="flex flex-wrap gap-x-8 gap-y-1 border-b border-[var(--lm-line)] px-5 py-3 text-[12px]">
-            {PAYOUT_STATUSES.filter((s) => report.summary[s].count > 0).map((s) => (
-              <div key={s} className="flex items-center gap-2"><dt><StatusBadge status={s} /></dt><dd className="tabular-nums text-[var(--lm-muted)]">{report.summary[s].count} · {rupees(report.summary[s].amount)}</dd></div>
+            {Object.entries(report.summary).filter(([, v]) => v.count > 0).map(([s, v]) => (
+              <div key={s} className="flex items-center gap-2"><dt><StatusBadge status={s} /></dt><dd className="tabular-nums text-[var(--lm-muted)]">{v.count} · {rupees(v.amount)}</dd></div>
             ))}
           </dl>
         ) : null}
