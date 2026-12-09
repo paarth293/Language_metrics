@@ -4,7 +4,7 @@ import { readSession } from "./session";
 import { permissionsForRole } from "./permissions";
 import { hasPermission, type SessionUser } from "./rbac";
 import type { Permission } from "./permissions";
-import { TWO_FACTOR_REQUIRED_MESSAGE, twoFactorRequired } from "./two-factor";
+import { TWO_FACTOR_REQUIRED_MESSAGE, twoFactorRequired, usesEmailTwoFactor } from "./two-factor";
 
 export type ApiAuth =
   | { ok: true; admin: SessionUser }
@@ -69,7 +69,7 @@ export async function requireApiAdmin(
   }
 
   // Mandatory 2FA (lib/two-factor.ts): a password-only session can do nothing here.
-  if (twoFactorRequired() && !admin.user?.totpEnabled) {
+  if (twoFactorRequired() && !admin.user?.totpEnabled && !usesEmailTwoFactor(admin.email)) {
     return {
       ok: false,
       response: NextResponse.json({ message: TWO_FACTOR_REQUIRED_MESSAGE, code: "2FA_SETUP_REQUIRED" }, { status: 403 }),
