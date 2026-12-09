@@ -39,8 +39,7 @@ export default function AuthenticatedLayout({
 }) {
   return (
     <AppShell navItems={studentNavItems} requiredRole="STUDENT">
-      {/* No reschedule route on this app, so the Reschedule action stays hidden. */}
-      <PortalProvider basePath="/student" fetchImpl={portalFetch}>
+      <PortalProvider basePath="/student" fetchImpl={portalFetch} reschedule>
         {children}
       </PortalProvider>
     </AppShell>

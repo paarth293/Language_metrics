@@ -113,7 +113,9 @@ def test_login_rejects_cross_origin_request():
 
 if __name__ == "__main__":
     try:
-        requests.get(TARGET, timeout=5)
+        # A dev server compiles the page on first request, which can take well
+        # over five seconds on a cold CI runner, so this probe is allowed to be slow.
+        requests.get(TARGET, timeout=60)
     except requests.exceptions.ConnectionError:
         print(f"[SKIP] No server reachable at {TARGET}. Start it with `npm run dev -w admin-panel` and re-run.")
         sys.exit(3)

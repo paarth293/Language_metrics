@@ -52,7 +52,8 @@ describe("GET /api/teachers/schedule (list mode)", () => {
       type: true,
       student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true } },
       sessions: {
-        select: { id: true, status: true, scheduledStart: true, scheduledEnd: true },
+        // billing.status is the payment state the Sessions page shows.
+        select: { id: true, status: true, scheduledStart: true, scheduledEnd: true, billing: { select: { status: true } } },
         orderBy: { scheduledStart: "asc" },
       },
     });

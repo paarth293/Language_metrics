@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, CalendarPlus, CalendarX2, CheckCircle2, History, Loader2, Star, Video, XCircle } from "lucide-react";
@@ -574,8 +574,7 @@ function CancelDialog({ booking, onClose, fetchImpl, now }: { booking: Booking |
   );
 }
 
-/** Offsets the reschedule route accepts: within an hour either side, in 15-minute steps. */
-const OFFSETS = [-60, -45, -30, -15, 15, 30, 45, 60];
+type RescheduleOption = { startAt: string; endAt: string; offsetMinutes: number; available: boolean };
 
 function RescheduleDialog({
   target,
@@ -588,10 +587,38 @@ function RescheduleDialog({
   fetchImpl: typeof fetch;
   now: number;
 }) {
-  const [choice, setChoice] = useState<number | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [options, setOptions] = useState<RescheduleOption[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const original = target ? new Date(target.session.scheduledStart) : null;
+  const sessionId = target?.session.id ?? null;
+
+  // Which times the teacher is actually free for comes from the server, the
+  // same engine the move itself is checked against, so every time offered
+  // here is one the move will accept.
+  useEffect(() => {
+    if (!sessionId) return;
+    let live = true;
+    /* eslint-disable react-hooks/set-state-in-effect -- reset and load when a
+       different class is opened; there is nothing to derive this from. */
+    setOptions(null);
+    setLoadError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    fetchImpl(`/api/students/classes/${sessionId}/reschedule-options`, { credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(await errorFrom(res, "Couldn’t load the open times"));
+        return (await res.json()) as { options: RescheduleOption[] };
+      })
+      .then((body) => live && setOptions(body.options))
+      .catch((err) => live && setLoadError(err instanceof Error ? err.message : "Couldn’t load the open times"));
+    return () => {
+      live = false;
+    };
+  }, [sessionId, fetchImpl]);
+
+  const open = (options ?? []).filter((o) => o.available && new Date(o.startAt).getTime() > now);
 
   const close = () => {
     setChoice(null);
@@ -608,9 +635,8 @@ function RescheduleDialog({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        // A full ISO timestamp: the route parses it with `new Date()`, and a
-        // bare datetime-local value would be read in the server's time zone.
-        body: JSON.stringify({ newStartTime: new Date(original.getTime() + choice * MINUTE).toISOString() }),
+        // A full ISO timestamp, so the server never reads it in its own zone.
+        body: JSON.stringify({ newStartTime: choice }),
       });
       if (!res.ok) throw new Error(await errorFrom(res, "Failed to reschedule booking"));
       invalidateResource("/api/students/classes");
@@ -638,34 +664,45 @@ function RescheduleDialog({
         target && original ? (
           <>
             Booked {dayPhrase(original, now)} at <span className="font-semibold text-text">{clock(original)}</span> with {target.booking.teacher}. You can move it
-            up to an hour either way, if the teacher is free.
+            up to an hour either way, to a time the teacher is free.
           </>
         ) : null
       }
     >
-      {original && (
+      {original && options === null && !loadError && (
+        <div className="grid grid-cols-4 gap-2" aria-busy="true" aria-label="Loading open times">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-12 rounded-lg" />
+          ))}
+        </div>
+      )}
+      {loadError && <InlineError>{loadError}</InlineError>}
+      {options !== null && open.length === 0 && (
+        <p className="rounded-lg border border-border bg-surface-inset px-4 py-3 text-[13px] leading-relaxed text-text-muted">
+          The teacher has no other open time within an hour of this class. Cancel it from the list if you need a different day.
+        </p>
+      )}
+      {open.length > 0 && (
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="New start time">
-          {OFFSETS.map((offset) => {
-            const t = new Date(original.getTime() + offset * MINUTE);
-            const past = t.getTime() <= now;
-            const selected = choice === offset;
+          {open.map((o) => {
+            const selected = choice === o.startAt;
             return (
               <button
-                key={offset}
+                key={o.startAt}
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                disabled={past || busy}
-                onClick={() => setChoice(offset)}
+                disabled={busy}
+                onClick={() => setChoice(o.startAt)}
                 className={cn(
                   "flex flex-col items-center rounded-lg border py-2 transition-colors focus-ring disabled:cursor-not-allowed disabled:opacity-40",
                   selected ? "border-brand bg-brand text-brand-on dark:text-navy" : "border-border bg-surface hover:border-border-strong"
                 )}
               >
-                <span className="text-[13px] font-bold tabular-nums">{clock(t)}</span>
+                <span className="text-[13px] font-bold tabular-nums">{clock(new Date(o.startAt))}</span>
                 <span className={cn("text-[10px]", selected ? "opacity-80" : "text-text-subtle")}>
-                  {offset > 0 ? "+" : "−"}
-                  {Math.abs(offset)} min
+                  {o.offsetMinutes > 0 ? "+" : "−"}
+                  {Math.abs(o.offsetMinutes)} min
                 </span>
               </button>
             );

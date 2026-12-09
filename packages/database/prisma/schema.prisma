@@ -70,6 +70,7 @@ model StudentProfile {
   /// accounts created before DOB collection can be asked for it on login.
   dateOfBirth        DateTime?     @db.Date
   bookings           Booking[]
+  slotReservations   SlotReservation[]
   reviews            Review[]
   sessionBillings    SessionBilling[]
   preferredCurrency  String        @default("INR")
@@ -107,6 +108,9 @@ model TeacherProfile {
   billingState       String?
   billingCountry     String?
   availability       AvailabilitySlot[]
+  schedulePreference TeacherSchedulePreference?
+  availabilityExceptions AvailabilityException[]
+  slotReservations   SlotReservation[]
   bookings           Booking[]
   interviews         Interview[]
   payouts            Payout[]
@@ -213,6 +217,144 @@ model AvailabilitySlot {
   teacher   TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
 
   @@index([teacherId, dayOfWeek])
+}
+
+/// How a teacher wants their bookable slots generated from their weekly
+/// AvailabilitySlot rows. One row per teacher; a teacher with no row gets the
+/// column defaults (see DEFAULT_SCHEDULE_PREFERENCES in @repo/live-classes).
+/// RLS: Owner read/write. Student no direct access (slots are served by the API).
+model TeacherSchedulePreference {
+  teacherId           String         @id @db.Uuid
+  /// Length of an hourly/course class. A demo is always DEMO_CLASS_MINUTES.
+  classMinutes        Int            @default(60)
+  /// Gap between the starts of consecutive slots. Never less than the class
+  /// length plus the buffer, so generated slots cannot overlap each other.
+  slotIntervalMinutes Int            @default(60)
+  /// Rest time kept clear before and after every booked class.
+  bufferMinutes       Int            @default(0)
+  /// A slot must start at least this long after "now".
+  minNoticeMinutes    Int            @default(120)
+  /// A slot may start at most this many days ahead.
+  maxAdvanceDays      Int            @default(60)
+  /// Cap on classes starting on one teacher-local day; null means no cap.
+  maxBookingsPerDay   Int?
+  updatedAt           DateTime       @updatedAt
+  teacher             TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+}
+
+enum AvailabilityExceptionKind {
+  /// Remove time on a date: the whole day (no minutes) or one interval.
+  BLOCK
+  /// Add an interval on a date, on top of the weekly schedule.
+  EXTRA
+  /// Replace the weekly schedule for a date with the ONLY intervals given.
+  ONLY
+}
+
+/// A one-off change to a single teacher-local calendar date. The recurring
+/// AvailabilitySlot rows are never edited to express a holiday or a one-day
+/// change. Rules, applied in this order for each date: ONLY intervals (if any)
+/// replace the weekly ones; EXTRA intervals are added; BLOCK always wins.
+/// RLS: Owner read/write. Student no direct access.
+model AvailabilityException {
+  id          String                    @id @default(uuid()) @db.Uuid
+  teacherId   String                    @db.Uuid
+  /// Calendar date in the teacher's own time zone.
+  date        DateTime                  @db.Date
+  kind        AvailabilityExceptionKind
+  /// Minutes after local midnight. Both null on a BLOCK means the whole day.
+  startMinute Int?
+  endMinute   Int?
+  /// HOLIDAY, LEAVE or OTHER. Display only.
+  reason      String?
+  note        String?
+  createdAt   DateTime                  @default(now())
+  teacher     TeacherProfile            @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+
+  @@index([teacherId, date])
+}
+
+enum SlotReservationStatus {
+  /// Held for a student who has not paid yet; expires at expiresAt.
+  HELD
+  /// Paid for: tied to a ClassSession and still occupying the slot.
+  CONFIRMED
+  /// Given back (student left, class cancelled, superseded, rescheduled away).
+  RELEASED
+  /// A hold that ran out of time.
+  EXPIRED
+}
+
+/// A teacher's time that is spoken for. HELD rows are the temporary
+/// reservation made before payment; CONFIRMED rows mirror a scheduled class.
+/// The database refuses two HELD/CONFIRMED rows for one teacher whose time
+/// ranges overlap (exclusion constraint in the migration), so a double booking
+/// is impossible even if application code is wrong.
+/// RLS: Participants read. Service role writes.
+model SlotReservation {
+  id             String                @id @default(uuid()) @db.Uuid
+  teacherId      String                @db.Uuid
+  studentId      String                @db.Uuid
+  startAt        DateTime
+  endAt          DateTime
+  bookingType    BookingType
+  /// The TeacherRate being booked; null for a demo.
+  rateId         String?               @db.Uuid
+  durationMinutes Int
+  /// Coins quoted when the hold was made. Informational: the price is
+  /// recomputed from the rate when the booking is confirmed.
+  quotedCoins    Int
+  status         SlotReservationStatus @default(HELD)
+  expiresAt      DateTime
+  /// Client-supplied key. (studentId, idempotencyKey) is unique, so a retried
+  /// request returns the same reservation instead of creating another.
+  idempotencyKey String
+  studentTimeZone String?
+  bookingId      String?               @db.Uuid
+  sessionId      String?               @unique @db.Uuid
+  confirmedAt    DateTime?
+  releasedAt     DateTime?
+  releaseReason  String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  teacher        TeacherProfile        @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  student        StudentProfile        @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@unique([studentId, idempotencyKey])
+  @@index([teacherId, status, startAt])
+  @@index([status, expiresAt])
+  @@index([studentId, status])
+}
+
+enum ScheduleEventKind {
+  RESERVED
+  CONFIRMED
+  RELEASED
+  EXPIRED
+  CANCELLED
+  RESCHEDULED
+}
+
+/// Append-only history of what happened to a slot, for support and disputes.
+/// No foreign keys on purpose: history must outlive the rows it describes.
+model BookingScheduleEvent {
+  id            String            @id @default(uuid()) @db.Uuid
+  kind          ScheduleEventKind
+  teacherId     String            @db.Uuid
+  studentId     String?           @db.Uuid
+  reservationId String?           @db.Uuid
+  bookingId     String?           @db.Uuid
+  sessionId     String?           @db.Uuid
+  fromStart     DateTime?
+  toStart       DateTime?
+  /// STUDENT, TEACHER, SYSTEM or ADMIN.
+  actor         String
+  detail        String?
+  createdAt     DateTime          @default(now())
+
+  @@index([teacherId, createdAt(sort: Desc)])
+  @@index([sessionId])
+  @@index([reservationId])
 }
 
 /// RLS: Public read. Owner write.

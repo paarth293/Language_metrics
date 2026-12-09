@@ -1,23 +1,30 @@
 /**
  * POST /api/students/classes/[id]/reschedule
  *
- * Thin wrapper over `rescheduleClass` in @repo/live-classes, which checks the
- * move under the teacher's calendar lock and measures the 1-hour window from
- * the originally booked time.
+ * Thin wrapper over `rescheduleClass` in @repo/live-classes: the move is
+ * checked by the availability engine under the teacher's calendar lock, the
+ * window is measured from the originally booked time, and the new slot is
+ * claimed and the old one released in one transaction.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { invalidateCache } from "@/lib/api-cache";
-import { BookingError, rescheduleClass } from "@repo/live-classes";
+import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
+import { requestLogger } from "@repo/logger";
+import { bookingErrorResponse, rescheduleClass } from "@repo/live-classes";
 
 export const runtime = "nodejs";
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth(request, "STUDENT");
   if (auth.error) return auth.error;
+
+  if (exceedsMaxBodySize(request)) {
+    return NextResponse.json({ error: "Request body too large." }, { status: 413 });
+  }
+  if (await rateLimitRedis(auth.user.sub, "reschedule-class", { windowMs: 60_000, max: 10 })) {
+    return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
+  }
 
   try {
     const { id } = await params;
@@ -35,16 +42,16 @@ export async function POST(
       newStart: new Date(newStartStr),
     });
 
-    invalidateCache("dashboard:");
+    void invalidateCache("dashboard:");
+    void invalidateCache("availability:");
     return NextResponse.json({ message: "Class rescheduled successfully." }, { status: 200 });
   } catch (error) {
-    if (error instanceof BookingError) {
-      return NextResponse.json({ error: error.message }, { status: error.httpStatus });
-    }
+    const known = bookingErrorResponse(error);
+    if (known) return NextResponse.json(known.body, { status: known.status });
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
     }
-    console.error("Reschedule error:", error);
+    requestLogger(request).error("Reschedule error", { error });
     return NextResponse.json({ error: "Failed to reschedule class." }, { status: 500 });
   }
 }
