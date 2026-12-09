@@ -15,6 +15,7 @@ import {
   FileText,
   XCircle,
 } from "lucide-react";
+import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -23,7 +24,8 @@ import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
-import { formatCoins, formatRupees, formatRupeesExact } from "@/lib/format";
+import { formatCoinRupees, formatCoins, formatRupeesExact } from "@/lib/format";
+import { EarningsHistoryPanel } from "@/components/earnings/EarningsHistoryPanel";
 
 type EarningsData = {
   summary: {
@@ -34,6 +36,15 @@ type EarningsData = {
     thisMonth: { earnings: number; classes: number };
     thisWeek: { earnings: number; classes: number };
     today: { earnings: number; classes: number };
+  };
+  /** Ledger balances. Optional so an older cached response still renders. */
+  balances?: {
+    totalEarned: number;
+    pending: number;
+    available: number;
+    paidOut: number;
+    overpaid: number;
+    upcoming: { classes: number; gross: number; commission: number; teacher: number };
   };
   payouts: Array<{
     id: string;
@@ -81,7 +92,8 @@ type TeacherInvoiceItem = {
   createdAt: string;
 };
 
-const formatCurrency = formatRupees;
+// Earnings, commission and payouts are stored in coins (1 coin = ₹1), not paise.
+const formatCurrency = formatCoinRupees;
 
 const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; color: string; badge: "warning" | "info" | "success" | "danger" }> = {
   PENDING: { label: "Pending", icon: Clock, color: "text-warning", badge: "warning" },
@@ -98,7 +110,9 @@ export default function TeacherEarnings() {
 
   // Two independent keys rather than one combined fetch: the wallet can fail
   // or refresh on its own without taking the earnings panels down with it.
-  const earningsResource = useJsonResource<EarningsData>("/api/teachers/earnings", { staleMs: 30_000 });
+  // Minutes east of UTC, so today / this week / this month begin at the teacher's midnight.
+  const tz = React.useMemo(() => -new Date().getTimezoneOffset(), []);
+  const earningsResource = useJsonResource<EarningsData>(`/api/teachers/earnings?tz=${tz}`, { staleMs: 30_000 });
   const walletResource = useJsonResource<WalletData>("/api/teachers/wallet", { staleMs: 30_000 });
   const invoicesResource = useJsonResource<{ invoices: TeacherInvoiceItem[] }>("/api/invoices", { staleMs: 30_000 });
   const earnings = earningsResource.data;
@@ -205,7 +219,7 @@ export default function TeacherEarnings() {
     );
   }
 
-  const { summary, payouts } = earnings;
+  const { summary, payouts, balances } = earnings;
 
   return (
     <div className="space-y-6 pb-16 h-full flex flex-col">
@@ -280,20 +294,51 @@ export default function TeacherEarnings() {
               </CardContent>
             </Card>
 
-            {/* Net after commission */}
+            {/* What can actually be withdrawn */}
             <Card className="border border-border/50 shadow-sm bg-trust/5 hover:border-trust/30 transition-colors">
               <CardContent className="p-5 flex flex-col justify-center h-full text-center">
                 <div className="w-10 h-10 rounded-full bg-trust/10 flex items-center justify-center mx-auto mb-3">
                   <TrendingUp className="w-5 h-5 text-trust" />
                 </div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-trust/80 mb-1">You Receive</div>
-                <div className="text-[28px] font-display font-bold text-text leading-tight">{formatCurrency(summary.totalEarnings)}</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-trust/80 mb-1">Available to withdraw</div>
+                <div className="text-[28px] font-display font-bold text-text leading-tight">{formatCurrency(balances?.available ?? 0)}</div>
                 <div className="text-[12px] text-text-muted mt-2 font-medium bg-surface px-2 py-1 rounded-md mx-auto border border-border/50">
-                  Net earnings
+                  After the {PLATFORM_COMMISSION_PCT}% platform fee
                 </div>
               </CardContent>
             </Card>
           </div>
+
+          {/* Where the rest of the money is: held, expected, or already paid */}
+          {balances && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Card className="border border-border/50 shadow-sm">
+                <CardContent className="p-5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-text-subtle mb-1">Pending earnings</div>
+                  <div className="text-[24px] font-display font-bold text-text">{formatCurrency(balances.pending)}</div>
+                  <p className="text-[12px] text-text-muted mt-1">Earned from taught classes; released after a short hold.</p>
+                </CardContent>
+              </Card>
+              <Card className="border border-border/50 shadow-sm">
+                <CardContent className="p-5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-text-subtle mb-1">Upcoming class earnings</div>
+                  <div className="text-[24px] font-display font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
+                  <p className="text-[12px] text-text-muted mt-1">
+                    Expected from {balances.upcoming.classes} paid {balances.upcoming.classes === 1 ? "class" : "classes"}. Not earned until taught.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border border-border/50 shadow-sm">
+                <CardContent className="p-5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-text-subtle mb-1">Paid out</div>
+                  <div className="text-[24px] font-display font-bold text-text">{formatCurrency(balances.paidOut)}</div>
+                  <p className="text-[12px] text-text-muted mt-1">Total sent to you so far.</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          <EarningsHistoryPanel />
 
           {/* Payout History */}
           <Card className="border border-border/50 shadow-sm">
