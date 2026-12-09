@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { hasPermission } from "@/lib/rbac";
 import InviteAdminPanel from "./invite-admin-panel";
@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/format";
 export const dynamic = 'force-dynamic';
 
 export default async function AdminUsersPage() {
-  const admin = await requireAdmin();
+  const admin = await requirePagePermission("admin-users:manage");
   const admins = await db.adminUser.findMany({ orderBy: { createdAt: "desc" } });
 
   const cardStyle = { background: "var(--lm-surface)", border: "1px solid var(--border-strong)" };
