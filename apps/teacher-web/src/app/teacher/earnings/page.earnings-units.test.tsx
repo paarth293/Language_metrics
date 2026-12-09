@@ -67,7 +67,7 @@ describe("earnings tab: amounts are coins (₹1 each), not paise", () => {
 
   it("separates available, pending, upcoming and paid-out money", () => {
     render(<EarningsPage />);
-    expect(within(cardLabel("Available to withdraw")!.parentElement!).getByText("₹350")).toBeTruthy();
+    expect(within(cardLabel("Ready for payout")!.parentElement!).getByText("₹350")).toBeTruthy();
     expect(cardLabel("Pending earnings")).toBeTruthy();
     expect(screen.getByText("Upcoming class earnings")).toBeTruthy();
     expect(screen.getByText("₹1,050")).toBeTruthy();
@@ -91,8 +91,8 @@ describe("earnings tab: amounts are coins (₹1 each), not paise", () => {
     void _omit;
     mocks.resources["/api/teachers/earnings"] = resource(legacy);
     render(<EarningsPage />);
-    expect(cardLabel("Available to withdraw")).toBeTruthy();
-    expect(within(cardLabel("Available to withdraw")!.parentElement!).getByText("₹0")).toBeTruthy();
+    expect(cardLabel("Ready for payout")).toBeTruthy();
+    expect(within(cardLabel("Ready for payout")!.parentElement!).getByText("₹0")).toBeTruthy();
     // The pending card is hidden, but its filter option remains.
     expect(cardLabel("Pending earnings")).toBeUndefined();
   });
