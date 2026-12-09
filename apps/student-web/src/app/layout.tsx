@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Caveat } from "next/font/google";
+import { Manrope } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-client";
@@ -34,13 +34,6 @@ const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-manrope",
   weight: ["300", "400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-script",
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -108,7 +101,7 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${fraunces.variable} ${manrope.variable} ${caveat.variable}`}
+      className={`${fraunces.variable} ${manrope.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

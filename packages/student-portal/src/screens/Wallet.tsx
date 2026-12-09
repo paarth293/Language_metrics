@@ -17,7 +17,7 @@ import {
   SlidersHorizontal,
   Unlock,
 } from "lucide-react";
-import { COIN_PACKAGES } from "@repo/api-contracts";
+import { COIN_PACKAGES } from "@repo/api-contracts/coin-packages";
 import { useJsonResource } from "@repo/ui/useResource";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { Button } from "@repo/ui/Button";
