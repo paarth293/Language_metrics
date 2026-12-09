@@ -123,7 +123,7 @@ export async function GET(request: Request) {
         type: true,
         student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true } },
         sessions: {
-          select: { id: true, status: true, scheduledStart: true, scheduledEnd: true },
+          select: { id: true, status: true, scheduledStart: true, scheduledEnd: true, billing: { select: { status: true } } },
           orderBy: { scheduledStart: "asc" },
         },
       },
@@ -147,6 +147,10 @@ export async function GET(request: Request) {
           status: nextSession.status,
           scheduledStart: nextSession.scheduledStart,
           scheduledEnd: nextSession.scheduledEnd,
+          // HELD: the student's coins are reserved for this class; SETTLED: paid out
+          // for the minutes taught; REFUNDED: given back. Older classes with no
+          // billing row were paid up front.
+          paymentStatus: nextSession.billing?.status ?? "PAID",
           joinOpensAt: joinWindow.opensAt,
           joinClosesAt: joinWindow.closesAt,
         } : null,
