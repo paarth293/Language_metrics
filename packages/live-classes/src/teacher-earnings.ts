@@ -13,13 +13,14 @@
  *   - Gross = what the student was charged for the class; the platform keeps
  *     `commissionPct` of it and the teacher the rest. The three are stored
  *     separately so any total can be re-derived.
- *   - An earning is PENDING until `availableAt` (settlement + hold), then
+ *   - An earning is PENDING until `availableAt` (the moment it settled, so in
+ *     practice available at once; an admin decides when to pay it), then
  *     AVAILABLE, and only AVAILABLE money can be paid out.
  *   - History is never edited. A re-settle for a different amount, a refund or
  *     a dispute writes a REVERSAL / ADJUSTMENT row that points at the original.
  */
 import { db, type Tx } from "@repo/database";
-import { TEACHER_EARNING_HOLD_HOURS, splitRevenue } from "@repo/api-contracts";
+import { splitRevenue, teacherEarningReleaseAt } from "@repo/api-contracts";
 
 export type LedgerSource = "SETTLEMENT" | "RECONCILIATION" | "ADMIN";
 
@@ -47,8 +48,9 @@ export interface ClassEarningResult {
   delta: number;
 }
 
+/** Available the moment the class settles; see `teacherEarningReleaseAt`. */
 export function earningAvailableAt(settledAt: Date): Date {
-  return new Date(settledAt.getTime() + TEACHER_EARNING_HOLD_HOURS * 3_600_000);
+  return teacherEarningReleaseAt(settledAt);
 }
 
 /** Take the class session's row lock so concurrent syncs for it queue up. */
