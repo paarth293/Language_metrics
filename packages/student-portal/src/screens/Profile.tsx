@@ -195,7 +195,7 @@ export function ProfileScreen() {
                 </span>
               )}
             </p>
-            <p className="mt-2 text-[12px] text-cream/50">Member since {memberSince}</p>
+            <p className="mt-2 text-[12px] text-cream/75">Member since {memberSince}</p>
           </div>
           <dl className="grid grid-cols-3 gap-2 sm:gap-3">
             {[
@@ -483,7 +483,7 @@ function PasswordSection() {
             const ok = r.test(next);
             return (
               <li key={r.label} className={cn("flex items-center gap-1.5 text-[12px] transition-colors", ok ? "text-trust" : "text-text-subtle")}>
-                <span className={cn("flex h-4 w-4 items-center justify-center rounded-full border", ok ? "border-trust bg-trust text-white" : "border-border-strong")}>
+                <span className={cn("flex h-4 w-4 items-center justify-center rounded-full border", ok ? "border-trust bg-trust text-trust-on" : "border-border-strong")}>
                   {ok && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
                 </span>
                 {r.label}

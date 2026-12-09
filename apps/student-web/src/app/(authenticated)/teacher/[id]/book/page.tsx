@@ -3,10 +3,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Loader2, Wallet, Clock, AlertCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, Wallet, Clock } from "lucide-react";
 import { formatMoney } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
+import { InlineError, Panel } from "@repo/student-portal";
+import { Button } from "@/components/ui/Button";
 
 interface Rate {
   id: string;
@@ -126,7 +128,7 @@ export default function BookClassPage() {
   // later just enables the button.
   if (teacherResource.isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex items-center justify-center min-h-[60vh]" role="status" aria-label="Loading">
         <Loader2 className="w-8 h-8 text-brand animate-spin" />
       </div>
     );
@@ -135,29 +137,23 @@ export default function BookClassPage() {
   if (success) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="max-w-md w-full text-center p-8 rounded-2xl border border-border bg-white">
-          <div className="w-16 h-16 rounded-2xl bg-trust/10 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle2 className="w-8 h-8 text-trust" />
+        <Panel className="w-full max-w-md p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-trust/10">
+            <CheckCircle2 className="h-7 w-7 text-trust" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-text mb-2">Class Booked!</h1>
-          <p className="text-text-muted mb-6">
+          <h1 className="lm-page-title mb-2">Class booked</h1>
+          <p className="mb-6 text-[13px] leading-relaxed text-text-muted">
             Your class with {teacher?.name} has been confirmed. Check your schedule for details.
           </p>
-          <div className="flex flex-col gap-3">
-            <Link
-              href="/classes"
-              className="w-full py-3 rounded-xl bg-navy text-white font-medium text-sm text-center hover:bg-navy-2 transition-all"
-            >
-              View My Classes
-            </Link>
-            <Link
-              href="/dashboard"
-              className="text-sm text-brand hover:underline"
-            >
-              Back to Dashboard
-            </Link>
+          <div className="flex flex-col gap-2">
+            <Button asChild size="lg" className="w-full">
+              <Link href="/classes">View my classes</Link>
+            </Button>
+            <Button asChild variant="ghost" size="lg" className="w-full">
+              <Link href="/dashboard">Back to dashboard</Link>
+            </Button>
           </div>
-        </div>
+        </Panel>
       </div>
     );
   }
@@ -169,42 +165,56 @@ export default function BookClassPage() {
   // Nothing to book against: say so rather than rendering an empty form.
   if (!teacher) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
-          <p className="text-text-muted mb-4">
-            {teacherResource.error ? "Couldn’t load this teacher." : "Teacher not found"}
-          </p>
-          <Link href="/discover" className="text-brand hover:underline">
-            Back to Discover
-          </Link>
+          <h1 className="mb-1 text-[17px] font-bold text-text">
+            {teacherResource.error ? "Couldn’t load this teacher" : "Teacher not found"}
+          </h1>
+          <p className="mb-4 text-[13px] text-text-muted">Go back to the list and pick another teacher.</p>
+          <Button asChild variant="outline">
+            <Link href="/discover">Back to Discover</Link>
+          </Button>
         </div>
       </div>
     );
   }
 
+  const optionClass = (state: "selected" | "idle" | "disabled") =>
+    `flex items-center justify-between gap-3 rounded-lg border-2 p-4 transition-colors focus-within:ring-2 focus-within:ring-brand/40 ${
+      state === "selected"
+        ? "cursor-pointer border-brand bg-brand/[0.07]"
+        : state === "disabled"
+          ? "cursor-not-allowed border-border bg-surface-inset"
+          : "cursor-pointer border-border-strong bg-surface hover:border-brand/60"
+    }`;
+
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="mx-auto max-w-2xl space-y-5">
       <Link
         href={`/teacher/${teacherId}`}
-        className="inline-flex items-center gap-2 text-sm text-text-muted hover:text-text transition-colors"
+        className="inline-flex min-h-8 items-center gap-2 text-[13px] font-medium text-text-muted transition-colors hover:text-text focus-ring rounded-md"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Profile
+        <ArrowLeft className="h-4 w-4" /> Back to profile
       </Link>
 
-      <div className="rounded-2xl border border-border bg-white p-8">
-        <h1 className="font-display text-2xl font-bold text-text mb-2">Book a Class</h1>
-        <p className="text-text-muted mb-6">
-          Book a class with <strong>{teacher?.name}</strong> ({teacher?.language || "Language Teacher"})
+      <Panel className="p-6 md:p-8">
+        <h1 className="lm-page-title">Book a class</h1>
+        <p className="mb-6 mt-1.5 text-[13px] text-text-muted">
+          Book a class with <strong className="font-semibold text-text">{teacher?.name}</strong> (
+          {teacher?.language || "Language Teacher"})
         </p>
 
         {/* Start Time Selection */}
-        <div className="space-y-3 mb-6">
-          <label className="text-sm font-medium text-text">Select Start Time</label>
-          <div className="flex items-center gap-2 p-3 rounded-xl border border-border focus-within:border-brand/50 transition-colors">
-            <Clock className="w-5 h-5 text-text-muted" />
+        <div className="mb-6 space-y-2">
+          <label htmlFor="book-start" className="text-[13px] font-semibold text-text">
+            Select start time
+          </label>
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-inset p-3 transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/35">
+            <Clock className="h-5 w-5 shrink-0 text-text-muted" />
             <input
+              id="book-start"
               type="datetime-local"
-              className="w-full bg-transparent outline-none text-text"
+              className="w-full min-w-0 bg-transparent text-[14px] text-text outline-none"
               value={slotStart}
               onChange={(e) => setSlotStart(e.target.value)}
               min={new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
@@ -213,18 +223,10 @@ export default function BookClassPage() {
         </div>
 
         {/* Rate Selection */}
-        <div className="space-y-3 mb-6">
-          <label className="text-sm font-medium text-text">Choose a Class</label>
+        <fieldset className="mb-6 space-y-2.5">
+          <legend className="mb-2 text-[13px] font-semibold text-text">Choose a class</legend>
           {demo && (
-            <label
-              className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
-                !demo.available
-                  ? "border-border opacity-50 cursor-not-allowed"
-                  : selectedRate === DEMO
-                    ? "border-brand bg-brand/5 cursor-pointer"
-                    : "border-border hover:border-brand/50 cursor-pointer"
-              }`}
-            >
+            <label className={optionClass(!demo.available ? "disabled" : selectedRate === DEMO ? "selected" : "idle")}>
               <div className="flex items-center gap-3">
                 <input
                   type="radio"
@@ -233,31 +235,24 @@ export default function BookClassPage() {
                   checked={selectedRate === DEMO}
                   disabled={!demo.available}
                   onChange={() => setSelectedRate(DEMO)}
-                  className="accent-brand"
+                  className="h-4 w-4 accent-brand"
                 />
                 <div>
-                  <div className="font-medium text-text">Demo class</div>
-                  <div className="text-xs text-text-muted">
+                  <div className={`text-[14px] font-semibold ${demo.available ? "text-text" : "text-text-muted"}`}>Demo class</div>
+                  <div className="text-[12px] text-text-muted">
                     {demo.available
                       ? `${demo.minutes} min · one per teacher`
                       : "Already booked with this teacher"}
                   </div>
                 </div>
               </div>
-              <div className="text-right">
-                <div className="font-bold text-brand">{demo.coins} coins</div>
+              <div className={`text-right text-[14px] font-bold tabular-nums ${demo.available ? "text-brand" : "text-text-muted"}`}>
+                {demo.coins} coins
               </div>
             </label>
           )}
           {rates.map((rate) => (
-            <label
-              key={rate.id}
-              className={`flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                selectedRate === rate.id
-                  ? "border-brand bg-brand/5"
-                  : "border-border hover:border-brand/50"
-              }`}
-            >
+            <label key={rate.id} className={optionClass(selectedRate === rate.id ? "selected" : "idle")}>
               <div className="flex items-center gap-3">
                 <input
                   type="radio"
@@ -265,58 +260,47 @@ export default function BookClassPage() {
                   value={rate.id}
                   checked={selectedRate === rate.id}
                   onChange={() => setSelectedRate(rate.id)}
-                  className="accent-brand"
+                  className="h-4 w-4 accent-brand"
                 />
                 <div>
-                  <div className="font-medium text-text capitalize">{rate.type.toLowerCase()} rate</div>
-                  <div className="text-xs text-text-muted">{rate.type === "HOURLY" ? "Per hour" : "Per course"}</div>
+                  <div className="text-[14px] font-semibold capitalize text-text">{rate.type.toLowerCase()} rate</div>
+                  <div className="text-[12px] text-text-muted">{rate.type === "HOURLY" ? "Per hour" : "Per course"}</div>
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-brand">{rate.coins ?? "—"} coins</div>
-                <div className="text-[11px] text-text-muted">≈ {formatMoney(rate.displayAmount, rate.displayCurrency)}</div>
+                <div className="text-[14px] font-bold tabular-nums text-brand">{rate.coins ?? "—"} coins</div>
+                <div className="text-[12px] text-text-muted">≈ {formatMoney(rate.displayAmount, rate.displayCurrency)}</div>
               </div>
             </label>
           ))}
-        </div>
+        </fieldset>
 
-        {/* Balance Check */}          <div className="flex items-center justify-between p-4 rounded-xl bg-surface-inset mb-6">
-          <div className="flex items-center gap-2 text-sm text-text-muted">
-            <Wallet className="w-4 h-4" /> Your balance
+        {/* Balance Check */}
+        <div className="mb-5 flex items-center justify-between rounded-lg border border-border bg-surface-inset p-4">
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+            <Wallet className="h-4 w-4" /> Your balance
           </div>
-          <span className={`font-bold ${canAfford ? "text-trust" : "text-danger"}`}>
+          <span className={`text-[15px] font-bold tabular-nums ${canAfford ? "text-trust" : "text-alert"}`}>
             {balance} coins
           </span>
         </div>
 
         {!canAfford && selectedPrice !== undefined && (
-          <div className="flex items-center gap-2 p-3 rounded-xl bg-danger/10 text-danger text-sm mb-6">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            You need {selectedPrice} coins. Top up your wallet to book.
-          </div>
+          <InlineError className="mb-5">You need {selectedPrice} coins. Top up your wallet to book.</InlineError>
         )}
 
-        {error && (
-          <div className="flex items-center gap-2 p-3 rounded-xl bg-danger/10 text-danger text-sm mb-6">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            {error}
-          </div>
-        )}
+        {error && <InlineError className="mb-5">{error}</InlineError>}
 
-        <button
+        <Button
           onClick={handleBook}
           disabled={!canAfford || booking || !selectedRate || !slotStart}
-          className="w-full py-3 rounded-xl bg-navy text-white font-medium text-sm hover:bg-navy-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          isLoading={booking}
+          size="lg"
+          className="w-full"
         >
-          {booking ? (
-            <span className="flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Booking...
-            </span>
-          ) : (
-            "Confirm Booking"
-          )}
-        </button>
-      </div>
+          {booking ? "Booking…" : "Confirm booking"}
+        </Button>
+      </Panel>
     </div>
   );
 }

@@ -139,7 +139,7 @@ export function DashboardScreen() {
             <PanelHeader
               title="Recently completed"
               action={
-                <Link href={href("/classes")} className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline">
+                <Link href={href("/classes")} className="inline-flex min-h-6 items-center gap-1 rounded-sm text-[12px] font-semibold text-brand hover:underline focus-ring">
                   History <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               }
@@ -228,7 +228,7 @@ function NextClassHero({ next, now, language }: { next?: UpcomingClass; now: num
       </div>
 
       <div className="relative mt-5 flex items-center gap-4">
-        <Avatar name={next.teacher} src={next.avatar} size="lg" tone="bg-cream/12 text-gold" className="rounded-full ring-2 ring-cream/15" />
+        <Avatar name={next.teacher} src={next.avatar} size="lg" tone="bg-cream/12 text-gold-soft" className="rounded-full ring-2 ring-cream/15" />
         <div className="min-w-0">
           <p className="truncate text-[22px] font-bold leading-tight tracking-[-0.02em]">{next.teacher}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-cream/70">
@@ -301,12 +301,18 @@ function LevelCard({ language, level }: { language: string; level: string }) {
         </div>
         <Link
           href={href("/profile")}
-          className="rounded-lg px-2 py-1 text-[12px] font-semibold text-brand transition-colors hover:bg-brand/10 focus-ring"
+          className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-[12px] font-semibold text-brand transition-colors hover:bg-brand/10 focus-ring"
         >
-          Change
+          {info.current ? "Change" : "Set level"}
         </Link>
       </div>
-      {info.description && <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{info.description}</p>}
+      {info.description ? (
+        <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{info.description}</p>
+      ) : (
+        <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
+          No level chosen yet. Pick one on your profile so teachers can pitch your classes right.
+        </p>
+      )}
       <LevelLadder language={language} value={level} className="mt-auto pt-5" />
       {nextLevel && (
         <p className="mt-3 text-[12px] text-text-subtle">
@@ -328,7 +334,7 @@ function StatsStrip({ stats }: { stats: DashboardData["stats"] }) {
       label: "Coin balance",
       value: coins(stats.coinBalance),
       helper: (
-        <Link href={href("/wallet")} className="inline-flex items-center gap-0.5 font-semibold text-brand hover:underline">
+        <Link href={href("/wallet")} className="inline-flex min-h-6 items-center gap-0.5 rounded-sm font-semibold text-brand hover:underline focus-ring">
           Top up <ArrowUpRight className="h-3 w-3" />
         </Link>
       ),
@@ -397,7 +403,7 @@ function WeekAgenda({ classes, now, language }: { classes: UpcomingClass[]; now:
         title="Your next 7 days"
         meta={classes.length ? `${plural(classes.length, "class", "classes")} booked` : undefined}
         action={
-          <Link href={href("/classes")} className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand hover:underline">
+          <Link href={href("/classes")} className="inline-flex min-h-6 items-center gap-1 rounded-sm text-[12px] font-semibold text-brand hover:underline focus-ring">
             All classes <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         }

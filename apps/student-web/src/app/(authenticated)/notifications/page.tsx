@@ -13,6 +13,7 @@ import {
   Inbox,
   X,
 } from "lucide-react";
+import { PageHeader } from "@repo/student-portal";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useJsonResource } from "@repo/ui/useResource";
@@ -41,7 +42,7 @@ type Toast = {
 const NOTIFICATION_ICONS: Record<string, { icon: typeof Bell; color: string; bg: string }> = {
   SYSTEM:              { icon: Settings,      color: "text-brand",      bg: "bg-brand/10"   },
   BOOKING_UPDATE:      { icon: Calendar,      color: "text-trust",      bg: "bg-trust/10"   },
-  PAYMENT_UPDATE:      { icon: CreditCard,    color: "text-amber-600",  bg: "bg-amber-100"  },
+  PAYMENT_UPDATE:      { icon: CreditCard,    color: "text-gold-strong", bg: "bg-action/15" },
   CHAT_MESSAGE:        { icon: MessageSquare, color: "text-brand",      bg: "bg-brand/10"   },
   VERIFICATION_UPDATE: { icon: Shield,        color: "text-trust",      bg: "bg-trust/10"   },
 };
@@ -96,7 +97,7 @@ function ToastList({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: str
           <p className="text-sm font-medium flex-1">{t.message}</p>
           <button
             onClick={() => onDismiss(t.id)}
-            className="flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity"
+            className="flex-shrink-0 rounded-md p-1 hover:bg-black/10 transition-colors focus-ring"
             aria-label="Dismiss"
           >
             <X className="w-4 h-4" />
@@ -294,36 +295,28 @@ export default function StudentNotifications() {
         {isStale && <StaleDataNotice onRetry={() => void fetchNotifications()} updatedAt={updatedAt} />}
 
         {/* ── Page header ── */}
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="lm-page-title">Notifications</h1>
-            <p className="text-text-muted mt-1">
-              {unreadCount > 0
-                ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
-                : "You're all caught up!"}
-            </p>
-          </div>
-
-          {/* Mark all read — hidden when nothing is unread */}
-          {unreadCount > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={markAllRead}
-              isLoading={markingAll}
-              className="flex items-center gap-1.5 cursor-pointer flex-shrink-0"
-            >
-              <CheckCheck className="w-4 h-4" />
-              Mark all as read
-            </Button>
-          )}
-        </div>
+        <PageHeader
+          title="Notifications"
+          description={
+            unreadCount > 0
+              ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
+              : "You're all caught up!"
+          }
+          actions={
+            unreadCount > 0 ? (
+              <Button variant="outline" size="sm" onClick={markAllRead} isLoading={markingAll} className="cursor-pointer">
+                <CheckCheck className="w-4 h-4" />
+                Mark all as read
+              </Button>
+            ) : undefined
+          }
+        />
 
         {/* ── Filter tabs ── */}
-        <div className="flex gap-1 bg-surface-inset p-1 rounded-xl w-fit">
+        <div className="flex gap-1 rounded-lg border border-border bg-surface-inset p-1 w-fit">
           <button
             onClick={() => setFilter("all")}
-            className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+            className={`px-5 py-2.5 rounded-md text-sm font-medium transition-all duration-200 focus-ring ${
               filter === "all" ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
             }`}
           >
@@ -331,7 +324,7 @@ export default function StudentNotifications() {
           </button>
           <button
             onClick={() => setFilter("unread")}
-            className={`px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+            className={`px-5 py-2.5 rounded-md text-sm font-medium transition-all duration-200 focus-ring ${
               filter === "unread" ? "bg-surface text-text shadow-sm" : "text-text-muted hover:text-text"
             }`}
           >
@@ -378,8 +371,8 @@ export default function StudentNotifications() {
                         key={notification.id}
                         className={`overflow-hidden transition-all duration-200 ${
                           !notification.isRead
-                            ? "border-brand/20 bg-brand/[0.03] hover:bg-brand/[0.06]"
-                            : "hover:bg-surface-inset/50 opacity-80"
+                            ? "border-l-[3px] border-l-brand bg-surface hover:bg-surface-inset"
+                            : "bg-surface hover:bg-surface-inset"
                         }`}
                       >
                         <CardContent className="p-4 flex items-start gap-4">
@@ -409,7 +402,7 @@ export default function StudentNotifications() {
                             <p className="text-sm text-text-muted mt-1 line-clamp-2 leading-relaxed">
                               {notification.message}
                             </p>
-                            <p className="text-[11px] text-text-subtle mt-1.5 font-medium">
+                            <p className="text-xs text-text-subtle mt-1.5 font-medium">
                               {timeAgo(notification.createdAt)}
                             </p>
                           </div>
@@ -420,7 +413,7 @@ export default function StudentNotifications() {
                               className={`
                                 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
                                 border border-brand/20 text-brand bg-brand/5
-                                hover:bg-brand hover:text-white hover:border-brand
+                                hover:bg-brand hover:text-brand-on hover:border-brand focus-ring
                                 transition-all duration-200 cursor-pointer
                                 flex-shrink-0 self-center ml-2
                                 disabled:opacity-50 disabled:cursor-not-allowed

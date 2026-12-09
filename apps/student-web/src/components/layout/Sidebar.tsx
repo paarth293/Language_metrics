@@ -55,7 +55,7 @@ export function Sidebar({ navItems, isOpen, onClose }: SidebarProps) {
           </span>
           <span>
             <span className="block text-[12px] font-bold leading-tight text-text">Language Metrics</span>
-            <span className="block text-[10px] leading-tight text-text-subtle">Student</span>
+            <span className="block text-[11px] leading-tight text-text-subtle">Student</span>
           </span>
         </Link>
         <button
@@ -72,7 +72,7 @@ export function Sidebar({ navItems, isOpen, onClose }: SidebarProps) {
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-2 hide-scrollbar">
         {sections.map((section, i) => (
           <div key={section.name} className={cn("px-3", i > 0 && "mt-1 border-t border-border pt-1")}>
-            <p className="mb-1 px-2 pt-2 text-[9px] font-bold uppercase tracking-[0.18em] text-text-subtle">
+            <p className="mb-1 px-2 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-text-subtle">
               {section.name}
             </p>
             <ul className="space-y-0.5">
@@ -86,23 +86,19 @@ export function Sidebar({ navItems, isOpen, onClose }: SidebarProps) {
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 focus-ring",
-                        active ? "bg-action/10 text-text" : "text-text-muted hover:bg-surface-inset hover:text-text"
+                        "relative flex min-h-10 items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 focus-ring",
+                        // Active is a solid brand fill: the old 10% gold tint was ~1.07:1 against the white sidebar.
+                        active ? "bg-brand font-semibold text-brand-on shadow-level-1" : "text-text-muted hover:bg-surface-inset hover:text-text"
                       )}
                     >
-                      {active && (
-                        <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-action" aria-hidden />
-                      )}
-                      <item.icon className={cn("h-4 w-4 shrink-0", active && "text-gold-strong")} strokeWidth={1.8} />
+                      <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                       <span className="flex-1 truncate">{item.label}</span>
                       {unread > 0 && (
-                        <span className="rounded-full bg-danger px-1.5 text-[10px] font-bold leading-4 text-white">
+                        <span className="rounded-full bg-danger px-1.5 text-[10px] font-bold leading-4 text-alert-on">
                           {unread > 99 ? "99+" : unread}
                         </span>
                       )}
-                      {active && unread === 0 && (
-                        <ChevronRight className="h-3.5 w-3.5 text-gold-strong opacity-60" aria-hidden />
-                      )}
+                      {active && unread === 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
                     </Link>
                   </li>
                 );
@@ -115,12 +111,12 @@ export function Sidebar({ navItems, isOpen, onClose }: SidebarProps) {
       {/* Signed-in user */}
       <div className="shrink-0 border-t border-border p-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action/15 text-[11px] font-bold text-text">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/12 text-[11px] font-bold text-brand">
             {initialsOf(user?.name ?? "")}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12px] font-semibold text-text">{user?.name || "Student"}</p>
-            <p className="truncate text-[10px] text-text-subtle">{user?.email}</p>
+            <p className="truncate text-[11px] text-text-subtle">{user?.email}</p>
           </div>
           <button
             type="button"
@@ -132,7 +128,7 @@ export function Sidebar({ navItems, isOpen, onClose }: SidebarProps) {
             <LogOut className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="mt-3 flex items-center gap-1.5 text-[10px] text-text-subtle">
+        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-text-subtle">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
           Language Metrics © {new Date().getFullYear()}
         </div>

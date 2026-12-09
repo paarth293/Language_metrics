@@ -127,7 +127,7 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
           onClick={() => setPaletteOpen(true)}
           aria-label="Search"
           aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
-          className="hidden h-9 w-56 items-center gap-2.5 rounded-lg border border-border bg-surface-inset pl-3 pr-2 text-left text-[13px] text-text-subtle transition-colors hover:border-border-strong md:flex lg:w-72 focus-ring"
+          className="hidden h-9 w-56 items-center gap-2.5 rounded-lg border border-border-strong bg-surface-inset pl-3 pr-2 text-left text-[13px] text-text-muted transition-colors hover:border-brand md:flex lg:w-72 focus-ring"
         >
           <Search className="h-[15px] w-[15px] shrink-0" />
           <span className="flex-1 truncate">Search pages…</span>
@@ -177,9 +177,9 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
         >
           <span className="hidden text-right md:block">
             <span className="block text-[12px] font-semibold leading-tight text-text">{user?.name || "Student"}</span>
-            <span className="block text-[10px] leading-tight text-text-subtle">Student</span>
+            <span className="block text-[11px] leading-tight text-text-subtle">Student</span>
           </span>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action/15 text-[11px] font-bold text-text">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/12 text-[11px] font-bold text-brand">
             {initials}
           </span>
         </Link>
