@@ -552,7 +552,7 @@ export default function ChatPage() {
                         }`}
                       >
                         <span
-                          className={`text-[10px] ${
+                          className={`text-[11px] ${
                             isOwn ? "text-brand-on/75" : "text-text-subtle"
                           }`}
                         >
@@ -560,7 +560,7 @@ export default function ChatPage() {
                         </span>
                         {msg.autoDeleteAt && (
                           <span
-                            className={`text-[10px] flex items-center gap-0.5 ${
+                            className={`text-[11px] flex items-center gap-0.5 ${
                               isOwn ? "text-brand-on/75" : "text-warning"
                             }`}
                           >
@@ -641,9 +641,9 @@ export default function ChatPage() {
         <div className="hidden flex-1 items-center justify-center md:flex">
           <div className="text-center">
             <MessageCircle className="w-16 h-16 text-text-subtle mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-text">
+            <h2 className="text-lg font-semibold text-text">
               Select a conversation
-            </h3>
+            </h2>
             <p className="text-text-muted mt-1 text-sm">
               Choose a student from the list to start chatting
             </p>
