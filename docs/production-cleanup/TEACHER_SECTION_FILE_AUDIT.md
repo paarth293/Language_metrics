@@ -67,9 +67,9 @@ Total tracked files at base: **1,689** (full list with classification: [FILE_INV
 | A REQUIRED_PRODUCTION | 756 |
 | B REQUIRED_DEVELOPMENT | 29 |
 | C REQUIRED_TESTING | 332 |
-| D OPTIONAL_DOCUMENTATION | 54 |
-| E SAFE_TO_REMOVE | **19** |
-| F NEEDS_MANUAL_REVIEW | 499 (≈ 450 are out-of-scope student/admin evidence — see 6) |
+| D OPTIONAL_DOCUMENTATION | 65 |
+| E SAFE_TO_REMOVE | **8** (+ the `recharts` dependency) |
+| F NEEDS_MANUAL_REVIEW | 499 (≈ 440 are out-of-scope student/admin evidence — see 6) |
 
 The very low E count is a finding, not a shortfall: the repository was already cleaned on 2026-12-08 ("repo clean up", `287a746f`) and the teacher section has a healthy import graph (252 of 262 `src` modules reachable from real entry points).
 
@@ -79,8 +79,9 @@ Full per-file evidence is in [DELETION_MANIFEST.md](DELETION_MANIFEST.md). Summa
 
 1. **Eight unreachable teacher-web components/hooks** (dead code, no importer, no dynamic import, no test, no doc/config reference):
    `components/auth/ProtectedRoute.tsx` (a no-op pass-through that enforces nothing — authorization is in `proxy.ts` and `AppShell requiredRole`), `components/dashboard/{ActivityRow,ClassRow,EmptyState,TeacherRow}.tsx`, `components/live/usePrejoinDevices.ts` (re-export shim; the real hook is imported directly from `@repo/classroom`), `components/ui/{Breadcrumbs,Reviews}.tsx`.
-2. **Eleven raw measurement dumps** for two completed teacher UI audits (`artifacts/teacher-portal-redesign/*.json`, `artifacts/teacher-ui-audit/*-report.json`). The narrative reports (`FINAL-REPORT.md`, `REPORT.md`) are **kept**; they cite the dumps as "raw data", so a pointer note is added to each report. All files remain recoverable from commit `da198386`.
-3. **One unused dependency**: `recharts` in `apps/teacher-web/package.json` (0 imports anywhere in the repo; independently flagged PERF-16/PERF-18 in `docs/audits/performance-2026-12/`). Lockfile handling is described in the manifest.
+2. **One unused dependency**: `recharts` in `apps/teacher-web/package.json` (0 imports anywhere in the repo; independently flagged PERF-16/PERF-18 in `docs/audits/performance-2026-12/`). The lockfile is edited surgically (see manifest). 
+
+The two teacher audit **JSON evidence sets were considered and deliberately kept** — see section 5.
 
 ## 5. Files retained and why
 
@@ -88,7 +89,7 @@ Full per-file evidence is in [DELETION_MANIFEST.md](DELETION_MANIFEST.md). Summa
 * **All 105 teacher-web test files and `tests/**`** — none are one-off debugging scripts: each exercises a current module. `tests/live-e2e` and `tests/load` are documented operational tools; `tests/e2e/teacher-journey.spec.ts` covers the teacher flow.
 * **`docs/audits/**`** — `error-log.md` is cited by comments in `apps/admin-panel` and `tests/security`; `working-notes/PLAN_10.md` and `PLAN_12.md` are cited by `tests/payment-security`; the other working notes cross-reference each other and were intentionally curated into that folder on 2026-12-08.
 * **`.github/workflows/*`, `scripts/*`, `tooling/*`** — all referenced from `package.json`, workflows or docs.
-* **`artifacts/teacher-*/REPORT.md|FINAL-REPORT.md`** — `apps/teacher-web/src/app/globals.css:536` cites `FINAL-REPORT.md` as the rationale for design variables.
+* **`artifacts/teacher-portal-redesign/**` and `artifacts/teacher-ui-audit/**`** (reports *and* their JSON data) — `apps/teacher-web/src/app/globals.css:536` cites `FINAL-REPORT.md`, and `FINAL-REPORT.md` explicitly lists the JSON files as "what is committed": the screenshots were deliberately left out of Git because they show production data, so the JSON is the only verifiable evidence behind the reports. They are never read by code, tests, scripts or CI, and they are not bundled; deleting them would shrink the repo by ~0.45 MB and destroy evidence, so they stay (category D).
 * **Public assets** (`public/brand/*`, `src/app/fonts/*`) — each is referenced by a page, layout or the metadata.
 
 ## 6. Files requiring manual review (F) — not deleted
