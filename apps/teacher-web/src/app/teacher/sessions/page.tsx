@@ -150,7 +150,7 @@ export default function TeacherSessions() {
             ) : (
               tab === "upcoming" && (
                 <Button asChild variant="outline" size="sm" className="mt-4">
-                  <Link href="/teacher/schedule">Review your working hours</Link>
+                  <Link href="/teacher/availability">Review your working hours</Link>
                 </Button>
               )
             )}
