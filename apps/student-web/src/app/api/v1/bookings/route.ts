@@ -12,11 +12,21 @@ import { requestLogger } from "@repo/logger";
 import { InsufficientCoinsError, getCoinBalance } from "@repo/database";
 import {
   BookingError,
+  SLOT_GONE_MESSAGE,
+  addDaysToDateKey,
   assertTeacherFree,
   classPrice,
+  expireLapsedHolds,
+  fitsOpenTime,
   holdCoinsForSession,
+  isOverlapViolation,
+  loadAvailability,
+  localDateKey,
   lockTeacherCalendar,
+  mirrorConfirmedSlot,
   rateInInrPaise,
+  recordScheduleEvent,
+  toEngineInput,
 } from "@repo/live-classes";
 
 /**
@@ -120,6 +130,20 @@ export async function POST(request: NextRequest) {
         // 4. The teacher must be free. Checked under the calendar lock so two
         //    concurrent requests cannot both see an empty slot.
         await lockTeacherCalendar(tx, teacherId);
+        await expireLapsedHolds(tx, teacherId, new Date());
+
+        // The teacher decides when they teach. This endpoint lets the app pick
+        // its own start and length, so the time is judged by the same engine
+        // as the web booking: open hours, no block, notice, window, buffer.
+        const dayKey = localDateKey(start, "UTC");
+        const fresh = await loadAvailability(tx, teacherId, {
+          fromDate: addDaysToDateKey(dayKey, -1),
+          toDate: addDaysToDateKey(dayKey, 1),
+          now: new Date(),
+        });
+        if (!fitsOpenTime(toEngineInput(fresh, new Date()), start, durationMinutes)) {
+          throw new BookingError("SLOT_TAKEN", SLOT_GONE_MESSAGE, 409);
+        }
         await assertTeacherFree(tx, teacherId, start, end);
 
         // 5. Calculate platform commission
@@ -153,6 +177,36 @@ export async function POST(request: NextRequest) {
             scheduledEnd: end,
             status: "SCHEDULED",
           },
+        });
+
+        // Record the class in the slot ledger, which the database uses to
+        // refuse overlapping bookings outright.
+        const reservationId = await mirrorConfirmedSlot(
+          tx,
+          {
+            teacherId,
+            studentId,
+            start,
+            end,
+            bookingType: "HOURLY",
+            rateId: null,
+            durationMinutes,
+            coins: totalCost,
+            bookingId: newBooking.id,
+            sessionId: session.id,
+          },
+          new Date()
+        );
+        await recordScheduleEvent(tx, {
+          kind: "CONFIRMED",
+          teacherId,
+          studentId,
+          reservationId,
+          bookingId: newBooking.id,
+          sessionId: session.id,
+          toStart: start,
+          actor: "STUDENT",
+          detail: "MOBILE",
         });
 
         // 8. Reserve the coins. Coins are not spent here — they are charged
@@ -201,6 +255,9 @@ export async function POST(request: NextRequest) {
     }
     if (error instanceof BookingError) {
       return NextResponse.json({ message: error.message }, { status: error.httpStatus });
+    }
+    if (isOverlapViolation(error)) {
+      return NextResponse.json({ message: SLOT_GONE_MESSAGE }, { status: 409 });
     }
     if (error instanceof Error && error.message === "TEACHER_NOT_AVAILABLE") {
       return NextResponse.json({ message: "Teacher not found or not available." }, { status: 404 });
