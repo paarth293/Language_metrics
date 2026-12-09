@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { calculateInvoiceAmounts, generateInvoicePdfBuffer, type InvoicePdfData } from "./invoice-pdf";
+import { calculateInvoiceAmounts, generateInvoicePdfBuffer, invoicePaymentSummary, type InvoicePdfData } from "./invoice-pdf";
+import { TRANSACTION_KIND_INFO, computeInvoiceTax } from "./invoice-tax-policy";
+import type { InvoiceTransactionKind } from "./invoice-config";
 import { amountInWords, formatInvoiceDate, formatMinorAmount, formatMoney, formatStateWithCode, gstStateCode } from "./invoice-format";
 import { extractPdfPageTexts, extractPdfText } from "./invoice-pdf.test-utils";
 
@@ -27,6 +29,7 @@ function makeData(over: Partial<InvoicePdfData> & { amountPaise?: number; place?
     sellerPan: "ABCDE1234F",
     sellerPhone: "+91 98765 43210",
     sellerEmail: "billing@languagemetrics.in",
+    sellerWebsite: "www.languagemetrics.in",
     sellerAddress: "Ram Dham Mandir, Bagaha, West Champaran, Bihar 845101",
     sellerState: "Bihar",
     sacCode: "999293",
@@ -39,8 +42,9 @@ function makeData(over: Partial<InvoicePdfData> & { amountPaise?: number; place?
     placeOfSupplySource: "USER_PROFILE",
     customerGstin: null,
     ...over,
-    lineItems: Array.from({ length: n }, (_, i) => ({
-      description: n === 1 ? "Wallet Coin Top-up (152 Coins)" : `Class Recording Access (Teacher ${i + 1})`,
+    lineItems: over.lineItems ?? Array.from({ length: n }, (_, i) => ({
+      description: n === 1 ? "Wallet Coin Top-up" : `Class Recording Access (Teacher ${i + 1})`,
+      ...(n === 1 ? { detail: "152 Coins" } : {}),
       sacCode: "999293",
       quantity: 1,
       unitPricePaise: Math.round(tax.grossAmount / n),
@@ -48,12 +52,12 @@ function makeData(over: Partial<InvoicePdfData> & { amountPaise?: number; place?
       taxPaise: Math.round(tax.taxAmount / n),
       totalPaise: Math.round(tax.totalAmount / n),
     })),
-    tax,
+    tax: over.tax ?? tax,
   };
 }
 
 describe("invoice PDF renderer (reference design)", () => {
-  it("renders an interstate GST invoice with IGST, ₹ totals and amount in words", async () => {
+  it("renders an interstate GST invoice with every reference section, IGST and amount in words", async () => {
     const buf = await generateInvoicePdfBuffer(makeData());
     expect(buf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
     const doc = await PDFDocument.load(buf);
@@ -63,39 +67,67 @@ describe("invoice PDF renderer (reference design)", () => {
     expect(height).toBeCloseTo(841.89, 1);
 
     const text = await extractPdfText(buf);
-    for (const expected of [
+    // Sections must appear in the reference order.
+    const ordered = [
       "TAX INVOICE",
+      "PAID",
       "Language Metrics Private Limited",
+      "Email: billing@languagemetrics.in",
+      "Website: www.languagemetrics.in",
+      "PAN: ABCDE1234F",
       "GSTIN: 10ABCDE1234F1Z5",
-      "LM/2026-27/000142",
-      "01 Dec 2026",
-      "Due On Receipt",
-      "coins_500_a1b2c3d4e5",
-      "cf_pay_8841207731",
-      "Maharashtra (27)",
-      "Bill To",
-      "Ship To",
-      "Item & Description",
-      "Wallet Coin Top-up (152 Coins)",
+      "Invoice Details",
+      "Invoice No.: LM/2026-27/000142",
+      "Date: 01 Dec 2026",
+      "Order ID: coins_500_a1b2c3d4e5",
+      "Payment: Paid",
+      "Supply Details",
+      "State: Maharashtra (27)",
+      "Place of Supply: Maharashtra",
+      "Payment Ref: cf_pay_8841207731",
+      "BILL TO",
+      "Aarav Sharma",
+      "Email: aarav.sharma@example.test",
+      "Address: Maharashtra, India",
+      "ITEM & DESCRIPTION",
+      "Description",
+      "Qty",
+      "Taxable",
+      "Total",
+      "Wallet Coin Top-up",
+      "152 Coins",
       "SAC: 999293",
+      "Subtotal",
+      "\u20B9129.00",
       "IGST (18%)",
-      "129.00",
-      "23.22",
+      "\u20B923.22",
+      "Grand Total",
       "\u20B9152.22",
-      "Payment Made",
-      "(-) 152.22",
+      "Payment Received",
       "Balance Due",
       "\u20B90.00",
+      "Amount in Words",
       "Rupees One Hundred Fifty-Two and Twenty-Two Paise Only",
+      "Notes",
+      "Thank you for choosing Language Metrics! We appreciate your trust in our platform.",
+      "Billing queries: billing@languagemetrics.in",
+      "For Language Metrics Private Limited",
       "Authorized Signatory",
       "computer generated invoice",
-    ]) {
-      expect(text, `missing "${expected}"`).toContain(expected);
+    ];
+    let from = 0;
+    for (const expected of ordered) {
+      const at = text.indexOf(expected, from);
+      expect(at, `missing or out of order: "${expected}"`).toBeGreaterThanOrEqual(0);
+      from = at;
     }
-    expect(text).not.toContain("CGST");
+    // Content from the previous layout that the reference does not have.
+    for (const gone of ["CGST", "SGST", "Ship To", "Due On Receipt", "DUE DATE", "Payment Made", "Rate"]) {
+      expect(text, `unexpected "${gone}"`).not.toContain(gone);
+    }
   });
 
-  it("splits tax into CGST and SGST for intrastate supply and reconciles to the total", async () => {
+  it("splits tax into CGST and SGST for intrastate supply, never showing IGST, and reconciles to the total", async () => {
     const data = makeData({ place: "Bihar" });
     const text = await extractPdfText(await generateInvoicePdfBuffer(data));
     expect(text).toContain("CGST (9%)");
@@ -106,7 +138,7 @@ describe("invoice PDF renderer (reference design)", () => {
     expect(text).toContain("\u20B9152.22");
   });
 
-  it("omits tax columns for a zero-tax Bill of Supply", async () => {
+  it("omits tax rows for a zero-tax Bill of Supply", async () => {
     const data = makeData({ gstRate: 0, sellerGstin: null });
     const text = await extractPdfText(await generateInvoicePdfBuffer(data));
     expect(text).toContain("BILL OF SUPPLY");
@@ -118,9 +150,32 @@ describe("invoice PDF renderer (reference design)", () => {
   it("shows the real transaction currency for non-INR invoices", async () => {
     const text = await extractPdfText(await generateInvoicePdfBuffer(makeData({ currency: "USD", amountPaise: 1200 })));
     expect(text).toContain("USD 12.00");
-    expect(text).toContain("Rate (USD)");
     expect(text).toContain("US Dollars Twelve Only");
     expect(text).not.toContain("\u20B9");
+  });
+
+  it("derives Payment Received and Balance Due from the actual amount received", async () => {
+    // Fully paid.
+    const paid = await extractPdfText(await generateInvoicePdfBuffer(makeData({ amountReceivedPaise: 15_222 })));
+    expect(paid).toContain("PAID");
+    expect(paid).toContain("Payment: Paid");
+    expect(paid).toContain("Balance Due\n\u20B90.00");
+
+    // Short payment: balance is shown and the badge no longer claims PAID.
+    const short = await extractPdfText(await generateInvoicePdfBuffer(makeData({ amountReceivedPaise: 10_000 })));
+    expect(short).toContain("PAYMENT DUE");
+    expect(short).toContain("Payment: Partially paid");
+    expect(short).toContain("Payment Received\n\u20B9100.00");
+    expect(short).toContain("Balance Due\n\u20B952.22");
+
+    // Over-collection never produces a negative balance.
+    const over = await extractPdfText(await generateInvoicePdfBuffer(makeData({ amountReceivedPaise: 20_000 })));
+    expect(over).toContain("Balance Due\n\u20B90.00");
+    expect(invoicePaymentSummary({ tax: makeData().tax, amountReceivedPaise: 20_000 })).toEqual({
+      total: 15_222,
+      received: 20_000,
+      balance: 0,
+    });
   });
 
   it("keeps long names, emails and addresses inside the page without dropping text", async () => {
@@ -141,17 +196,18 @@ describe("invoice PDF renderer (reference design)", () => {
     expect(flat).toContain("Chattopadhyay");
   });
 
-  it("paginates many line items, repeats the table header and keeps totals together", async () => {
+  it("paginates many line items, repeats the table header and keeps the totals block together", async () => {
     const buf = await generateInvoicePdfBuffer(makeData({ items: 40, amountPaise: 9_999_900 }));
     const pages = await extractPdfPageTexts(buf);
     expect(pages.length).toBeGreaterThan(1);
     pages.forEach((p, i) => {
-      expect(p).toContain("Item & Description");
+      expect(p).toContain("ITEM & DESCRIPTION");
       expect(p).toContain(`Page ${i + 1} of ${pages.length}`);
     });
     const totalsPages = pages.filter((p) => p.includes("Balance Due"));
     expect(totalsPages).toHaveLength(1);
     expect(totalsPages[0]).toContain("Authorized Signatory");
+    expect(totalsPages[0]).toContain("Amount in Words");
     expect(totalsPages[0]).toContain("Rupees Ninety-Nine Thousand Nine Hundred Ninety-Nine Only");
     expect(pages.join("\n")).toContain("Class Recording Access (Teacher 40)");
   });
@@ -161,6 +217,27 @@ describe("invoice PDF renderer (reference design)", () => {
     expect(buf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
     const text = await extractPdfText(buf);
     expect(text).toContain("Aarav Sharma \u2014 \u20B9Test");
+  });
+
+  it("renders all four transaction types with the exact taxable value, GST and total", async () => {
+    const cases: Array<{ kind: InvoiceTransactionKind; paise: number; place: string; expect: string[] }> = [
+      { kind: "COMPLETE_COURSE", paise: 118_000, place: "Maharashtra", expect: ["Complete Course Purchase", "\u20B91,000.00", "IGST (18%)", "\u20B9180.00", "\u20B91,180.00", "Rupees One Thousand One Hundred Eighty Only"] },
+      { kind: "WALLET_TOPUP", paise: 10_000, place: "Maharashtra", expect: ["Wallet Coin Top-up", "\u20B984.75", "IGST (18%)", "\u20B915.25", "\u20B9100.00", "Rupees One Hundred Only"] },
+      { kind: "DEMO_CLASS", paise: 10_000, place: "Maharashtra", expect: ["Demo Class", "\u20B984.75", "\u20B915.25", "\u20B9100.00"] },
+      { kind: "HOURLY_CLASS", paise: 10_000, place: "Bihar", expect: ["Hourly Class", "\u20B984.75", "CGST (9%)", "\u20B97.62", "SGST (9%)", "\u20B97.63", "\u20B9100.00"] },
+    ];
+    for (const c of cases) {
+      const { tax } = computeInvoiceTax({ kind: c.kind, collectedPaise: c.paise, gstRatePct: 18, configPricesTaxInclusive: true, sellerState: "Bihar", placeOfSupply: c.place });
+      const data = makeData({
+        place: c.place,
+        tax,
+        amountReceivedPaise: c.paise,
+        lineItems: [{ description: TRANSACTION_KIND_INFO[c.kind].label, sacCode: "999293", quantity: 1, unitPricePaise: tax.grossAmount, taxablePaise: tax.grossAmount, taxPaise: tax.taxAmount, totalPaise: tax.totalAmount }],
+      });
+      const text = await extractPdfText(await generateInvoicePdfBuffer(data));
+      for (const expected of c.expect) expect(text, `${c.kind}: missing "${expected}"`).toContain(expected);
+      expect(text).toContain("Balance Due\n\u20B90.00");
+    }
   });
 });
 
