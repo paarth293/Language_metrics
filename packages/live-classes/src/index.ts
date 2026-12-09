@@ -15,6 +15,7 @@ export * from "./settlement";
 export * from "./teacher-earnings";
 export * from "./earnings-reconciliation";
 export * from "./teacher-earnings-report";
+export * from "./platform-financials";
 export * from "./webhook";
 export * from "./usage";
 export * from "./recording";
