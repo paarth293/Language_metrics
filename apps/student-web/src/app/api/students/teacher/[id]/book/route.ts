@@ -5,11 +5,14 @@
  * availability (in the teacher's time zone), the double-booking lock and the
  * coin hold. student-web and teacher-web both serve this route and call the
  * same function, so their rules cannot drift apart.
+ *
+ * This is the one-step path (no temporary hold) kept for older clients. It is
+ * validated by the same availability engine as the reserve-then-confirm flow
+ * and ignores any client-supplied length: the teacher decides how long a class is.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { InsufficientCoinsError } from "@repo/database";
-import { BookingError, DemoAlreadyUsedError, bookClass } from "@repo/live-classes";
+import { bookClass, bookingErrorResponse } from "@repo/live-classes";
 import { invalidateCache } from "@/lib/api-cache";
 import { validateBookClass } from "@/lib/validation";
 import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
@@ -68,6 +71,7 @@ export async function POST(
 
     invalidateCache("discover:");
     invalidateCache("dashboard:");
+    void invalidateCache(`availability:${teacherId}`);
 
     return NextResponse.json(
       {
@@ -86,23 +90,8 @@ export async function POST(
       { status: 201 }
     );
   } catch (error) {
-    if (error instanceof BookingError) {
-      return NextResponse.json({ code: error.code, error: error.message }, { status: error.httpStatus });
-    }
-    if (error instanceof DemoAlreadyUsedError) {
-      return NextResponse.json({ code: "DEMO_ALREADY_USED", error: error.message }, { status: 409 });
-    }
-    if (error instanceof InsufficientCoinsError) {
-      return NextResponse.json(
-        {
-          code: "INSUFFICIENT_COINS",
-          error: `You need ${error.required} coins but have ${error.available}.`,
-          required: error.required,
-          available: error.available,
-        },
-        { status: 400 }
-      );
-    }
+    const known = bookingErrorResponse(error);
+    if (known) return NextResponse.json(known.body, { status: known.status });
     requestLogger(request).error("Error booking class", { error });
     return NextResponse.json({ error: "Failed to book class" }, { status: 500 });
   }
