@@ -20,7 +20,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "crypto";
-import { type CronRun, reconcileStaleSessions, withCronLock } from "@repo/live-classes";
+import { type CronRun, reconcileStaleSessions, sweepLapsedReservations, withCronLock } from "@repo/live-classes";
 import { requestLogger } from "@repo/logger";
 import { reportOpsAlert } from "@repo/logger/ops-alert";
 
@@ -75,6 +75,17 @@ export async function GET(request: NextRequest) {
   }
   if (!run.ran) return NextResponse.json({ skipped: "locked" }, { status: 200 });
   const summary = run.result;
+
+  // Housekeeping on the same cadence: mark temporary slot holds that ran out
+  // of time as expired. Correctness never depends on this (a lapsed hold is
+  // ignored by the availability engine and cleared before any new reservation
+  // is written); it keeps the ledger and the teacher's calendar tidy.
+  try {
+    const expired = await sweepLapsedReservations();
+    if (expired > 0) requestLogger(request).info("[reconcile] expired lapsed slot holds", { expired });
+  } catch (error) {
+    requestLogger(request).error("[reconcile] hold sweep failed", { error });
+  }
   if (summary.failed.length > 0) {
     requestLogger(request).error("[reconcile] some sessions failed to settle", { detail: summary.failed });
     await reportOpsAlert("cron_failed", {
