@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import Link from "next/link";
 import { Pagination } from "@/components/Pagination";
 import { formatInr } from "@/lib/format";
@@ -8,7 +8,7 @@ import { formatInr } from "@/lib/format";
 export const dynamic = 'force-dynamic';
 
 export default async function PaymentsPage(props: { searchParams: Promise<{ q?: string; page?: string }> }) {
-  await requireAdmin();
+  await requirePagePermission("payments:view");
   const searchParams = await props.searchParams;
 
   const page = Math.max(parseInt(searchParams.page || "1", 10), 1);
