@@ -41,3 +41,4 @@ export * from "./schedule-validation";
 export * from "./slot-ledger";
 export * from "./slot-search";
 export * from "./reservations";
+export * from "./teacher-schedule";
