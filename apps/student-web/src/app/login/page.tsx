@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { GraduationCap, ArrowRight } from "lucide-react";
 import { PasswordInput } from "@repo/ui/PasswordInput";
+import { Button } from "@repo/ui/Button";
+import { InlineError } from "@repo/student-portal";
 import { useAuth } from "@/lib/auth-client";
 
 export default function StudentLoginPage() {
@@ -25,81 +27,84 @@ export default function StudentLoginPage() {
     setIsLoading(false);
   };
 
+  const fieldClass =
+    "h-11 w-full rounded-lg border border-border bg-surface-inset px-3.5 text-[14px] text-text placeholder:text-text-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/35";
+
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-10">
+      <main className="w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gold/10 text-gold mb-4">
-            <GraduationCap className="w-7 h-7" />
+        <div className="mb-7 text-center">
+          <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <GraduationCap className="h-7 w-7" aria-hidden />
           </div>
-          <h1 className="font-display text-3xl font-bold text-text mb-2">Welcome back</h1>
-          <p className="text-text-muted">Sign in to continue your learning journey</p>
+          <h1 className="lm-page-title mb-1.5">Welcome back</h1>
+          <p className="text-[14px] text-text-muted">Sign in to continue your learning journey</p>
         </div>
 
         {/* Form */}
-        <div className="bg-surface rounded-2xl border border-border p-8 shadow-sm">
-          {error && (
-            <div className="mb-4 px-4 py-3 rounded-xl bg-danger/10 border border-danger/20 text-danger text-sm">
-              {error}
-            </div>
-          )}
+        <div className="rounded-xl border border-border bg-surface p-6 shadow-level-1 sm:p-8">
+          {error && <InlineError className="mb-4">{error}</InlineError>}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-text mb-1.5">Email address</label>
+              <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-semibold text-text">
+                Email address
+              </label>
               <input
+                id="login-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
-                className="w-full rounded-xl border border-border bg-surface-inset px-4 py-3 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 transition-all"
+                className={fieldClass}
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="login-password" className="text-sm font-medium text-text">Password</label>
-                <Link href="/forgot-password" className="text-xs font-medium text-gold hover:text-gold/80 transition-colors">
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="login-password" className="text-[13px] font-semibold text-text">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="inline-flex min-h-6 items-center rounded-sm text-[13px] font-semibold text-brand underline-offset-2 hover:underline focus-ring"
+                >
                   Forgot password?
                 </Link>
               </div>
-                <PasswordInput
-                  id="login-password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-auto w-full rounded-xl border border-border bg-surface-inset px-4 py-3 pr-12 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 transition-all"
-                />
+              <PasswordInput
+                id="login-password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className={`${fieldClass} pr-12`}
+              />
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3 rounded-xl bg-gold text-navy font-semibold text-sm hover:bg-gold/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <span className="w-4 h-4 border-2 border-navy/30 border-t-navy rounded-full animate-spin" />
-              ) : (
+            <Button type="submit" variant="gold" size="lg" isLoading={isLoading} className="w-full">
+              {!isLoading && (
                 <>
                   Sign in as Student
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden />
                 </>
               )}
-            </button>
+              {isLoading && "Signing in…"}
+            </Button>
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm text-text-muted">
+        <p className="mt-6 text-center text-[14px] text-text-muted">
           Don&apos;t have an account?{" "}
-          <Link href="/" className="font-medium text-gold hover:underline">
+          <Link href="/" className="inline-flex min-h-6 items-center rounded-sm font-semibold text-brand underline-offset-2 hover:underline focus-ring">
             Sign up as Student
           </Link>
         </p>
-      </div>
+      </main>
     </div>
   );
 }
