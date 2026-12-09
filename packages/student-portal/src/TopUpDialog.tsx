@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock, Coins, Loader2, Pencil, ShieldCheck } from "lucide-react";
-import { COIN_PACKAGES, MAX_CUSTOM_TOPUP_INR, MIN_CUSTOM_TOPUP_INR, isValidCustomTopUp } from "@repo/api-contracts";
+import { COIN_PACKAGES, MAX_CUSTOM_TOPUP_INR, MIN_CUSTOM_TOPUP_INR, isValidCustomTopUp } from "@repo/api-contracts/coin-packages";
 import { openCashfreeCheckout, type CashfreeMode } from "@repo/ui/cashfree";
 import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
