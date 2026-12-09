@@ -26,8 +26,8 @@ export function ClassRow({ cls }: ClassRowProps) {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[14px] font-semibold text-text truncate">{cls.teacher}</span>
-            <Badge variant="info" className="hidden sm:inline-flex text-[10px] uppercase py-0 px-1.5">{cls.language}</Badge>
-            <Badge variant={cls.type === "DEMO" ? "warning" : "default"} className="hidden sm:inline-flex text-[10px] uppercase py-0 px-1.5">
+            <Badge variant="info" className="hidden sm:inline-flex text-[11px] uppercase py-0 px-1.5">{cls.language}</Badge>
+            <Badge variant={cls.type === "DEMO" ? "warning" : "default"} className="hidden sm:inline-flex text-[11px] uppercase py-0 px-1.5">
               {cls.type === "DEMO" ? "Demo" : "Regular"}
             </Badge>
           </div>

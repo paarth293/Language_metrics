@@ -265,7 +265,7 @@ export function AvailabilityEditor({ open, availability, onClose, onSaved }: Pro
         {/* Header */}
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-text-subtle">Working hours</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-subtle">Working hours</p>
             <h2 id="hours-title" className="mt-1 text-[20px] font-bold tracking-[-0.02em] text-text">
               When can students book you?
             </h2>
@@ -316,7 +316,7 @@ export function AvailabilityEditor({ open, availability, onClose, onSaved }: Pro
         <div className="flex-1 overflow-y-auto px-5 sm:px-6">
           <div
             className={cn(
-              "sticky top-0 z-[1] hidden border-b border-border bg-surface py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-text-subtle lg:grid lg:gap-5",
+              "sticky top-0 z-[1] hidden border-b border-border bg-surface py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-subtle lg:grid lg:gap-5",
               ROW_COLS
             )}
             aria-hidden
@@ -347,7 +347,7 @@ export function AvailabilityEditor({ open, availability, onClose, onSaved }: Pro
                     aria-checked={on}
                     aria-label={`Available on ${DAY_NAMES[day]}`}
                     onClick={() => toggleDay(day)}
-                    className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors focus-ring", on ? "bg-trust" : "bg-border-strong")}
+                    className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors focus-ring", on ? "bg-trust" : "bg-border-control")}
                   >
                     <span
                       className={cn(
@@ -472,7 +472,7 @@ export function AvailabilityEditor({ open, availability, onClose, onSaved }: Pro
                   <span>
                     <span className="font-bold text-text">{daysOn}</span> day{daysOn === 1 ? "" : "s"} ·{" "}
                     <span className="font-bold text-text">{totalMinutes ? formatDuration(totalMinutes) : "0h"}</span> per week
-                    {dirty && <span className="ml-2 rounded-full bg-action/15 px-2 py-0.5 text-[10px] font-bold text-gold-strong">Unsaved</span>}
+                    {dirty && <span className="ml-2 rounded-full bg-action/15 px-2 py-0.5 text-[11px] font-bold text-gold-strong">Unsaved</span>}
                   </span>
                 )}
               </div>

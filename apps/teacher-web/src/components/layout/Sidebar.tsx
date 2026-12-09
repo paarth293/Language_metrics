@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, LogOut, X } from "lucide-react";
@@ -28,6 +28,53 @@ const initialsOf = (name: string) =>
 export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { logout } = useAuth();
+  const asideRef = useRef<HTMLElement>(null);
+
+  // While the drawer is open on a small screen, focus moves into it and Tab
+  // cycles within it, so keyboard users cannot wander onto the covered page.
+  // Focus moves on the next frame: the drawer is still visibility:hidden in the
+  // frame it opens (its visibility transitions with the slide), and an element
+  // that is not yet visible cannot take focus. The Tab handler sits on the
+  // document so it also catches focus that started outside the drawer.
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!isOpen || !el || !window.matchMedia("(max-width: 1023px)").matches) return;
+    const focusable = () => Array.from(el.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"));
+    // Measured in Chromium: a single frame is not enough, because the style
+    // recalculation that starts the visibility transition happens after the
+    // first animation-frame callback. Retry a few frames until focus lands.
+    let frame = 0;
+    let attempts = 0;
+    const moveFocus = () => {
+      const nodes = focusable();
+      (nodes.find((node) => node.dataset.drawerClose === "true") ?? nodes[0])?.focus();
+      if (!el.contains(document.activeElement) && ++attempts < 10) frame = requestAnimationFrame(moveFocus);
+    };
+    frame = requestAnimationFrame(moveFocus);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const nodes = focusable();
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (!first || !last) return;
+      const current = document.activeElement;
+      if (!current || !el.contains(current)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && current === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && current === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
 
   // Group in first-seen order, like the admin panel's module groups.
   const sections: Array<{ name: string; items: NavItem[] }> = [];
@@ -40,9 +87,12 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
 
   return (
     <aside
+      ref={asideRef}
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-300 ease-in-out lg:static lg:translate-x-0",
-        isOpen ? "translate-x-0" : "-translate-x-full"
+        // Closed on a small screen the drawer is also invisible, so its links
+        // leave the tab order and the accessibility tree, not just the viewport.
+        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border-strong bg-surface transition-[transform,visibility] duration-300 ease-in-out lg:static lg:translate-x-0 lg:visible",
+        isOpen ? "translate-x-0 visible shadow-level-2" : "-translate-x-full invisible"
       )}
     >
       {/* Brand */}
@@ -52,8 +102,8 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
             <Image unoptimized width={96} height={96} src="/brand/logo-full.png" alt="" className="h-full w-full scale-[1.22] object-cover object-[50%_5%]" />
           </span>
           <span>
-            <span className="block text-[12px] font-bold leading-tight text-text">Language Metrics</span>
-            <span className="block text-[11px] leading-tight text-text-subtle">
+            <span className="block text-[13px] font-bold leading-tight text-text">Language Metrics</span>
+            <span className="block text-[12px] leading-tight text-text-subtle">
               {user ? (user.role === "TEACHER" ? "Teacher" : "Student") : "Teacher"}
             </span>
           </span>
@@ -62,6 +112,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
           type="button"
           className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-inset hover:text-text lg:hidden auth-focus"
           onClick={onClose}
+          data-drawer-close="true"
           aria-label="Close navigation menu"
         >
           <X className="h-4 w-4" />
@@ -72,7 +123,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-2 hide-scrollbar">
         {sections.map((section, i) => (
           <div key={section.name} className={cn("px-3", i > 0 && "mt-1 border-t border-border pt-1")}>
-            <p className="mb-1 px-2 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-text-subtle">
+            <p className="mb-1 px-2 pt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-subtle">
               {section.name}
             </p>
             <ul className="space-y-0.5">
@@ -85,16 +136,18 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
                       onClick={onClose}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-[13px] lg:py-2 font-medium transition-colors duration-150 auth-focus",
-                        active ? "bg-action/10 text-text" : "text-text-muted hover:bg-surface-inset hover:text-text"
+                        "relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-[14px] transition-colors duration-150 auth-focus lg:min-h-10",
+                        active
+                          ? "bg-brand-subtle font-semibold text-text ring-1 ring-inset ring-brand/25"
+                          : "font-medium text-text-muted hover:bg-surface-inset hover:text-text"
                       )}
                     >
                       {active && (
-                        <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-action" aria-hidden />
+                        <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand" aria-hidden />
                       )}
-                      <item.icon className={cn("h-4 w-4 shrink-0", active && "text-gold-strong")} strokeWidth={1.8} />
+                      <item.icon className={cn("h-[18px] w-[18px] shrink-0", active && "text-brand")} strokeWidth={active ? 2 : 1.8} />
                       <span className="flex-1 truncate">{item.label}</span>
-                      {active && <ChevronRight className="h-3.5 w-3.5 text-gold-strong opacity-60" aria-hidden />}
+                      {active && <ChevronRight className="h-3.5 w-3.5 text-brand opacity-70" aria-hidden />}
                     </Link>
                   </li>
                 );
@@ -113,7 +166,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-semibold text-text">{user.name}</p>
-              <p className="truncate text-[11px] text-text-subtle">{user.email}</p>
+              <p className="truncate text-[12px] text-text-subtle">{user.email}</p>
             </div>
             <button
               type="button"
@@ -134,7 +187,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
             </div>
           </div>
         )}
-        <div className="mt-3 flex items-center gap-1.5 text-[11px] text-text-subtle">
+        <div className="mt-3 flex items-center gap-1.5 text-[12px] text-text-subtle">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
           Language Metrics © {new Date().getFullYear()}
         </div>

@@ -1,0 +1,102 @@
+{
+ "label": "after",
+ "checks": {
+  "skipLinkFirstTabStop": {
+   "tag": "A",
+   "label": "Skip to main content",
+   "insideAside": false
+  },
+  "mobile-375x812": {
+   "closed": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto"
+   },
+   "tabStopsInsideClosedDrawerIn6Tabs": 0,
+   "open": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "hidden"
+   },
+   "focusAfterOpen": {
+    "tag": "BUTTON",
+    "label": "Close navigation menu",
+    "insideAside": true
+   },
+   "focusEscapesIn14Tabs": 0,
+   "afterEscape": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto"
+   },
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "label": "Open navigation menu",
+    "insideAside": false
+   },
+   "afterOverlayClick": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto"
+   },
+   "afterNavClick": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto",
+    "path": "/teacher/schedule"
+   },
+   "afterBackWhileOpen": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto",
+    "path": "/teacher/dashboard"
+   }
+  },
+  "tablet-820x1180": {
+   "closed": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto"
+   },
+   "tabStopsInsideClosedDrawerIn6Tabs": 0,
+   "open": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "hidden"
+   },
+   "focusAfterOpen": {
+    "tag": "BUTTON",
+    "label": "Close navigation menu",
+    "insideAside": true
+   },
+   "focusEscapesIn14Tabs": 0,
+   "afterEscape": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto"
+   },
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "label": "Open navigation menu",
+    "insideAside": false
+   },
+   "afterOverlayClick": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto"
+   },
+   "afterNavClick": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto",
+    "path": "/teacher/schedule"
+   },
+   "afterBackWhileOpen": {
+    "x": -256,
+    "visibility": "hidden",
+    "bodyOverflow": "auto",
+    "path": "/teacher/dashboard"
+   }
+  }
+ }
+}

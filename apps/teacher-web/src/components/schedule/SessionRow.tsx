@@ -71,13 +71,13 @@ export const SessionRow = forwardRef<HTMLDivElement, Props>(function SessionRow(
           {session.student.name}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-muted">
-          <span className="rounded-md bg-surface-inset px-1.5 py-px text-[10px] font-bold tracking-wide text-text-secondary">
+          <span className="rounded-md bg-surface-inset px-1.5 py-px text-[11px] font-bold tracking-wide text-text-secondary">
             {session.student.proficiencyLevel}
           </span>
           {/* Narrow rows show status here instead of in a right-hand pill. */}
           <span
             className={cn(
-              "truncate rounded-full px-1.5 py-px text-[10px] font-semibold",
+              "truncate rounded-full px-1.5 py-px text-[11px] font-semibold",
               styles.pill,
               !compact && "sm:hidden",
               joinable && "hidden"
