@@ -16,7 +16,9 @@
     "./useResource": "./src/useResource.ts",
     "./StaleDataNotice": "./src/StaleDataNotice.tsx",
     "./useStickyState": "./src/useStickyState.ts",
-    "./useDebouncedValue": "./src/useDebouncedValue.ts"
+    "./useDebouncedValue": "./src/useDebouncedValue.ts",
+    "./booking/BookingFlow": "./src/booking/BookingFlow.tsx",
+    "./booking/slot-format": "./src/booking/slot-format.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
