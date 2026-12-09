@@ -16,6 +16,7 @@ const s = vi.hoisted(() => ({
   revoked: [] as string[],
   revokeThrows: false,
   allowed: true,
+  available: 5000,
 }));
 
 vi.mock("@repo/database", () => ({
@@ -31,11 +32,24 @@ vi.mock("@repo/database", () => ({
     teacherDocument: {
       updateMany: async () => { s.writes.push("doc.updateMany"); return { count: s.docCount }; },
     },
-    payout: {
-      create: async () => { s.writes.push("payout.create"); return { id: "pay-1" }; },
-    },
   },
 }));
+vi.mock("@repo/live-classes", () => {
+  class PayoutError extends Error {
+    constructor(message: string, readonly code: string) { super(message); }
+  }
+  return {
+    PayoutError,
+    createLedgerPayout: async (input: { amount: number }) => {
+      if (!s.teacher) throw new PayoutError("Teacher not found.", "TEACHER_NOT_FOUND");
+      if (input.amount > s.available) {
+        throw new PayoutError(`Only ${s.available} is available to pay out.`, "INSUFFICIENT_AVAILABLE");
+      }
+      s.writes.push("payout.create");
+      return { payoutId: "pay-1", availableAfter: s.available - input.amount };
+    },
+  };
+});
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1", "user-agent": "vitest" }),
 }));
@@ -74,6 +88,7 @@ beforeEach(() => {
   s.teacher = { status: "PENDING" };
   s.student = { status: "ACTIVE" };
   s.docCount = 1;
+  s.available = 5000;
   s.writes = [];
   s.audits = [];
   s.revoked = [];
@@ -158,6 +173,12 @@ describe("createPayout", () => {
       await expect(createPayout(ID, amount, "n")).rejects.toThrow("amount");
     }
     expect(s.writes).toEqual([]);
+  });
+
+  it("refuses to pay more than the teacher has available, and writes nothing", async () => {
+    await expect(createPayout(ID, 5001, "too much")).rejects.toThrow("Only 5000 is available");
+    expect(s.writes).toEqual([]);
+    expect(s.audits).toEqual([]);
   });
 
   it("refuses a payout to an unknown teacher", async () => {

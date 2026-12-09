@@ -243,7 +243,9 @@ export default function LoginForm({ csrfToken }: { csrfToken: string }) {
                           autoFocus
                         />
                         <p className="mt-1.5 text-[11px] text-[var(--text-subtle)]">
-                          Enter the code from your authenticator app, or a backup code.
+                          {state?.method === "email"
+                            ? "We emailed a 6-digit code to your admin email. It expires in 10 minutes."
+                            : "Enter the code from your authenticator app, or a backup code."}
                         </p>
 
                         <div className="mt-4 flex items-center gap-2">

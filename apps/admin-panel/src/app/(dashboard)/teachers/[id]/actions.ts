@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@repo/database";
+import { createLedgerPayout, PayoutError } from "@repo/live-classes";
 import { headers } from "next/headers";
 import { requirePermission } from "@/lib/guards";
 import { auditLog } from "@/lib/audit";
@@ -111,26 +112,21 @@ export async function createPayout(teacherId: string, amount: number, note: stri
   // a PAID payout. Now: positive whole amount, bounded note, existing teacher.
   const input = parsePayoutInput(teacherId, amount, note);
 
-  const teacher = await db.teacherProfile.findUnique({
-    where: { userId: input.teacherId },
-    select: { userId: true },
-  });
-  if (!teacher) throw new Error("Teacher not found.");
+  // The payout and its ledger debit are written together, and a payout can
+  // never exceed what the teacher has available: earnings still in their hold
+  // period, or already paid out, cannot be paid again. The teacher is locked
+  // while the balance is checked, so two admins cannot both spend it.
+  let payout: { payoutId: string };
+  try {
+    payout = await createLedgerPayout({ teacherId: input.teacherId, amount: input.amount, note: input.note });
+  } catch (err) {
+    if (err instanceof PayoutError) throw new Error(err.message);
+    throw err;
+  }
 
-  const payout = await db.payout.create({
-    data: {
-      teacherId: input.teacherId,
-      amount: input.amount,
-      status: "PAID",
-      periodStart: new Date(),
-      periodEnd: new Date(),
-      transactionRef: input.note
-    }
-  });
-
-  await auditLog(await auditContext(admin.id), "CREATE_PAYOUT", payout.id, {
+  await auditLog(await auditContext(admin.id), "CREATE_PAYOUT", payout.payoutId, {
     teacherId: input.teacherId,
-    payoutId: payout.id,
+    payoutId: payout.payoutId,
     amount: input.amount,
     note: input.note,
     source: "server-action",

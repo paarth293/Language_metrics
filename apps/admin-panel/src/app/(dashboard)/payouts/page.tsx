@@ -77,7 +77,7 @@ export default async function PayoutsPage(props: { searchParams: Promise<{ filte
                   <td className="py-3.5 px-5">
                     <p className="text-[13px] font-medium text-[var(--text)]">{payout.teacher.name}</p>
                   </td>
-                  <td className="py-3.5 px-5 text-[13px] text-[var(--text)]">{formatInr(payout.amount)}</td>
+                  <td className="py-3.5 px-5 text-[13px] text-[var(--text)]">{/* Payout.amount is whole rupees; formatInr takes paise. */}{formatInr(payout.amount * 100)}</td>
                   <td className="py-3.5 px-5">
                     <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
                       payout.status === 'PAID' ? 'lm-tone-success' :

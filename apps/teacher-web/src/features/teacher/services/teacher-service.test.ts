@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   coinFindMany: vi.fn(),
   bookingFindMany: vi.fn(),
   bookingAggregate: vi.fn(),
+  summary: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -16,7 +17,7 @@ vi.mock("@/lib/db", () => ({
     booking: { findMany: mocks.bookingFindMany, aggregate: mocks.bookingAggregate },
   },
 }));
-vi.mock("@repo/live-classes", () => ({ currentOrNextSession: vi.fn(), getJoinWindow: vi.fn() }));
+vi.mock("@repo/live-classes", () => ({ currentOrNextSession: vi.fn(), getJoinWindow: vi.fn(), getEarningsSummary: mocks.summary }));
 
 import { TeacherService } from "./teacher-service";
 
@@ -25,21 +26,27 @@ const TEACHER = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => vi.clearAllMocks());
 
 describe("TeacherService.getEarnings", () => {
-  const totals = {
-    totalEarnings: 3_800_002_550,
-    totalCommission: 552,
-    totalStudentPayments: 4_000_003_100,
-    totalClasses: 6,
-    monthEarnings: 1800,
-    monthClasses: 3,
-    weekEarnings: 1200,
-    weekClasses: 2,
-    todayEarnings: 800,
-    todayClasses: 1,
+  const summary = {
+    balances: {
+      totalEarned: 3_800_002_550,
+      pending: 700,
+      paidOut: 1000,
+      available: 3_800_000_850,
+      overpaid: 0,
+      gross: 4_000_003_100,
+      commission: 200_000_552,
+      upcoming: { classes: 2, gross: 1500, commission: 450, teacher: 1050 },
+    },
+    rollups: {
+      today: { earned: 800, classes: 1 },
+      week: { earned: 1200, classes: 2 },
+      month: { earned: 1800, classes: 3 },
+      lifetime: { earned: 3_800_002_550, classes: 6 },
+    },
   };
 
   beforeEach(() => {
-    mocks.queryRaw.mockResolvedValue([totals]);
+    mocks.summary.mockResolvedValue(summary);
     mocks.payoutFindMany.mockResolvedValue([
       {
         id: "p1",
@@ -57,10 +64,12 @@ describe("TeacherService.getEarnings", () => {
     ]);
   });
 
-  it("reads the booking totals in one statement rather than one aggregate per time window", async () => {
-    await TeacherService.getEarnings(TEACHER);
+  it("reads every figure from the ledger summary, not from booking rows", async () => {
+    await TeacherService.getEarnings(TEACHER, 330);
 
-    expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.summary).toHaveBeenCalledTimes(1);
+    expect(mocks.summary).toHaveBeenCalledWith(TEACHER, 330);
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
     expect(mocks.bookingAggregate).not.toHaveBeenCalled();
     expect(mocks.payoutFindMany).toHaveBeenCalledTimes(1);
     expect(mocks.coinFindMany).toHaveBeenCalledTimes(1);
@@ -71,7 +80,7 @@ describe("TeacherService.getEarnings", () => {
 
     expect(result.summary).toEqual({
       totalEarnings: 3_800_002_550,
-      totalCommission: 552,
+      totalCommission: 200_000_552,
       totalStudentPayments: 4_000_003_100,
       totalClasses: 6,
       thisMonth: { earnings: 1800, classes: 3 },
@@ -92,6 +101,15 @@ describe("TeacherService.getEarnings", () => {
     expect(result.transactions).toEqual([
       { id: "c1", type: "EARNING", amount: 800, description: "Class", createdAt: new Date("2026-12-07") },
     ]);
+  });
+
+  it("adds the balances a teacher needs: available, pending, paid out and upcoming (kept apart from earned)", async () => {
+    const { balances } = await TeacherService.getEarnings(TEACHER);
+
+    expect(balances).toMatchObject({ pending: 700, paidOut: 1000, available: 3_800_000_850 });
+    expect(balances.upcoming).toEqual({ classes: 2, gross: 1500, commission: 450, teacher: 1050 });
+    // Upcoming money is not part of the earned total.
+    expect(balances.totalEarned).toBe(3_800_002_550);
   });
 
   it("scopes the payout and ledger reads to the teacher and bounds them", async () => {

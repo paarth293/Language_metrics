@@ -26,13 +26,17 @@ import {
   type InvoiceConfig,
 } from "./invoice-config";
 import {
-  calculateInvoiceAmounts,
   formatIstDate,
   formatPaise,
   generateInvoicePdfBuffer,
   type InvoiceLineItem,
   type InvoicePdfData,
 } from "./invoice-pdf";
+import {
+  TRANSACTION_KIND_INFO,
+  computeInvoiceTax,
+  resolveInvoiceTransactionKind,
+} from "./invoice-tax-policy";
 import {
   downloadPrivateInvoicePdf,
   getSignedInvoiceDownloadUrl,
@@ -117,26 +121,43 @@ export type InvoiceDownloadResult =
   | { kind: "forbidden" }
   | { kind: "pdf_unavailable" };
 
-function buildPaymentDescription(payment: {
+type PaymentForDescription = {
   type: PaymentType;
   amount: number;
-  booking?: { teacher?: { name: string | null; language: string | null } | null } | null;
-}): string {
-  if (payment.type === "COIN_PURCHASE") {
+  booking?: {
+    type?: string | null;
+    teacher?: { name: string | null; language: string | null } | null;
+  } | null;
+};
+
+/** Item name plus an optional secondary line, e.g. "Wallet Coin Top-up" / "152 Coins". */
+function buildPaymentDescription(payment: PaymentForDescription): { description: string; detail?: string } {
+  const kind = resolveInvoiceTransactionKind(payment);
+  const label = kind ? TRANSACTION_KIND_INFO[kind].label : "Language Metrics Service";
+  if (kind === "WALLET_TOPUP") {
     const coins = Math.max(1, Math.floor(payment.amount / 100));
-    return `Wallet Coin Top-up (${coins} Coins)`;
+    return { description: label, detail: `${coins} Coins` };
   }
-  if (payment.type === "RECORDING_FEE") {
-    const teacherName = payment.booking?.teacher?.name?.trim();
-    const lang = payment.booking?.teacher?.language?.trim();
-    if (teacherName && lang) return `Class Recording Access - ${lang} (${teacherName})`;
-    if (teacherName) return `Class Recording Access (${teacherName})`;
-    return "Class Recording Access";
+  const teacherName = payment.booking?.teacher?.name?.trim();
+  const lang = payment.booking?.teacher?.language?.trim();
+  if (kind === "RECORDING_ACCESS" || kind === "DEMO_CLASS" || kind === "HOURLY_CLASS" || kind === "COMPLETE_COURSE") {
+    if (teacherName && lang) return { description: label, detail: `${lang} (${teacherName})` };
+    if (teacherName) return { description: label, detail: teacherName };
   }
-  if (payment.type === "REGISTRATION_FEE") {
-    return "Teacher Platform Registration Fee";
-  }
-  return "Language Metrics Service";
+  return { description: label };
+}
+
+/** One-line text for emails and lists: "Wallet Coin Top-up (152 Coins)". */
+function describeLineItem(item: { description: string; detail?: string }): string {
+  return item.detail ? `${item.description} (${item.detail})` : item.description;
+}
+
+/** Address part of `Name <addr@host>` (or a bare address); null when none is present. */
+function emailAddressOf(from: string): string | null {
+  const angle = /<([^<>\s]+@[^<>\s]+)>/.exec(from);
+  if (angle?.[1]) return angle[1];
+  const bare = from.trim();
+  return /^[^\s<>@]+@[^\s<>@]+$/.test(bare) ? bare : null;
 }
 
 export function safeInvoiceFilename(invoiceNumber: string): string {
@@ -158,6 +179,9 @@ function parseLineItems(raw: Prisma.JsonValue | null, fallback: InvoiceLineItem)
     if (typeof rec.description !== "string") continue;
     parsed.push({
       description: rec.description,
+      ...(typeof rec.detail === "string" ? { detail: rec.detail } : {}),
+      ...(typeof rec.kind === "string" ? { kind: rec.kind } : {}),
+      ...(typeof rec.pricingMethod === "string" ? { pricingMethod: rec.pricingMethod } : {}),
       sacCode: typeof rec.sacCode === "string" ? rec.sacCode : fallback.sacCode,
       quantity: typeof rec.quantity === "number" ? rec.quantity : 1,
       unitPricePaise: typeof rec.unitPricePaise === "number" ? rec.unitPricePaise : fallback.unitPricePaise,
@@ -173,10 +197,11 @@ function buildPdfDataFromInvoice(
   invoice: Invoice,
   config: InvoiceConfig,
   gatewayPaymentId: string | null,
-  fallbackDescription: string,
+  fallbackDescription: { description: string; detail?: string },
+  paidPaise: number | null,
 ): InvoicePdfData {
   const fallbackItem: InvoiceLineItem = {
-    description: fallbackDescription,
+    ...fallbackDescription,
     sacCode: invoice.sacCode ?? config.sacCode,
     quantity: 1,
     unitPricePaise: invoice.grossAmount,
@@ -201,7 +226,8 @@ function buildPdfDataFromInvoice(
     sellerGstin: config.sellerGstin,
     sellerPan: config.sellerPan,
     sellerPhone: config.sellerPhone,
-    sellerEmail: config.sellerEmail,
+    sellerEmail: config.sellerEmail ?? emailAddressOf(config.emailFrom),
+    sellerWebsite: config.sellerWebsite,
     sellerAddress: config.sellerAddress,
     sellerState: config.sellerState,
     sacCode: invoice.sacCode ?? config.sacCode,
@@ -226,6 +252,8 @@ function buildPdfDataFromInvoice(
       igstAmount,
       intraState,
     },
+    // What the gateway actually collected; falls back to the total for invoices with no payment row.
+    amountReceivedPaise: paidPaise ?? invoice.totalAmount,
   };
 }
 
@@ -284,7 +312,7 @@ async function createOrFetchInvoiceRecord(
     amount: number;
     gatewayOrderId: string | null;
     gatewayPaymentId: string | null;
-    booking: { teacher: { name: string | null; language: string | null } | null } | null;
+    booking: { type?: string | null; teacher: { name: string | null; language: string | null } | null } | null;
     user: {
       id: string;
       email: string | null;
@@ -303,18 +331,25 @@ async function createOrFetchInvoiceRecord(
   });
   if (existing) return existing;
 
+  const kind = resolveInvoiceTransactionKind(payment);
+  if (!kind) throw new Error(`Cannot determine the invoice transaction kind for payment ${payment.id}`);
+
   const payer = resolvePayerDetails(payment.user, config);
-  const tax = calculateInvoiceAmounts({
-    amountPaise: payment.amount,
+  // The one place GST is decided. The total always equals `payment.amount`.
+  const { tax, pricingMethod, effectiveGstRatePct } = computeInvoiceTax({
+    kind,
+    collectedPaise: payment.amount,
     gstRatePct: config.gstRatePct,
-    taxInclusive: config.pricesTaxInclusive,
+    configPricesTaxInclusive: config.pricesTaxInclusive,
+    nonTaxableKinds: config.nonTaxableKinds,
     sellerState: config.sellerState,
     placeOfSupply: payer.placeOfSupply,
   });
 
-  const description = buildPaymentDescription(payment);
   const lineItem: InvoiceLineItem = {
-    description,
+    ...buildPaymentDescription(payment),
+    kind,
+    pricingMethod,
     sacCode: config.sacCode,
     quantity: 1,
     unitPricePaise: tax.grossAmount,
@@ -355,7 +390,7 @@ async function createOrFetchInvoiceRecord(
           placeOfSupply: payer.placeOfSupply,
           placeOfSupplySource: payer.placeOfSupplySource,
           sacCode: config.sacCode,
-          gstRatePct: config.gstRatePct,
+          gstRatePct: effectiveGstRatePct,
           lineItems: [lineItem] as unknown as Prisma.InputJsonValue,
           grossAmount: tax.grossAmount,
           cgstPct: tax.cgstPct,
@@ -384,7 +419,8 @@ async function ensurePdfUploaded(
   invoice: Invoice,
   config: InvoiceConfig,
   gatewayPaymentId: string | null,
-  fallbackDescription: string,
+  fallbackDescription: { description: string; detail?: string },
+  paidPaise: number | null,
 ): Promise<{ invoice: Invoice; pdfBuffer: Buffer | null; generatedNow: boolean; error?: string }> {
   if (
     invoice.pdfStoragePath &&
@@ -395,7 +431,7 @@ async function ensurePdfUploaded(
   }
 
   try {
-    const pdfData = buildPdfDataFromInvoice(invoice, config, gatewayPaymentId, fallbackDescription);
+    const pdfData = buildPdfDataFromInvoice(invoice, config, gatewayPaymentId, fallbackDescription, paidPaise);
     const pdfBuffer = await generateInvoicePdfBuffer(pdfData);
     const storagePath = invoice.pdfStoragePath || buildStoragePath(invoice);
     await uploadPrivateInvoicePdf(storagePath, pdfBuffer);
@@ -437,7 +473,7 @@ async function deliverInvoiceEmail(
   invoice: Invoice,
   config: InvoiceConfig,
   cachedPdf: Buffer | null,
-  fallbackDescription: string,
+  fallbackDescription: { description: string; detail?: string },
   options: { forceResend?: boolean; emailSender?: InvoiceEmailSender; paymentReference?: string | null } = {},
 ): Promise<{ emailStatus: InvoiceEmailStatus; sentNow: boolean; error?: string }> {
   if (!invoice.payerEmail) {
@@ -482,7 +518,7 @@ async function deliverInvoiceEmail(
   try {
     const pdfBuffer = cachedPdf ?? (await downloadPrivateInvoicePdf(invoice.pdfStoragePath));
     const lineItems = parseLineItems(invoice.lineItems, {
-      description: fallbackDescription,
+      ...fallbackDescription,
       sacCode: invoice.sacCode ?? config.sacCode,
       quantity: 1,
       unitPricePaise: invoice.grossAmount,
@@ -490,7 +526,7 @@ async function deliverInvoiceEmail(
       taxPaise: invoice.taxAmount,
       totalPaise: invoice.totalAmount,
     });
-    const description = lineItems[0]?.description ?? fallbackDescription;
+    const description = describeLineItem(lineItems[0] ?? fallbackDescription);
     const sender = options.emailSender ?? sendInvoiceEmail;
 
     const sendRes = await sender({
@@ -559,6 +595,7 @@ export async function ensureInvoiceForPayment(
       include: {
         booking: {
           select: {
+            type: true,
             teacher: { select: { name: true, language: true } },
           },
         },
@@ -593,6 +630,7 @@ export async function ensureInvoiceForPayment(
       config,
       payment.gatewayPaymentId,
       fallbackDescription,
+      payment.amount,
     );
     if (pdfRes.error) {
       return {
@@ -662,7 +700,7 @@ export async function retryInvoiceById(
             type: true,
             amount: true,
             gatewayPaymentId: true,
-            booking: { select: { teacher: { select: { name: true, language: true } } } },
+            booking: { select: { type: true, teacher: { select: { name: true, language: true } } } },
           },
         },
       },
@@ -673,13 +711,14 @@ export async function retryInvoiceById(
 
     const fallbackDescription = invoice.payment
       ? buildPaymentDescription(invoice.payment)
-      : "Language Metrics Service";
+      : { description: "Language Metrics Service" };
 
     const pdfRes = await ensurePdfUploaded(
       invoice,
       config,
       invoice.payment?.gatewayPaymentId ?? null,
       fallbackDescription,
+      invoice.payment?.amount ?? null,
     );
     if (pdfRes.error) {
       return {
@@ -798,7 +837,7 @@ export async function getUserInvoices(userId: string): Promise<UserInvoiceListIt
         select: {
           type: true,
           amount: true,
-          booking: { select: { teacher: { select: { name: true, language: true } } } },
+          booking: { select: { type: true, teacher: { select: { name: true, language: true } } } },
         },
       },
     },
@@ -806,9 +845,7 @@ export async function getUserInvoices(userId: string): Promise<UserInvoiceListIt
 
   return rows.map((inv) => {
     const parsed = parseLineItems(inv.lineItems, {
-      description: inv.payment
-        ? buildPaymentDescription(inv.payment)
-        : "Language Metrics Payment",
+      ...(inv.payment ? buildPaymentDescription(inv.payment) : { description: "Language Metrics Payment" }),
       sacCode: inv.sacCode ?? "",
       quantity: 1,
       unitPricePaise: inv.grossAmount,
@@ -830,7 +867,7 @@ export async function getUserInvoices(userId: string): Promise<UserInvoiceListIt
       placeOfSupply: inv.placeOfSupply,
       placeOfSupplySource: inv.placeOfSupplySource,
       paymentType: inv.payment?.type ?? null,
-      description: parsed[0]?.description ?? "Language Metrics Payment",
+      description: parsed[0] ? describeLineItem(parsed[0]) : "Language Metrics Payment",
       createdAt: inv.createdAt,
       pdfGeneratedAt: inv.pdfGeneratedAt,
       emailSentAt: inv.emailSentAt,

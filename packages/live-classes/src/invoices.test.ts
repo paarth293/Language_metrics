@@ -980,3 +980,154 @@ describe("Failure resilience, cron recovery, and access control", () => {
     });
   });
 });
+
+describe("Transaction-specific GST through the full invoice flow", () => {
+  const stuState = (id: string, state_: string | null) =>
+    state.users.set(id, {
+      id,
+      email: `${id}@example.test`,
+      role: "STUDENT",
+      studentProfile: { name: "Aarav Sharma", billingState: state_ },
+      teacherProfile: null,
+    });
+  const topUp = (userId: string, amount: number, key: string) =>
+    mockDb.payment.create({
+      data: { userId, type: "COIN_PURCHASE", amount, status: "SUCCESS", gatewayOrderId: `coins_${key}`, gatewayPaymentId: `cf_${key}` },
+    });
+  const NOW = () => new Date("2026-12-01T05:30:00Z");
+
+  it("wallet top-up is GST inclusive: Rs 100 collected -> Rs 84.75 + Rs 15.25, total Rs 100, even if INVOICE_PRICES_TAX_INCLUSIVE=false", async () => {
+    // Before this change, "false" made the invoice add GST on top of what was collected.
+    setValidInvoiceEnv({ INVOICE_PRICES_TAX_INCLUSIVE: "false" });
+    stuState("stu-topup", "Maharashtra");
+    const pay = await topUp("stu-topup", 10_000, "100_a");
+
+    const res = await ensureInvoiceForPayment(pay.id, { now: NOW });
+    expect(res).toMatchObject({ status: "ready", emailStatus: "SENT" });
+
+    const inv = [...state.invoices.values()][0]!;
+    expect([inv.grossAmount, inv.taxAmount, inv.totalAmount]).toEqual([8_475, 1_525, 10_000]);
+    expect(inv.totalAmount).toBe(pay.amount); // invoice total == amount actually collected
+    expect(inv.gstRatePct).toBe(18);
+    expect(inv.lineItems).toEqual([
+      expect.objectContaining({ description: "Wallet Coin Top-up", detail: "100 Coins", kind: "WALLET_TOPUP", pricingMethod: "INCLUSIVE", taxablePaise: 8_475, totalPaise: 10_000 }),
+    ]);
+
+    const text = await extractPdfText(state.storage.get(inv.pdfStoragePath!)!);
+    for (const expected of ["Wallet Coin Top-up", "100 Coins", "\u20B984.75", "IGST (18%)", "\u20B915.25", "\u20B9100.00", "Rupees One Hundred Only"]) {
+      expect(text, `missing "${expected}"`).toContain(expected);
+    }
+    expect(text).toContain("Payment Received\n\u20B9100.00");
+    expect(text).toContain("Balance Due\n\u20B90.00");
+    expect(state.emailCalls[0]).toMatchObject({ totalFormatted: "INR 100.00", description: "Wallet Coin Top-up (100 Coins)" });
+  });
+
+  it("uses CGST + SGST when the place of supply is the seller's state, and IGST otherwise", async () => {
+    stuState("stu-intra", "Karnataka");
+    stuState("stu-inter", "Maharashtra");
+    const intra = await topUp("stu-intra", 10_000, "intra_a");
+    const inter = await topUp("stu-inter", 10_000, "inter_a");
+    await ensureInvoiceForPayment(intra.id, { now: NOW });
+    await ensureInvoiceForPayment(inter.id, { now: NOW });
+
+    const byUser = (id: string) => [...state.invoices.values()].find((i) => i.userId === id)!;
+    expect(byUser("stu-intra")).toMatchObject({ cgstPct: 9, sgstPct: 9, igstPct: 0, taxAmount: 1_525, totalAmount: 10_000 });
+    expect(byUser("stu-inter")).toMatchObject({ cgstPct: 0, sgstPct: 0, igstPct: 18, taxAmount: 1_525, totalAmount: 10_000 });
+
+    const intraText = await extractPdfText(state.storage.get(byUser("stu-intra").pdfStoragePath!)!);
+    expect(intraText).toContain("CGST (9%)");
+    expect(intraText).toContain("SGST (9%)");
+    expect(intraText).not.toContain("IGST");
+    const interText = await extractPdfText(state.storage.get(byUser("stu-inter").pdfStoragePath!)!);
+    expect(interText).toContain("IGST (18%)");
+    expect(interText).not.toMatch(/CGST|SGST/);
+  });
+
+  it("never issues a second invoice, number, PDF or email for the same payment", async () => {
+    setValidInvoiceEnv({ INVOICE_PRICES_TAX_INCLUSIVE: "false" });
+    stuState("stu-dup", "Maharashtra");
+    const pay = await topUp("stu-dup", 10_000, "dup_a");
+
+    // (The concurrent P2002 race is covered by the dedicated race test above.)
+    const results = [];
+    for (let i = 0; i < 3; i++) results.push(await ensureInvoiceForPayment(pay.id, { now: NOW }));
+    expect(results.every((r) => r.status === "ready")).toBe(true);
+    expect(results.map((r) => (r.status === "ready" ? r.pdfGenerated : null))).toEqual([true, false, false]);
+    expect(state.invoices.size).toBe(1);
+    expect(state.sequences.get("2026-27")?.lastNumber).toBe(1);
+    expect(state.emailCalls).toHaveLength(1);
+    expect([...state.invoices.values()][0]!.totalAmount).toBe(10_000);
+  });
+
+  it("treats a kind as non-taxable only when INVOICE_NON_TAXABLE_KINDS says so", async () => {
+    setValidInvoiceEnv({ INVOICE_NON_TAXABLE_KINDS: "WALLET_TOPUP" });
+    stuState("stu-nt", "Maharashtra");
+    const pay = await topUp("stu-nt", 10_000, "nt_a");
+    await ensureInvoiceForPayment(pay.id, { now: NOW });
+    const inv = [...state.invoices.values()][0]!;
+    expect(inv).toMatchObject({ gstRatePct: 0, taxAmount: 0, grossAmount: 10_000, totalAmount: 10_000, igstPct: 0, cgstPct: 0 });
+    const text = await extractPdfText(state.storage.get(inv.pdfStoragePath!)!);
+    expect(text).not.toMatch(/IGST|CGST|SGST/);
+    expect(text).toContain("\u20B9100.00");
+  });
+
+  it("renders a historical invoice from its stored amounts, not a recalculation", async () => {
+    // Created under the old rule: Rs 129.00 was collected, GST was ADDED on top -> total 152.22.
+    stuState("stu-old", "Maharashtra");
+    const pay = await topUp("stu-old", 12_900, "old_a");
+    const legacy = await mockDb.invoice.create({
+      data: {
+        invoiceNumber: "LM/2026-27/000007",
+        orderId: "coins_old_a",
+        paymentId: pay.id,
+        userId: "stu-old",
+        payerName: "Aarav Sharma",
+        payerEmail: "stu-old@example.test",
+        payerRole: "STUDENT",
+        payerState: "Maharashtra",
+        placeOfSupply: "Maharashtra",
+        placeOfSupplySource: "USER_PROFILE",
+        sacCode: "999293",
+        gstRatePct: 18,
+        lineItems: [{ description: "Wallet Coin Top-up (129 Coins)", sacCode: "999293", quantity: 1, unitPricePaise: 12_900, taxablePaise: 12_900, taxPaise: 2_322, totalPaise: 15_222 }],
+        grossAmount: 12_900,
+        cgstPct: 0,
+        sgstPct: 0,
+        igstPct: 18,
+        taxAmount: 2_322,
+        totalAmount: 15_222,
+        status: "DRAFT",
+        emailStatus: "SKIPPED",
+        createdAt: new Date("2026-12-01T05:30:00Z"),
+      },
+    });
+
+    const res = await retryInvoiceById(legacy.id);
+    expect(res).toMatchObject({ status: "ready", invoiceNumber: "LM/2026-27/000007" });
+    const after = state.invoices.get(legacy.id)!;
+    expect([after.grossAmount, after.taxAmount, after.totalAmount]).toEqual([12_900, 2_322, 15_222]); // untouched
+    expect(state.sequences.size).toBe(0); // no new invoice number consumed
+
+    const text = await extractPdfText(state.storage.get(after.pdfStoragePath!)!);
+    expect(text).toContain("Wallet Coin Top-up (129 Coins)"); // legacy description, no detail line
+    expect(text).toContain("\u20B9129.00");
+    expect(text).toContain("\u20B923.22");
+    expect(text).toContain("\u20B9152.22");
+    // Payment Received is what the gateway really collected; the mismatch is shown, not hidden.
+    expect(text).toContain("Payment Received\n\u20B9129.00");
+    expect(text).toContain("Balance Due\n\u20B923.22");
+
+    // An already-issued PDF is never regenerated.
+    const stored = state.storage.get(after.pdfStoragePath!)!;
+    await retryInvoiceById(legacy.id);
+    expect(state.storage.get(after.pdfStoragePath!)).toBe(stored);
+  });
+
+  it("lists new invoices with the combined description and unchanged amounts", async () => {
+    stuState("stu-list", "Maharashtra");
+    const pay = await topUp("stu-list", 10_000, "list_a");
+    await ensureInvoiceForPayment(pay.id, { now: NOW });
+    const [item] = await getUserInvoices("stu-list");
+    expect(item).toMatchObject({ description: "Wallet Coin Top-up (100 Coins)", grossAmount: 8_475, taxAmount: 1_525, totalAmount: 10_000 });
+  });
+});

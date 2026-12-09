@@ -89,8 +89,9 @@ export const adminModules: AdminModule[] = [
     label: "Finance",
     icon: CreditCard,
     permissions: ["payments:view", "invoices:manage", "payouts:manage"],
-    match: ["/payments", "/invoices", "/payouts"],
+    match: ["/payments", "/invoices", "/payouts", "/finance"],
     contextLinks: [
+      { href: "/finance", label: "Earnings & commission", icon: Banknote, permission: "payments:view" },
       { href: "/payments", label: "Payments", icon: CreditCard, permission: "payments:view" },
       { href: "/invoices", label: "GST & invoices", icon: FileText, permission: "invoices:manage" },
       { href: "/payouts", label: "Teacher payouts", icon: Banknote, permission: "payouts:manage" },

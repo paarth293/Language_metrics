@@ -34,13 +34,18 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
   const payment = paymentData as any;
 
   const isBooking = !!payment.booking;
-  const bookingTotal = isBooking ? payment.booking.amountPaid : payment.amount;
+  // Booking amounts are coins (1 coin = ₹1); every figure on this page is in
+  // paise, so a booking's are scaled by 100. A coin purchase has no class
+  // split yet: commission and teacher earnings only exist once a class settles
+  // and are in the earnings ledger, so they are not shown here.
+  const COINS_TO_PAISE = 100;
+  const bookingTotal = isBooking ? payment.booking.amountPaid * COINS_TO_PAISE : payment.amount;
   // If GST is strictly 18%, we reverse calculate it from the total.
   // Base = Total / 1.18; GST = Total - Base
   const gst = isBooking ? Math.round(bookingTotal - (bookingTotal / 1.18)) : 0;
   const courseFee = bookingTotal - gst;
-  const lmShare = isBooking ? payment.booking.commissionAmount : payment.amount;
-  const teacherShare = isBooking ? payment.booking.teacherEarnings : 0;
+  const lmShare: number | null = isBooking ? payment.booking.commissionAmount * COINS_TO_PAISE : null;
+  const teacherShare: number | null = isBooking ? payment.booking.teacherEarnings * COINS_TO_PAISE : null;
 
   const getStatusStyle = (status: string) => {
     if (status === 'SUCCESS') return "lm-status lm-status--teal";

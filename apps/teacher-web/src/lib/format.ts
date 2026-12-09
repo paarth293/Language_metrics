@@ -48,6 +48,16 @@ export function formatRupees(paise: unknown): string {
   return n === null ? PLACEHOLDER : `₹${integerFormat.format(Math.round(n / 100) + 0)}`;
 }
 
+/**
+ * Rupees for an amount stored in coins (1 coin = ₹1): class prices, teacher
+ * earnings, commission and payouts. 700 → "₹700". `formatRupees` is for paise
+ * and would show the same 700 as "₹7", so earnings must never go through it.
+ */
+export function formatCoinRupees(coins: unknown): string {
+  const n = toFinite(coins);
+  return n === null ? PLACEHOLDER : `₹${integerFormat.format(Math.round(n) + 0)}`;
+}
+
 /** Paise with the fractional part kept, for invoices: 450050 → "₹4,500.50". */
 export function formatRupeesExact(paise: unknown): string {
   const n = toFinite(paise);

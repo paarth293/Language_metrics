@@ -7,6 +7,8 @@ import { recordLoginAttempt, auditLog } from "@/lib/audit";
 import { verifyTotpCode, consumeBackupCode } from "@/lib/totp";
 import { csrfTokensMatch } from "@/lib/csrf";
 import { verifyTrustedDeviceToken } from "@/lib/auth";
+import { usesEmailTwoFactor } from "@/lib/two-factor";
+import { issueEmailOtp, verifyEmailOtp } from "@/lib/email-otp";
 
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
@@ -17,6 +19,8 @@ export interface AuthResult {
   success: boolean;
   error?: string;
   userId?: string;
+  /** Set with "2FA_REQUIRED": where the code was sent. Absent means authenticator app. */
+  twoFactorMethod?: "email";
 }
 
 // A valid bcrypt hash compared against unknown emails so the code path (and
@@ -106,8 +110,23 @@ export async function authenticateAdmin(
     return { success: false, error: "Invalid credentials or account is not active." };
   }
 
-  // ── TOTP gate ──────────────────────────────────────────────────────────
-  if (admin.user?.totpEnabled && admin.user?.totpSecret) {
+  // ── Email-code gate (admins listed in ADMIN_EMAIL_2FA_EMAILS) ──────────
+  if (usesEmailTwoFactor(admin.email)) {
+    const trustedUserId = trustedDeviceToken ? await verifyTrustedDeviceToken(trustedDeviceToken) : null;
+    if (trustedUserId !== admin.userId) {
+      if (!totpCode) {
+        // The password is correct: email a fresh code and ask the client for it.
+        const issued = await issueEmailOtp(admin.userId, admin.email);
+        if (!issued.ok) return { success: false, error: issued.error };
+        return { success: false, error: "2FA_REQUIRED", twoFactorMethod: "email" };
+      }
+      if (!(await verifyEmailOtp(admin.userId, totpCode))) {
+        await recordLoginAttempt(email, ip, "FAILED", admin.userId);
+        return { success: false, error: "Invalid or expired verification code." };
+      }
+    }
+  } else if (admin.user?.totpEnabled && admin.user?.totpSecret) {
+    // ── TOTP gate ────────────────────────────────────────────────────────
     let bypassTotp = false;
     if (trustedDeviceToken) {
       const trustedUserId = await verifyTrustedDeviceToken(trustedDeviceToken);

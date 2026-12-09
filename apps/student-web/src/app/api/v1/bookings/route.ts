@@ -6,6 +6,7 @@ import {
   CreateBookingRequestSchema,
   BookingDetailSchema,
   PLATFORM_COMMISSION_PCT,
+  splitRevenue,
   type BookingDetail,
 } from "@repo/api-contracts";
 import { exceedsMaxBodySize, rateLimitRedis } from "@/lib/rate-limit";
@@ -148,9 +149,7 @@ export async function POST(request: NextRequest) {
         await assertTeacherFree(tx, teacherId, start, end);
 
         // 5. Calculate platform commission
-        const commissionPct = PLATFORM_COMMISSION_PCT;
-        const commissionAmount = Math.round((totalCost * commissionPct) / 100);
-        const teacherEarnings = totalCost - commissionAmount;
+        const split = splitRevenue(totalCost, PLATFORM_COMMISSION_PCT);
 
         // 6. Create booking
         const newBooking = await tx.booking.create({
@@ -160,9 +159,9 @@ export async function POST(request: NextRequest) {
             type: "HOURLY",
             status: "CONFIRMED",
             amountPaid: totalCost,
-            commissionPct,
-            commissionAmount,
-            teacherEarnings,
+            commissionPct: split.commissionPct,
+            commissionAmount: split.commission,
+            teacherEarnings: split.teacher,
           },
           include: {
             teacher: { select: { name: true, avatarUrl: true } },

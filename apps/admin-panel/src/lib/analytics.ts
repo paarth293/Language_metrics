@@ -4,6 +4,27 @@ import { unstable_cache } from "next/cache";
 // Aggregations used by the dashboard and analytics pages. Money values are in
 // paise throughout the schema; consumers format for display.
 
+const COINS_TO_PAISE = 100;
+
+/**
+ * Total commission the platform has kept, in coins. A deploy that reaches the
+ * admin app before the ledger migration would otherwise take the whole
+ * dashboard down for one figure, so a missing table reads as zero (and is
+ * logged) rather than failing the page.
+ */
+async function ledgerCommissionCoins(): Promise<number> {
+  try {
+    const row = await db.teacherLedgerEntry.aggregate({ _sum: { commissionAmount: true } });
+    return row._sum.commissionAmount ?? 0;
+  } catch (err) {
+    if ((err as { code?: string }).code === "P2021") {
+      console.error("TeacherLedgerEntry is missing: apply migration 20261209000200_teacher_earnings_ledger.");
+      return 0;
+    }
+    throw err;
+  }
+}
+
 export const getDashboardStats = unstable_cache(async () => {
   const [
     totalStudents,
@@ -25,7 +46,10 @@ export const getDashboardStats = unstable_cache(async () => {
     db.teacherProfile.count({ where: { status: "APPROVED" } }),
     db.teacherProfile.count({ where: { status: "PENDING" } }),
     db.payment.aggregate({ where: { status: "SUCCESS" }, _sum: { amount: true } }),
-    db.payment.aggregate({ where: { status: "SUCCESS" }, _sum: { amount: true } }),
+    // The platform's actual commission is what settled classes kept, from the
+    // earnings ledger. It used to repeat the revenue query above, presenting
+    // every coin sold as commission.
+    ledgerCommissionCoins(),
     db.payout.aggregate({ where: { status: { in: ["PENDING", "PROCESSING"] } }, _sum: { amount: true } }),
     db.course.count({ where: { published: true } }),
     db.classSession.count({ where: { status: "COMPLETED" } }),
@@ -50,8 +74,9 @@ export const getDashboardStats = unstable_cache(async () => {
     activeTeachers,
     pendingApprovals,
     totalRevenue: totalRevenue._sum.amount ?? 0,
-    commissionEarned: commissionEarned._sum.amount ?? 0,
-    pendingPayouts: pendingPayouts._sum.amount ?? 0,
+    // Ledger and payouts are in coins/rupees (1 coin = ₹1); everything here is paise.
+    commissionEarned: commissionEarned * COINS_TO_PAISE,
+    pendingPayouts: (pendingPayouts._sum.amount ?? 0) * COINS_TO_PAISE,
     activeCourses,
     completedClasses,
     todayClasses,

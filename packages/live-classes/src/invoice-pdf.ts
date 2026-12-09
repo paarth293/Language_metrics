@@ -15,7 +15,6 @@ import { invoiceAssets } from "./invoice-assets";
 import {
   amountInWords,
   formatInvoiceDate,
-  formatMinorAmount,
   formatMoney,
   formatStateWithCode,
   gstStateCode,
@@ -23,6 +22,11 @@ import {
 
 export interface InvoiceLineItem {
   description: string;
+  /** Secondary line under the description, e.g. "152 Coins". Absent on historical invoices. */
+  detail?: string;
+  /** Transaction kind / pricing method this line was taxed under (recorded for audit). */
+  kind?: string;
+  pricingMethod?: string;
   sacCode: string;
   quantity: number;
   unitPricePaise: number;
@@ -57,6 +61,7 @@ export interface InvoicePdfData {
   sellerPan?: string | null;
   sellerPhone?: string | null;
   sellerEmail?: string | null;
+  sellerWebsite?: string | null;
   sellerAddress: string;
   sellerState: string;
   sacCode: string;
@@ -70,6 +75,11 @@ export interface InvoicePdfData {
   customerGstin: string | null;
   lineItems: InvoiceLineItem[];
   tax: InvoiceTaxBreakdown;
+  /**
+   * Amount actually received for this invoice, in minor units. Defaults to the
+   * invoice total (a settled payment). Balance Due = total - received, never below 0.
+   */
+  amountReceivedPaise?: number;
 }
 
 function normalizeStateName(value: string): string {
@@ -173,10 +183,12 @@ export function sanitizeWinAnsi(value: string): string {
     .trim();
 }
 // ---------------------------------------------------------------------------
-// Renderer — layout follows the approved reference invoice (A4 portrait):
-//   outer frame -> header (logo, seller block, "TAX INVOICE") -> two-column
-//   details grid -> Bill To / Ship To -> items table (with tax column groups)
-//   -> words/notes + totals band -> authorised-signatory box -> footer note.
+// Renderer — A4 portrait tax invoice, reference layout (top to bottom):
+//   header (logo | TAX INVOICE + PAID) -> seller details -> Invoice Details /
+//   Supply Details -> BILL TO -> ITEM & DESCRIPTION (Description | Qty |
+//   Taxable | Total) -> Subtotal, GST, Grand Total, Payment Received, Balance
+//   Due -> Amount in Words -> Notes -> "For <seller>" / Authorized Signatory.
+// Hairline separators only; the page frame, fonts and footer are unchanged.
 // ---------------------------------------------------------------------------
 
 const PAGE_W = 595.28;
@@ -188,13 +200,15 @@ const FRAME_TOP = PAGE_H - FRAME_MARGIN;
 const FRAME_BOTTOM = FRAME_MARGIN;
 const FOOTER_H = 26;
 const CONTENT_BOTTOM = FRAME_BOTTOM + FOOTER_H;
+const PAD = 16;
 
 const COLORS = {
   ink: rgb(0.07, 0.07, 0.07),
   muted: rgb(0.38, 0.38, 0.38),
   line: rgb(0.66, 0.66, 0.66),
-  headFill: rgb(0.93, 0.93, 0.93),
   red: rgb(0.8, 0.1, 0.1),
+  paidText: rgb(0.09, 0.45, 0.2),
+  paidFill: rgb(0.86, 0.96, 0.88),
 };
 
 type Color = ReturnType<typeof rgb>;
@@ -202,13 +216,6 @@ type Color = ReturnType<typeof rgb>;
 interface Fonts {
   regular: PDFFont;
   bold: PDFFont;
-  boldItalic: PDFFont;
-}
-
-interface TaxColumn {
-  label: string;
-  pct: number;
-  amountOf: (item: InvoiceLineItem) => number;
 }
 
 /** Replaces characters the embedded font cannot draw (emoji, CJK...) so rendering never throws. */
@@ -228,6 +235,13 @@ function makeSanitizer(fonts: Fonts) {
   };
 }
 
+/** Amount received and balance, derived once so the header badge, summary and words agree. */
+export function invoicePaymentSummary(data: Pick<InvoicePdfData, "tax" | "amountReceivedPaise">) {
+  const total = data.tax.totalAmount;
+  const received = Math.max(0, data.amountReceivedPaise ?? total);
+  return { total, received, balance: Math.max(0, total - received) };
+}
+
 export async function generateInvoicePdfBuffer(data: InvoicePdfData): Promise<Buffer> {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
@@ -235,7 +249,6 @@ export async function generateInvoicePdfBuffer(data: InvoicePdfData): Promise<Bu
   const fonts: Fonts = {
     regular: await pdfDoc.embedFont(invoiceAssets.fontRegular(), { subset: true }),
     bold: await pdfDoc.embedFont(invoiceAssets.fontBold(), { subset: true }),
-    boldItalic: await pdfDoc.embedFont(invoiceAssets.fontBoldItalic(), { subset: true }),
   };
   const logo = await pdfDoc.embedJpg(invoiceAssets.logoJpeg());
   const clean = makeSanitizer(fonts);
@@ -250,22 +263,20 @@ export async function generateInvoicePdfBuffer(data: InvoicePdfData): Promise<Bu
   const currency = (data.currency || "INR").toUpperCase();
   const isTaxInvoice = data.gstRatePct > 0 || Boolean(data.sellerGstin);
   const docTitle = isTaxInvoice ? "TAX INVOICE" : "BILL OF SUPPLY";
+  const summary = invoicePaymentSummary(data);
+  const money = (minor: number) => formatMoney(minor, currency);
 
   const pages: PDFPage[] = [];
   let page!: PDFPage;
   let y = FRAME_TOP;
 
   // ----- drawing primitives ------------------------------------------------
-  const widthOf = (text: string, font: PDFFont, size: number) => font.widthOfTextAtSize(text, size);
+  const widthOf = (value: string, font: PDFFont, size: number) => font.widthOfTextAtSize(value, size);
+  const left = FX + PAD;
+  const right = FX + FW - PAD;
+  const innerW = right - left;
 
-  const text = (
-    value: string,
-    x: number,
-    yy: number,
-    font: PDFFont,
-    size: number,
-    color: Color = COLORS.ink,
-  ) => {
+  const text = (value: string, x: number, yy: number, font: PDFFont, size: number, color: Color = COLORS.ink) => {
     const v = clean(value).replaceAll("\n", " ");
     if (v) page.drawText(v, { x, y: yy, font, size, color });
   };
@@ -273,14 +284,11 @@ export async function generateInvoicePdfBuffer(data: InvoicePdfData): Promise<Bu
     const v = clean(value).replaceAll("\n", " ");
     text(v, rightX - widthOf(v, font, size), yy, font, size, color);
   };
-  const textCenter = (value: string, cx: number, yy: number, font: PDFFont, size: number, color?: Color) => {
-    const v = clean(value).replaceAll("\n", " ");
-    text(v, cx - widthOf(v, font, size) / 2, yy, font, size, color);
-  };
-  const hline = (x1: number, x2: number, yy: number, thickness = 0.6) =>
-    page.drawLine({ start: { x: x1, y: yy }, end: { x: x2, y: yy }, thickness, color: COLORS.line });
-  const vline = (xx: number, y1: number, y2: number, thickness = 0.6) =>
-    page.drawLine({ start: { x: xx, y: y1 }, end: { x: xx, y: y2 }, thickness, color: COLORS.line });
+  const hline = (yy: number, thickness = 0.6) =>
+    page.drawLine({ start: { x: FX, y: yy }, end: { x: FX + FW, y: yy }, thickness, color: COLORS.line });
+  /** Separator inset to the content margins (used inside the table and summary). */
+  const innerLine = (yy: number, thickness = 0.5) =>
+    page.drawLine({ start: { x: left, y: yy }, end: { x: right, y: yy }, thickness, color: COLORS.line });
 
   /** Word-wraps to `maxW`, hard-breaking unbroken strings (long emails / IDs). */
   const wrap = (value: string, maxW: number, font: PDFFont, size: number): string[] => {
@@ -325,355 +333,277 @@ export async function generateInvoicePdfBuffer(data: InvoicePdfData): Promise<Bu
     y = FRAME_TOP;
   };
 
-  // ----- header ------------------------------------------------------------
+  // ----- header: logo | TAX INVOICE + PAID, then seller details --------------
   const drawHeader = () => {
-    const pad = 12;
-    const logoSize = 78;
-    const titleSize = 20;
-    const titleW = widthOf(docTitle, fonts.regular, titleSize);
-    const textX = FX + pad + logoSize + 16;
-    const textMaxW = Math.max(190, FX + FW - pad - titleW - 14 - textX);
+    const logoW = 58;
+    const logoH = logoW * (logo.height / logo.width);
+    const top = y - PAD;
+    page.drawImage(logo, { x: left, y: top - logoH, width: logoW, height: logoH });
+
+    const titleSize = 15;
+    textRight(docTitle, right, top - titleSize + 2, fonts.bold, titleSize);
+
+    const paid = summary.balance === 0;
+    const badge = paid ? "PAID" : "PAYMENT DUE";
+    const badgeSize = 6.5;
+    const badgeW = widthOf(badge, fonts.bold, badgeSize) + 12;
+    const badgeY = top - titleSize - 14;
+    page.drawRectangle({
+      x: right - badgeW,
+      y: badgeY,
+      width: badgeW,
+      height: 11,
+      color: paid ? COLORS.paidFill : rgb(1, 1, 1),
+      borderColor: paid ? COLORS.paidFill : COLORS.red,
+      borderWidth: 0.6,
+    });
+    text(badge, right - badgeW + 6, badgeY + 3.2, fonts.bold, badgeSize, paid ? COLORS.paidText : COLORS.red);
+
+    y = top - logoH - 10;
 
     const lines: Array<{ t: string; font: PDFFont; size: number; gap: number }> = [];
-    for (const l of wrap(data.sellerName, textMaxW, fonts.bold, 12.5)) {
-      lines.push({ t: l, font: fonts.bold, size: 12.5, gap: 14 });
-    }
+    for (const l of wrap(data.sellerName, innerW, fonts.bold, 9)) lines.push({ t: l, font: fonts.bold, size: 9, gap: 12 });
     const small = (t: string) => {
-      for (const l of wrap(t, textMaxW, fonts.regular, 7.5)) lines.push({ t: l, font: fonts.regular, size: 7.5, gap: 9.6 });
+      for (const l of wrap(t, innerW, fonts.regular, 7)) lines.push({ t: l, font: fonts.regular, size: 7, gap: 9.6 });
     };
     small(data.sellerAddress);
     const stateInAddress = data.sellerAddress.toLowerCase().includes(data.sellerState.trim().toLowerCase());
     if (data.sellerState && !stateInAddress) small(`State: ${data.sellerState}`);
     if (data.sellerPhone) small(`Phone: ${data.sellerPhone}`);
     if (data.sellerEmail) small(`Email: ${data.sellerEmail}`);
-    if (data.sellerPan) small(`PAN No: ${data.sellerPan}`);
+    if (data.sellerWebsite) small(`Website: ${data.sellerWebsite}`);
+    if (data.sellerPan) small(`PAN: ${data.sellerPan}`);
     small(data.sellerGstin ? `GSTIN: ${data.sellerGstin}` : "GSTIN: Unregistered / Exempt");
 
-    const textBlockH = lines.reduce((sum, l) => sum + l.gap, 0);
-    const headerH = Math.max(logoSize, textBlockH) + pad * 2;
-
-    page.drawImage(logo, { x: FX + pad, y: y - pad - logoSize, width: logoSize, height: logoSize * (logo.height / logo.width) });
-
-    let ty = y - pad - 10;
+    let ty = y - 8;
     for (const l of lines) {
-      text(l.t, textX, ty, l.font, l.size);
+      text(l.t, left, ty, l.font, l.size);
       ty -= l.gap;
     }
-    textRight(docTitle, FX + FW - pad, y - headerH + 14, fonts.regular, titleSize);
-
-    y -= headerH;
-    hline(FX, FX + FW, y);
+    y = ty + 8 - 8;
+    hline(y);
   };
 
-  // ----- details grid ------------------------------------------------------
-  const drawDetailsGrid = () => {
-    const half = FW / 2;
-    const labelW = 100;
-    const valueW = half - labelW - 16;
-    const rowLead = 9.4;
-    const roleLabel = data.payerRole ? data.payerRole.charAt(0) + data.payerRole.slice(1).toLowerCase() : "Customer";
-    const dash = "-";
+  // ----- Invoice Details | Supply Details --------------------------------------
+  const drawDetails = () => {
+    const colW = FW / 2 - PAD - 6;
+    const rightX = FX + FW / 2 + 6;
+    const lead = 10.4;
+    const paymentWord = summary.balance === 0 ? "Paid" : summary.received > 0 ? "Partially paid" : "Due";
 
-    const left: Array<[string, string]> = [
-      ["INVOICE#", data.invoiceNumber],
-      ["DATE", formatInvoiceDate(data.issuedAt)],
-      ["TERMS", "Due On Receipt"],
-      ["DUE DATE", formatInvoiceDate(data.issuedAt)],
-      ["ORDER ID", data.orderId],
+    const invoiceRows = [
+      `Invoice No.: ${data.invoiceNumber}`,
+      `Date: ${formatInvoiceDate(data.issuedAt)}`,
+      `Order ID: ${data.orderId}`,
+      `Payment: ${paymentWord}`,
     ];
-    const right: Array<[string, string]> = [
-      ["Name Of State", formatStateWithCode(data.payerState ?? data.placeOfSupply)],
-      ["Payment Ref", data.gatewayPaymentId ?? dash],
-      ["Account Type", roleLabel],
-      ["Customer Email", data.payerEmail ?? dash],
-      [
-        "Place Of Supply",
-        `${data.placeOfSupply}${data.placeOfSupplySource === "DEFAULT_FALLBACK" ? " (Default)" : ""}`,
-      ],
+    const supplyRows = [
+      `State: ${formatStateWithCode(data.payerState ?? data.placeOfSupply)}`,
+      `Place of Supply: ${data.placeOfSupply}${data.placeOfSupplySource === "DEFAULT_FALLBACK" ? " (Default)" : ""}`,
+      `Payment Ref: ${data.gatewayPaymentId ?? "-"}`,
     ];
 
-    y -= 3;
-    const gridTop = y + 3;
-    for (let i = 0; i < left.length; i++) {
-      const [ll, lv] = left[i] as [string, string];
-      const [rl, rv] = right[i] as [string, string];
-      const lLines = wrap(lv, valueW, fonts.bold, 7.5);
-      const rLines = wrap(rv, valueW, fonts.bold, 7.5);
-      const rows = Math.max(lLines.length, rLines.length);
-      const baseline = y - 8;
-      text(ll, FX + 6, baseline, fonts.regular, 7.5);
-      text(":", FX + 6 + labelW, baseline, fonts.bold, 7.5);
-      lLines.forEach((l, k) => text(l, FX + 6 + labelW + 6, baseline - k * rowLead, fonts.bold, 7.5));
-      text(rl, FX + half + 6, baseline, fonts.regular, 7.5);
-      text(":", FX + half + 6 + labelW, baseline, fonts.bold, 7.5);
-      rLines.forEach((l, k) => text(l, FX + half + 6 + labelW + 6, baseline - k * rowLead, fonts.bold, 7.5));
-      y -= rows * rowLead + 2.4;
+    const columns: Array<[string, string[], number]> = [
+      ["Invoice Details", invoiceRows, left],
+      ["Supply Details", supplyRows, rightX],
+    ];
+    const built = columns.map(([title, rows, x]) => ({
+      title,
+      x,
+      lines: rows.flatMap((r) => wrap(r, colW, fonts.regular, 7.2)),
+    }));
+
+    const top = y - 14;
+    let tallest = 0;
+    for (const col of built) {
+      text(col.title, col.x, top, fonts.bold, 8);
+      let ty = top - 13;
+      for (const l of col.lines) {
+        text(l, col.x, ty, fonts.regular, 7.2);
+        ty -= lead;
+      }
+      tallest = Math.max(tallest, top - ty);
     }
-    y -= 3;
-    vline(FX + half, gridTop, y);
-    hline(FX, FX + FW, y);
+    y = top - tallest - 2;
+    hline(y);
   };
 
-  // ----- bill to / ship to -------------------------------------------------
-  const drawParties = () => {
-    const half = FW / 2;
-    const barH = 12.5;
-    const pad = 6;
-    const innerW = half - pad * 2;
+  // ----- BILL TO ---------------------------------------------------------------
+  const drawBillTo = () => {
+    const country =
+      currency === "INR" && gstStateCode(data.payerState ?? data.placeOfSupply) ? "India" : null;
+    const address = [data.payerState ?? data.placeOfSupply, country].filter(Boolean).join(", ");
 
-    // Header bars
-    for (const [label, x] of [["Bill To", FX], ["Ship To", FX + half]] as const) {
-      page.drawRectangle({ x, y: y - barH, width: half, height: barH, color: COLORS.headFill });
-      text(label, x + pad, y - barH + 3.6, fonts.bold, 7.5);
+    const top = y - 14;
+    text("BILL TO", left, top, fonts.regular, 7.5, COLORS.muted);
+    let ty = top - 13;
+    for (const l of wrap(data.payerName || "Customer", innerW, fonts.bold, 9)) {
+      text(l, left, ty, fonts.bold, 9);
+      ty -= 11.5;
     }
-    y -= barH;
-    hline(FX, FX + FW, y);
-
-    const country = data.currency.toUpperCase() === "INR" && gstStateCode(data.payerState ?? data.placeOfSupply) ? "India" : null;
-    const stateLine = [data.payerState ?? data.placeOfSupply, country].filter(Boolean).join(", ");
-
-    const build = (withContact: boolean) => {
-      const out: Array<{ t: string; font: PDFFont; size: number }> = [];
-      for (const l of wrap(data.payerName || "Customer", innerW, fonts.bold, 8.5)) out.push({ t: l, font: fonts.bold, size: 8.5 });
-      if (withContact && data.payerEmail) for (const l of wrap(`Attn: ${data.payerEmail}`, innerW, fonts.regular, 7.5)) out.push({ t: l, font: fonts.regular, size: 7.5 });
-      for (const l of wrap(stateLine, innerW, fonts.regular, 7.5)) out.push({ t: l, font: fonts.regular, size: 7.5 });
-      if (withContact && data.customerGstin) for (const l of wrap(`GSTIN: ${data.customerGstin}`, innerW, fonts.regular, 7.5)) out.push({ t: l, font: fonts.regular, size: 7.5 });
-      return out;
+    ty -= 2;
+    const small = (t: string) => {
+      for (const l of wrap(t, innerW, fonts.regular, 7)) {
+        text(l, left, ty, fonts.regular, 7);
+        ty -= 10;
+      }
     };
-    const bill = build(true);
-    const ship = build(false);
-    const lead = (s: number) => (s >= 8 ? 11.5 : 9.8);
-    const heightOf = (ls: typeof bill) => ls.reduce((sum, l) => sum + lead(l.size), 0);
-    const blockH = Math.max(62, Math.max(heightOf(bill), heightOf(ship)) + 14);
+    if (data.payerEmail) small(`Email: ${data.payerEmail}`);
+    if (address) small(`Address: ${address}`);
+    if (data.customerGstin) small(`GSTIN: ${data.customerGstin}`);
+    y = ty + 10 - 8;
+    hline(y);
+  };
 
-    for (const [lines, x] of [[bill, FX], [ship, FX + half]] as const) {
-      let ty = y - 14;
-      for (const l of lines) {
-        text(l.t, x + pad, ty, l.font, l.size);
-        ty -= lead(l.size);
+  // ----- ITEM & DESCRIPTION ------------------------------------------------------
+  const xTotalR = right;
+  const xTaxableR = right - 96;
+  const xQtyR = right - 96 - 100;
+  const descW = xQtyR - 40 - left;
+
+  const drawTableHeader = () => {
+    text("ITEM & DESCRIPTION", left, y - 14, fonts.regular, 7.5, COLORS.muted);
+    const rowY = y - 32;
+    text("Description", left, rowY, fonts.bold, 7.5);
+    textRight("Qty", xQtyR, rowY, fonts.bold, 7.5);
+    textRight("Taxable", xTaxableR, rowY, fonts.bold, 7.5);
+    textRight("Total", xTotalR, rowY, fonts.bold, 7.5);
+    y = rowY - 6;
+    innerLine(y);
+  };
+
+  const itemHeight = (item: InvoiceLineItem) => {
+    const descLines = wrap(item.description, descW, fonts.bold, 8).length;
+    const detailLines = item.detail ? wrap(item.detail, descW, fonts.regular, 6.8).length : 0;
+    return 10 + descLines * 10.4 + detailLines * 9 + 9 + 8;
+  };
+
+  const drawItem = (item: InvoiceLineItem) => {
+    const first = y - 12;
+    let ty = first;
+    for (const l of wrap(item.description, descW, fonts.bold, 8)) {
+      text(l, left, ty, fonts.bold, 8);
+      ty -= 10.4;
+    }
+    ty += 1.4; // sit the muted lines directly under the description
+    if (item.detail) {
+      for (const l of wrap(item.detail, descW, fonts.regular, 6.8)) {
+        text(l, left, ty, fonts.regular, 6.8, COLORS.muted);
+        ty -= 9;
       }
     }
-    vline(FX + half, y, y - blockH);
-    y -= blockH;
-    hline(FX, FX + FW, y);
+    text(`SAC: ${item.sacCode}`, left, ty, fonts.regular, 6.8, COLORS.muted);
+
+    textRight(String(item.quantity), xQtyR, first, fonts.regular, 8);
+    textRight(money(item.taxablePaise), xTaxableR, first, fonts.regular, 8);
+    textRight(money(item.totalPaise), xTotalR, first, fonts.regular, 8);
+    y -= itemHeight(item);
   };
 
-  // ----- items table -------------------------------------------------------
-  const taxColumns: TaxColumn[] = [];
+  // ----- summary (Subtotal / GST / Grand Total / Payment) + words + notes + signature -----
+  const labelX = FX + FW * 0.4;
+  const gstRows: Array<{ label: string; value: number }> = [];
   if (data.tax.taxAmount > 0 || data.gstRatePct > 0) {
     if (data.tax.intraState) {
-      taxColumns.push({ label: "CGST", pct: data.tax.cgstPct, amountOf: (i) => Math.floor(i.taxPaise / 2) });
-      taxColumns.push({ label: "SGST", pct: data.tax.sgstPct, amountOf: (i) => i.taxPaise - Math.floor(i.taxPaise / 2) });
+      gstRows.push({ label: `CGST (${data.tax.cgstPct}%)`, value: data.tax.cgstAmount });
+      gstRows.push({ label: `SGST (${data.tax.sgstPct}%)`, value: data.tax.sgstAmount });
     } else {
-      taxColumns.push({ label: "IGST", pct: data.tax.igstPct, amountOf: (i) => i.taxPaise });
+      gstRows.push({ label: `IGST (${data.tax.igstPct}%)`, value: data.tax.igstAmount });
     }
   }
 
-  const COL_QTY = 36;
-  const COL_RATE = 68;
-  const COL_PCT = 30;
-  const COL_TAXAMT = 60;
-  const COL_AMOUNT = 80;
-  const colItem = FW - COL_QTY - COL_RATE - COL_AMOUNT - taxColumns.length * (COL_PCT + COL_TAXAMT);
+  const billingEmail = data.sellerEmail;
+  const noteLines = ["Thank you for choosing Language Metrics! We appreciate your trust in our platform."];
+  if (billingEmail) noteLines.push(`Billing queries: ${billingEmail}`);
 
-  // x boundaries (left edge of each column), derived once.
-  const xItem = FX;
-  const xQty = xItem + colItem;
-  const xRate = xQty + COL_QTY;
-  const xTax0 = xRate + COL_RATE;
-  const xAmount = xTax0 + taxColumns.length * (COL_PCT + COL_TAXAMT);
-  const xEnd = FX + FW;
-  // Full-height column dividers; the "%" | "Amt" split inside a tax group is drawn separately.
-  const fullEdges = [xQty, xRate, ...taxColumns.map((_, k) => xTax0 + k * (COL_PCT + COL_TAXAMT)), xAmount];
+  const wordLines = () => wrap(amountInWords(summary.total, currency), innerW, fonts.regular, 7);
+  const noteWrapped = () => noteLines.flatMap((n) => wrap(n, innerW, fonts.regular, 7));
 
-  const drawTableHeader = () => {
-    const grouped = taxColumns.length > 0;
-    const groupH = grouped ? 12 : 0;
-    const subH = grouped ? 13 : 18;
-    const totalH = groupH + subH;
-    page.drawRectangle({ x: FX, y: y - totalH, width: FW, height: totalH, color: COLORS.headFill });
-    hline(FX, FX + FW, y - totalH);
-    const money = currency === "INR" ? "" : ` (${currency})`;
+  const summaryHeight = () => 12 + (1 + gstRows.length) * 13 + 6 + 26 + 15 + 26 + 8;
+  const closingHeight = () => {
+    const words = 14 + 12 + wordLines().length * 9.6 + 10;
+    const notes = 12 + noteWrapped().length * 9.6 + 10;
+    return words + notes + 66;
+  };
+  const blockHeight = () => summaryHeight() + closingHeight();
 
-    if (grouped) {
-      taxColumns.forEach((c, k) => {
-        const gx = xTax0 + k * (COL_PCT + COL_TAXAMT);
-        textCenter(c.label, gx + (COL_PCT + COL_TAXAMT) / 2, y - 8.8, fonts.bold, 7.5);
-        hline(gx, gx + COL_PCT + COL_TAXAMT, y - groupH, 0.5);
-        vline(gx + COL_PCT, y - groupH, y - totalH, 0.5);
-        textRight("%", gx + COL_PCT - 4, y - groupH - 9.4, fonts.bold, 7.5);
-        textRight("Amt", gx + COL_PCT + COL_TAXAMT - 5, y - groupH - 9.4, fonts.bold, 7.5);
-      });
-    }
-    const baseline = grouped ? y - totalH + 4.2 : y - 12;
-    text("Item & Description", xItem + 6, baseline, fonts.bold, 7.5);
-    textRight("Qty", xRate - 5, baseline, fonts.bold, 7.5);
-    textRight(`Rate${money}`, xTax0 - 5, baseline, fonts.bold, 7.5);
-    textRight(`Amount${money}`, xEnd - 6, baseline, fonts.bold, 7.5);
-    for (const ex of fullEdges) vline(ex, y, y - totalH, 0.6);
-    y -= totalH;
+  const drawSummary = () => {
+    let ry = y - 14;
+    const row = (label: string, value: string) => {
+      text(label, labelX, ry, fonts.regular, 7.5);
+      textRight(value, right, ry, fonts.regular, 7.5);
+      ry -= 13;
+    };
+    row("Subtotal", money(data.tax.grossAmount));
+    for (const g of gstRows) row(g.label, money(g.value));
+    ry += 13 - 6;
+    ry -= 6;
+    innerLine(ry + 7);
+    ry -= 8;
+
+    text("Grand Total", labelX, ry, fonts.bold, 7.8);
+    text(money(summary.total), labelX, ry - 12, fonts.bold, 9);
+    ry -= 26;
+    text("Payment Received", labelX, ry, fonts.regular, 7.5);
+    textRight(money(summary.received), right, ry, fonts.regular, 7.5);
+    ry -= 15;
+    text("Balance Due", labelX, ry, fonts.bold, 7.8);
+    text(money(summary.balance), labelX, ry - 12, fonts.bold, 9, summary.balance > 0 ? COLORS.red : COLORS.ink);
+    ry -= 26;
+    y = ry + 2;
+    hline(y);
   };
 
-  const drawRowVerticals = (top: number, bottom: number) => {
-    for (const ex of fullEdges) vline(ex, top, bottom);
-    taxColumns.forEach((_, k) => vline(xTax0 + k * (COL_PCT + COL_TAXAMT) + COL_PCT, top, bottom));
-  };
-
-  // ----- totals / words / signature -----------------------------------------
-  // The totals box starts at the Rate column's left edge, as in the reference design.
-  const totalsW = Math.max(xEnd - xRate, 210);
-  const divX = FX + FW - totalsW;
-  const sigH = 74;
-
-  const buildTotalsRows = () => {
-    const rows: Array<{ label: string; value: string; bold?: boolean; red?: boolean; ruleAbove?: boolean }> = [
-      { label: "Sub Total", value: formatMinorAmount(data.tax.grossAmount, currency) },
-    ];
-    for (const c of taxColumns) {
-      const amount = c.label === "CGST" ? data.tax.cgstAmount : c.label === "SGST" ? data.tax.sgstAmount : data.tax.igstAmount;
-      rows.push({ label: `${c.label} (${c.pct}%)`, value: formatMinorAmount(amount, currency) });
+  const drawClosing = () => {
+    let ty = y - 14;
+    text("Amount in Words", left, ty, fonts.bold, 8);
+    ty -= 12;
+    for (const l of wordLines()) {
+      text(l, left, ty, fonts.regular, 7);
+      ty -= 9.6;
     }
-    rows.push({ label: "Total", value: formatMoney(data.tax.totalAmount, currency), bold: true });
-    rows.push({ label: "Payment Made", value: `(-) ${formatMinorAmount(data.tax.totalAmount, currency)}`, red: true });
-    rows.push({ label: "Balance Due", value: formatMoney(0, currency), bold: true, ruleAbove: true });
-    return rows;
-  };
-
-  // Non-breaking spaces keep a phone number on one line when the note wraps.
-  const contactBits = [data.sellerEmail, data.sellerPhone?.replaceAll(" ", " ")].filter(Boolean).join("  |  ");
-  const notesLines = ["Thank you for your business."];
-  if (contactBits) notesLines.push(`For billing and GST queries, please contact: ${contactBits}`);
-
-  const drawTotalsBand = () => {
-    const leftW = FW - totalsW;
-    const rows = buildTotalsRows();
-    const rowH = 15;
-    const totalsH = rows.length * rowH + 10;
-
-    const wordLines = wrap(amountInWords(data.tax.totalAmount, currency), leftW - 14, fonts.boldItalic, 7.5);
-    const noteWrapped = notesLines.flatMap((n) => wrap(n, leftW - 14, fonts.regular, 7.5));
-    const leftH = 10 + 11 + wordLines.length * 9.8 + 12 + 11 + noteWrapped.length * 9.8 + 8;
-    const bandH = Math.max(totalsH, leftH);
-
-    const bandTop = y;
-    // left
-    let ly = bandTop - 14;
-    text("Total In Words", FX + 6, ly, fonts.regular, 7.5);
-    ly -= 12;
-    for (const l of wordLines) {
-      text(l, FX + 6, ly, fonts.boldItalic, 7.5);
-      ly -= 9.8;
+    ty -= 6;
+    text("Notes", left, ty, fonts.bold, 8);
+    ty -= 12;
+    for (const l of noteWrapped()) {
+      text(l, left, ty, fonts.regular, 7);
+      ty -= 9.6;
     }
-    ly -= 12;
-    text("Notes", FX + 6, ly, fonts.regular, 7.5, COLORS.muted);
-    ly -= 11;
-    for (const l of noteWrapped) {
-      text(l, FX + 6, ly, fonts.regular, 7.5);
-      ly -= 9.8;
-    }
-
-    // right
-    const labelRight = divX + totalsW * 0.58;
-    let ry = bandTop - 14;
-    for (const r of rows) {
-      if (r.ruleAbove) {
-        hline(divX, FX + FW, ry + rowH - 4.5, 0.6);
-      }
-      const font = r.bold ? fonts.bold : fonts.regular;
-      textRight(r.label, labelRight, ry, font, 7.8, r.red ? COLORS.red : COLORS.ink);
-      textRight(r.value, FX + FW - 10, ry, font, r.bold ? 8.6 : 7.8, r.red ? COLORS.red : COLORS.ink);
-      ry -= rowH;
-    }
-
-    y = bandTop - bandH;
-    hline(FX, FX + FW, y);
-
-    // signature box
-    const sigTop = y;
-    const sigName = wrap(data.sellerName, totalsW - 16, fonts.regular, 7.5);
-    let sy = sigTop - 12;
-    for (const l of sigName) {
-      textCenter(l, divX + totalsW / 2, sy, fonts.regular, 7.5);
-      sy -= 9.6;
-    }
-    textCenter("Authorized Signatory", divX + totalsW / 2, sigTop - sigH + 8, fonts.regular, 7.5);
-    y = sigTop - sigH;
-    hline(divX, FX + FW, y);
-    vline(divX, bandTop, y);
-  };
-
-  const bandAndSigHeight = (): number => {
-    const leftW = FW - totalsW;
-    const rows = buildTotalsRows();
-    const totalsH = rows.length * 15 + 10;
-    const wordLines = wrap(amountInWords(data.tax.totalAmount, currency), leftW - 14, fonts.boldItalic, 7.5);
-    const noteWrapped = notesLines.flatMap((n) => wrap(n, leftW - 14, fonts.regular, 7.5));
-    const leftH = 10 + 11 + wordLines.length * 9.8 + 12 + 11 + noteWrapped.length * 9.8 + 8;
-    const sigNameLines = wrap(data.sellerName, totalsW - 16, fonts.regular, 7.5).length;
-    return Math.max(totalsH, leftH) + Math.max(sigH, 12 + sigNameLines * 9.6 + 22);
+    ty -= 2;
+    hline(ty);
+    const sigTop = ty - 16;
+    textRight(`For ${data.sellerName}`, right, sigTop, fonts.bold, 8);
+    textRight("Authorized Signatory", right, sigTop - 34, fonts.regular, 7, COLORS.muted);
+    y = sigTop - 48;
   };
 
   // ----- compose -----------------------------------------------------------
   newPage();
   drawHeader();
-  drawDetailsGrid();
-  drawParties();
-
+  drawDetails();
+  drawBillTo();
   drawTableHeader();
-  const MIN_BODY_H = 66;
-  let bodyStart = y;
-  const closeBodySegment = (minHeight: number) => {
-    const used = bodyStart - y;
-    if (used < minHeight) y = bodyStart - minHeight;
-    drawRowVerticals(bodyStart, y);
-    hline(FX, FX + FW, y);
-  };
 
   for (const item of data.lineItems) {
-    const descLines = wrap(item.description, colItem - 14, fonts.regular, 8);
-    const rowH = 7 + descLines.length * 10 + 9 + 6;
-
-    if (y - rowH < CONTENT_BOTTOM) {
-      closeBodySegment(0);
+    if (y - itemHeight(item) < CONTENT_BOTTOM) {
       newPage();
       drawTableHeader();
-      bodyStart = y;
     }
-
-    let ty = y - 12;
-    for (const l of descLines) {
-      text(l, xItem + 6, ty, fonts.regular, 8);
-      ty -= 10;
-    }
-    text(`SAC: ${item.sacCode}`, xItem + 6, ty - 1, fonts.regular, 6.5, COLORS.muted);
-
-    const first = y - 12;
-    textRight(item.quantity.toFixed(2), xRate - 5, first, fonts.regular, 8);
-    textRight(formatMinorAmount(item.unitPricePaise, currency), xTax0 - 5, first, fonts.regular, 8);
-    taxColumns.forEach((c, k) => {
-      const gx = xTax0 + k * (COL_PCT + COL_TAXAMT);
-      textRight(`${c.pct}%`, gx + COL_PCT - 4, first, fonts.regular, 8);
-      textRight(formatMinorAmount(c.amountOf(item), currency), gx + COL_PCT + COL_TAXAMT - 5, first, fonts.regular, 8);
-    });
-    textRight(formatMinorAmount(item.taxablePaise, currency), xEnd - 6, first, fonts.regular, 8);
-    y -= rowH;
+    drawItem(item);
   }
-  closeBodySegment(pages.length === 1 ? MIN_BODY_H : 0);
+  innerLine(y + 2);
+  y -= 2;
 
-  if (y - bandAndSigHeight() < CONTENT_BOTTOM) newPage();
-  drawTotalsBand();
+  // Keep the whole summary / words / notes / signature block on one page.
+  if (y - blockHeight() < CONTENT_BOTTOM) newPage();
+  drawSummary();
+  drawClosing();
 
   // ----- footer on every page ----------------------------------------------
   pages.forEach((p, idx) => {
     page = p;
-    textCenter(
-      "*This is a computer generated invoice and does not require a physical copy",
-      PAGE_W / 2,
-      FRAME_BOTTOM + 11,
-      fonts.regular,
-      6.8,
-      COLORS.muted,
-    );
+    const note = "*This is a computer generated invoice and does not require a physical copy";
+    text(note, PAGE_W / 2 - widthOf(note, fonts.regular, 6.8) / 2, FRAME_BOTTOM + 11, fonts.regular, 6.8, COLORS.muted);
     if (pages.length > 1) {
       textRight(`Page ${idx + 1} of ${pages.length}`, FX + FW - 8, FRAME_BOTTOM + 11, fonts.regular, 6.8, COLORS.muted);
     }

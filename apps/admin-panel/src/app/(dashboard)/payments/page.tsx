@@ -87,8 +87,11 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ q?: 
             <tbody className="divide-y divide-[var(--lm-line)]">
               {payments.map((payment) => {
                 const isBooking = !!payment.booking;
-                const lmShare = isBooking ? payment.booking!.commissionAmount : payment.amount;
-                const teacherShare = isBooking ? payment.booking!.teacherEarnings : 0;
+                // Booking amounts are coins (₹1 each); this table is in paise. A coin
+                // purchase has no class split yet (commission is earned when a class
+                // settles, and lives in the earnings ledger), so it shows no share.
+                const lmShare = isBooking ? payment.booking!.commissionAmount * 100 : null;
+                const teacherShare = isBooking ? payment.booking!.teacherEarnings * 100 : null;
                 
                 return (
                   <tr key={payment.id} className="group transition-colors hover:bg-[var(--lm-hover)]">

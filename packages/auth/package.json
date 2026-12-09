@@ -6,7 +6,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./invoice-email": "./src/invoice-email.ts"
+    "./invoice-email": "./src/invoice-email.ts",
+    "./plain-email": "./src/plain-email.ts"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",
