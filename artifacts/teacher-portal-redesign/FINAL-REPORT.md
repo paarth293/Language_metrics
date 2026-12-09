@@ -208,19 +208,17 @@ Two real-browser defects were found by measurement and fixed: the drawer did not
 
 ## F. Screenshot Evidence
 
-`artifacts/teacher-portal-redesign/`
+**The screenshots are not committed to the repository.** They were captured against the production backend, so they show the teacher account's email, real student names and earnings figures. They exist only on the author's machine (`artifacts/teacher-portal-redesign/before/` and `after/`, 131 images each).
 
-- `before/<section>/` and `after/<section>/` — 131 images each. Sections: `dashboard`, `students`, `classes-and-calendar` (schedule + sessions), `earnings-and-payouts`, `profile-and-settings`, `notifications`, `messages` (chat), `navigation` (open drawer, sidebar active + focus ring).
-- Naming: `<page>__<desktop|tablet|mobile>-<W>x<H>.png`; `__full` = full-page at 1440/768/375.
-- `before-report-complete.json`, `after-report-all.json` — per-capture audit data (overflow, contrast offenders, tiny text, targets, headings, card edges).
+What is committed:
+
+- `before-report-complete.json`, `after-report-all.json` — per-capture audit data for all 104 captures (overflow, contrast offenders, tiny text, targets, headings, card edges). These contain element selectors and numbers only.
 - `interact-before.json`, `interact-after.json` — drawer/keyboard probe.
 - `perf/` — raw performance runs.
 
-I viewed the key screens before and after (dashboard, students, schedule, sessions mobile, earnings, profile, the open mobile drawer). Not every one of the 262 images was individually inspected; the remaining ones were covered by the automated audit.
+Capture layout (local): `<page>__<desktop|tablet|mobile>-<W>x<H>.png`, `__full` = full-page at 1440/768/375, sections `dashboard`, `students`, `classes-and-calendar`, `earnings-and-payouts`, `profile-and-settings`, `notifications`, `messages`, `navigation`.
 
-Caveat: in some **full-page** shots the sidebar appears over the content. That is an artefact of how the full-page capture stretches the viewport, not an app layout bug (the viewport shots are correct).
-
----
+The author viewed the key screens before and after (dashboard, students, schedule, sessions mobile, earnings, profile, the open mobile drawer); the rest were covered by the automated audit only.
 
 ## G. Remaining Issues and Limits
 
