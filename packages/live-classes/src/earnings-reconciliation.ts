@@ -278,9 +278,6 @@ export async function reconcileTeacherEarnings(options: ReconcileOptions = {}, c
     totals: { gross: 0, commission: 0, teacher: 0 },
     applied: { earnings: 0, adjustments: 0, payouts: 0, restates: 0 },
   };
-  if (options.apply && !hasLedger) {
-    throw new Error("TeacherLedgerEntry does not exist. Apply migration 20261209000200_teacher_earnings_ledger first.");
-  }
 
   // 1. Completed classes, in id order so a cursor survives concurrent writes.
   let cursor: string | undefined;
@@ -421,6 +418,17 @@ export async function reconcileTeacherEarnings(options: ReconcileOptions = {}, c
   }
 
   if (!options.apply) return report;
+
+  // Anything that writes a ledger row needs the table. Restating upcoming
+  // bookings only edits the Booking snapshot, so it may run before the
+  // migration: the rate is then right by the time those classes settle.
+  const writesLedger =
+    report.earningsToCreate.length > 0 ||
+    report.payoutsToRecord.length > 0 ||
+    (Boolean(options.adjustMismatches) && report.adjustments.length > 0);
+  if (!hasLedger && writesLedger) {
+    throw new Error("TeacherLedgerEntry does not exist. Apply migration 20261209000200_teacher_earnings_ledger first.");
+  }
 
   // ── Apply: each write is its own small transaction and is idempotent. ──
   for (const e of report.earningsToCreate) {
