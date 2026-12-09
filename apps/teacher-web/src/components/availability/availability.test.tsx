@@ -150,7 +150,8 @@ describe("CalendarPanel", () => {
   const today = dateKeyInZone(new Date(), tz);
   const tomorrow = addDays(today, 1);
   const everyDay = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, startTime: "09:00", endTime: "12:00" }));
-  const cellFor = (key: string) => screen.getByRole("gridcell", { name: new RegExp(`^${longDate(key)}`) });
+  // (?!\d): "Tuesday, December 1" must not also match "Tuesday, December 15" (en-US word order).
+  const cellFor = (key: string) => screen.getByRole("gridcell", { name: new RegExp(`^${longDate(key)}(?!\\d)`) });
 
   const monthResponse = (extra: Record<string, unknown> = {}) => ({ sessions: [], holds: [], ...extra });
   const mockMonth = (payload: unknown) => {
