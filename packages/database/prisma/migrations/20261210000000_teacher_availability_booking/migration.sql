@@ -132,9 +132,15 @@ ALTER TABLE "SlotReservation" ADD CONSTRAINT "SlotReservation_studentId_fkey" FO
 CREATE OR REPLACE FUNCTION "release_slot_reservation_on_cancel"() RETURNS trigger AS $$
 BEGIN
   IF NEW."status" = 'CANCELLED' AND OLD."status" IS DISTINCT FROM 'CANCELLED' THEN
-    UPDATE "SlotReservation"
-       SET "status" = 'RELEASED', "releasedAt" = NOW(), "releaseReason" = 'CLASS_CANCELLED', "updatedAt" = NOW()
-     WHERE "sessionId" = NEW."id" AND "status" = 'CONFIRMED';
+    WITH released AS (
+      UPDATE "SlotReservation"
+         SET "status" = 'RELEASED', "releasedAt" = NOW(), "releaseReason" = 'CLASS_CANCELLED', "updatedAt" = NOW()
+       WHERE "sessionId" = NEW."id" AND "status" = 'CONFIRMED'
+      RETURNING "id", "teacherId", "studentId", "bookingId", "startAt"
+    )
+    INSERT INTO "BookingScheduleEvent" ("id", "kind", "teacherId", "studentId", "reservationId", "bookingId", "sessionId", "fromStart", "actor", "detail")
+    SELECT gen_random_uuid(), 'CANCELLED', r."teacherId", r."studentId", r."id", r."bookingId", NEW."id", r."startAt", 'SYSTEM', 'CLASS_CANCELLED'
+      FROM released r;
   END IF;
   RETURN NEW;
 END;
