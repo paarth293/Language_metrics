@@ -1,13 +1,13 @@
 import { Star } from "lucide-react";
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { hasPermission } from "@/lib/rbac";
 import { removeReviewAction } from "./actions";
 
 export const dynamic = 'force-dynamic';
 
 export default async function ReviewsPage() {
-  const admin = await requireAdmin();
+  const admin = await requirePagePermission("reviews:view");
   const canModerate = hasPermission(admin, "reviews:manage");
   const reviews = await db.review.findMany({
     include: { teacher: true, student: true },
