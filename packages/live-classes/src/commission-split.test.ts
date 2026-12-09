@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { PLATFORM_COMMISSION_PCT, proportionalSplit, splitRevenue } from "@repo/api-contracts";
+import { PLATFORM_COMMISSION_PCT, proportionalSplit, splitRevenue, teacherEarningReleaseAt } from "@repo/api-contracts";
+
+describe("teacherEarningReleaseAt: no automatic hold; an admin decides when to pay", () => {
+  it("earnings are available for payout the moment the class settles", () => {
+    const settled = new Date("2026-12-09T10:00:00Z");
+    expect(teacherEarningReleaseAt(settled).getTime()).toBe(settled.getTime());
+  });
+
+  it("returns a new Date, so a caller cannot mutate the original", () => {
+    const settled = new Date("2026-12-09T10:00:00Z");
+    expect(teacherEarningReleaseAt(settled)).not.toBe(settled);
+  });
+});
 
 describe("splitRevenue: the one commission calculation", () => {
   it("platform keeps 30%: a ₹1,000 class is ₹300 commission and ₹700 to the teacher", () => {
