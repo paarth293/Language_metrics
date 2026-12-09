@@ -13,6 +13,7 @@ export * from "./demo";
 export * from "./handlers";
 export * from "./settlement";
 export * from "./teacher-earnings";
+export * from "./earnings-reconciliation";
 export * from "./webhook";
 export * from "./usage";
 export * from "./recording";
