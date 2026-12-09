@@ -94,7 +94,7 @@ export function LevelLadder({
                   <span className={cn("absolute inset-0", onNavy ? "bg-cream/12" : "bg-surface-inset")} />
                   {(reached || current) && (
                     <motion.span
-                      className={cn("absolute inset-0 origin-left", current ? "bg-action" : onNavy ? "bg-cream/45" : "bg-brand/45")}
+                      className={cn("absolute inset-0 origin-left", current ? "bg-gold-strong" : onNavy ? "bg-cream/45" : "bg-brand/55")}
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{ duration: 0.5, delay: 0.15 + i * 0.06, ease }}
@@ -113,7 +113,7 @@ export function LevelLadder({
                           ? "text-cream/70"
                           : "text-text-secondary"
                         : onNavy
-                          ? "text-cream/35"
+                          ? "text-cream/60"
                           : "text-text-subtle",
                     onChange && !current && "group-hover:text-text"
                   )}
