@@ -293,87 +293,9 @@ export async function getEarningsBalances(
 }
 
 // ── Payouts ────────────────────────────────────────────────────────────────
-
-export class PayoutError extends Error {
-  constructor(message: string, readonly code: "TEACHER_NOT_FOUND" | "INSUFFICIENT_AVAILABLE" | "INVALID_AMOUNT") {
-    super(message);
-    this.name = "PayoutError";
-  }
-}
-
-/**
- * Create a payout and its ledger row together, refusing to pay more than the
- * teacher has available. The teacher's profile row is locked first, so two
- * admins paying the same teacher at once queue up and the second sees the
- * first's debit instead of both spending the same balance.
- */
-export async function createLedgerPayout(input: {
-  teacherId: string;
-  amount: number;
-  note: string;
-  status?: "PENDING" | "PAID";
-  now?: Date;
-}): Promise<{ payoutId: string; availableAfter: number }> {
-  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
-    throw new PayoutError("Payout amount must be a positive whole number.", "INVALID_AMOUNT");
-  }
-  return db.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ userId: string }[]>`
-      SELECT "userId" FROM "TeacherProfile" WHERE "userId" = ${input.teacherId}::uuid FOR UPDATE`;
-    if (locked.length === 0) throw new PayoutError("Teacher not found.", "TEACHER_NOT_FOUND");
-
-    const balances = await getEarningsBalances(input.teacherId, input.now ?? new Date(), tx);
-    if (input.amount > balances.available) {
-      throw new PayoutError(
-        `Only ${balances.available} is available to pay out (${balances.pending} is still in its hold period).`,
-        "INSUFFICIENT_AVAILABLE"
-      );
-    }
-
-    const now = input.now ?? new Date();
-    const payout = await tx.payout.create({
-      data: {
-        teacherId: input.teacherId,
-        amount: input.amount,
-        status: input.status ?? "PAID",
-        periodStart: now,
-        periodEnd: now,
-        transactionRef: input.note,
-      },
-    });
-    await tx.teacherLedgerEntry.create({
-      data: {
-        teacherId: input.teacherId,
-        kind: "PAYOUT",
-        payoutId: payout.id,
-        teacherAmount: -input.amount,
-        idempotencyKey: `payout:${payout.id}`,
-        source: "ADMIN",
-        note: input.note,
-      },
-    });
-    return { payoutId: payout.id, availableAfter: balances.available - input.amount };
-  });
-}
-
-/**
- * Which payout status changes are legal. FAILED is final (a retry is a new
- * payout, with its own ledger row), nothing goes back to PENDING, and PAID can
- * only become FAILED (a bank return). Same-status is a harmless repeat.
- */
-export function canTransitionPayout(from: string, to: string): boolean {
-  if (from === to) return true;
-  switch (from) {
-    case "PENDING":
-      return to === "PROCESSING" || to === "PAID" || to === "FAILED";
-    case "PROCESSING":
-      return to === "PAID" || to === "FAILED";
-    case "PAID":
-      return to === "FAILED";
-    default:
-      return false;
-  }
-}
+//
+// Creating, confirming, failing and cancelling payouts lives in payout-workflow.ts.
+// This file keeps only the ledger primitive that workflow uses to release a reservation.
 
 /**
  * A payout that failed never reached the teacher: give the money back on the

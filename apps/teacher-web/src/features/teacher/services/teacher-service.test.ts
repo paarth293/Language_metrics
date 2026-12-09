@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   queryRaw: vi.fn(),
-  payoutFindMany: vi.fn(),
+  moneyCards: vi.fn(),
+  listPayouts: vi.fn(),
   coinFindMany: vi.fn(),
   bookingFindMany: vi.fn(),
   bookingAggregate: vi.fn(),
@@ -12,12 +13,17 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   db: {
     $queryRaw: mocks.queryRaw,
-    payout: { findMany: mocks.payoutFindMany },
     coinTransaction: { findMany: mocks.coinFindMany },
     booking: { findMany: mocks.bookingFindMany, aggregate: mocks.bookingAggregate },
   },
 }));
-vi.mock("@repo/live-classes", () => ({ currentOrNextSession: vi.fn(), getJoinWindow: vi.fn(), getEarningsSummary: mocks.summary }));
+vi.mock("@repo/live-classes", () => ({
+  currentOrNextSession: vi.fn(),
+  getJoinWindow: vi.fn(),
+  getEarningsSummary: mocks.summary,
+  getTeacherMoneyCards: mocks.moneyCards,
+  listTeacherPayouts: mocks.listPayouts,
+}));
 
 import { TeacherService } from "./teacher-service";
 
@@ -47,16 +53,35 @@ describe("TeacherService.getEarnings", () => {
 
   beforeEach(() => {
     mocks.summary.mockResolvedValue(summary);
-    mocks.payoutFindMany.mockResolvedValue([
+    mocks.moneyCards.mockResolvedValue({ lifetimeEarnings: 3_800_002_550, availableForPayout: 3_800_000_850, totalReceived: 5000, pendingPayout: 250, totalCommission: 200_000_552, held: 700 });
+    mocks.listPayouts.mockResolvedValue([
       {
         id: "p1",
+        payoutReference: "LMP-2026-000001",
         amount: 5000,
         status: "PAID",
-        periodStart: new Date("2026-11-01"),
-        periodEnd: new Date("2026-11-30"),
-        transactionRef: "ref-1",
-        createdAt: new Date("2026-12-01"),
-        teacherId: TEACHER,
+        methodLabel: "Bank transfer",
+        destinationMasked: "HDFC Bank XXXXXXXX6789",
+        utr: "UTR123456",
+        paidAt: new Date("2026-12-01"),
+        createdAt: new Date("2026-11-30"),
+        receiptNumber: "LMR/2026-27/000001",
+        hasReceipt: true,
+        failureReason: null,
+      },
+      {
+        id: "p2",
+        payoutReference: "LMP-2026-000002",
+        amount: 100,
+        status: "FAILED",
+        methodLabel: "UPI",
+        destinationMasked: "as****@okhdfc",
+        utr: null,
+        paidAt: null,
+        createdAt: new Date("2026-12-02"),
+        receiptNumber: null,
+        hasReceipt: false,
+        failureReason: "Beneficiary account closed",
       },
     ]);
     mocks.coinFindMany.mockResolvedValue([
@@ -71,7 +96,8 @@ describe("TeacherService.getEarnings", () => {
     expect(mocks.summary).toHaveBeenCalledWith(TEACHER, 330);
     expect(mocks.queryRaw).not.toHaveBeenCalled();
     expect(mocks.bookingAggregate).not.toHaveBeenCalled();
-    expect(mocks.payoutFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.moneyCards).toHaveBeenCalledWith(TEACHER);
+    expect(mocks.listPayouts).toHaveBeenCalledTimes(1);
     expect(mocks.coinFindMany).toHaveBeenCalledTimes(1);
   });
 
@@ -87,15 +113,33 @@ describe("TeacherService.getEarnings", () => {
       thisWeek: { earnings: 1200, classes: 2 },
       today: { earnings: 800, classes: 1 },
     });
+    expect(result.payoutTotals).toEqual({ received: 5000, pending: 250 });
     expect(result.payouts).toEqual([
       {
         id: "p1",
+        reference: "LMP-2026-000001",
         amount: 5000,
         status: "PAID",
-        periodStart: new Date("2026-11-01"),
-        periodEnd: new Date("2026-11-30"),
-        transactionRef: "ref-1",
-        createdAt: new Date("2026-12-01"),
+        method: "Bank transfer",
+        destination: "HDFC Bank XXXXXXXX6789",
+        utr: "UTR123456",
+        paidAt: new Date("2026-12-01"),
+        receiptAvailable: true,
+        failureReason: null,
+        createdAt: new Date("2026-11-30"),
+      },
+      {
+        id: "p2",
+        reference: "LMP-2026-000002",
+        amount: 100,
+        status: "FAILED",
+        method: "UPI",
+        destination: "as****@okhdfc",
+        utr: null,
+        paidAt: null,
+        receiptAvailable: false,
+        failureReason: "Beneficiary account closed",
+        createdAt: new Date("2026-12-02"),
       },
     ]);
     expect(result.transactions).toEqual([
@@ -115,9 +159,7 @@ describe("TeacherService.getEarnings", () => {
   it("scopes the payout and ledger reads to the teacher and bounds them", async () => {
     await TeacherService.getEarnings(TEACHER);
 
-    expect(mocks.payoutFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { teacherId: TEACHER }, take: 12 })
-    );
+    expect(mocks.listPayouts).toHaveBeenCalledWith(TEACHER, 12);
     expect(mocks.coinFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: TEACHER }, take: 20 })
     );

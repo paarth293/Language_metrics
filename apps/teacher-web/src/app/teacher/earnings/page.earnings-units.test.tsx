@@ -67,17 +67,44 @@ describe("earnings tab: amounts are coins (₹1 each), not paise", () => {
 
   it("separates available, pending, upcoming and paid-out money", () => {
     render(<EarningsPage />);
-    expect(within(cardLabel("Ready for payout")!.parentElement!).getByText("₹350")).toBeTruthy();
-    expect(cardLabel("Pending earnings")).toBeTruthy();
+    expect(within(cardLabel("Available for payout")!.parentElement!).getByText("₹350")).toBeTruthy();
+    expect(screen.getAllByText("Pending earnings").length).toBeGreaterThan(0);
     expect(screen.getByText("Upcoming class earnings")).toBeTruthy();
     expect(screen.getByText("₹1,050")).toBeTruthy();
     expect(screen.getByText(/Expected from 2 paid classes/)).toBeTruthy();
-    expect(cardLabel("Paid out")).toBeTruthy();
+    expect(screen.getAllByText("Paid out").length).toBeGreaterThan(0);
   });
 
   it("formats a payout of 250 coins as ₹250", () => {
     render(<EarningsPage />);
     expect(screen.getByText("₹250")).toBeTruthy();
+  });
+
+  it("shows the five money cards: lifetime, available, received, pending payout, commission", () => {
+    mocks.resources["/api/teachers/earnings"] = resource({ ...earnings, payoutTotals: { received: 250, pending: 100 } });
+    render(<EarningsPage />);
+    expect(cardLabel("Lifetime earnings") ?? screen.getByText(/Lifetime earnings/)).toBeTruthy();
+    expect(within(cardLabel("Available for payout")!.parentElement!).getByText("₹350")).toBeTruthy();
+    const received = screen.getByText(/Total amount received/).parentElement!;
+    expect(within(received).getByText("₹250")).toBeTruthy();
+    const pending = screen.getByText(/Pending payout/).parentElement!;
+    expect(within(pending).getByText("₹100")).toBeTruthy();
+    const commission = screen.getByText(/Total platform commission/).parentElement!;
+    expect(within(commission).getByText("₹300")).toBeTruthy();
+  });
+
+  it("lists a paid payout with its masked destination, UTR and a receipt button, and no receipt for a pending one", () => {
+    mocks.resources["/api/teachers/earnings"] = resource({
+      ...earnings,
+      payouts: [
+        { id: "p1", reference: "LMP-2026-000001", amount: 250, status: "PAID", method: "Bank transfer", destination: "HDFC Bank XXXXXXXX6789", utr: "UTR123456", paidAt: "2026-12-09T10:00:00Z", receiptAvailable: true, createdAt: "2026-12-09T09:00:00Z" },
+        { id: "p2", reference: "LMP-2026-000002", amount: 100, status: "PENDING", method: "UPI", destination: "as****@okhdfc", utr: null, paidAt: null, receiptAvailable: false, createdAt: "2026-12-09T09:30:00Z" },
+      ],
+    });
+    render(<EarningsPage />);
+    expect(screen.getByText(/XXXXXXXX6789/)).toBeTruthy();
+    expect(screen.getByText("UTR123456")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Download receipt/ })).toHaveLength(1);
   });
 
   it("asks for the earnings in the teacher's timezone", () => {
@@ -91,8 +118,8 @@ describe("earnings tab: amounts are coins (₹1 each), not paise", () => {
     void _omit;
     mocks.resources["/api/teachers/earnings"] = resource(legacy);
     render(<EarningsPage />);
-    expect(cardLabel("Ready for payout")).toBeTruthy();
-    expect(within(cardLabel("Ready for payout")!.parentElement!).getByText("₹0")).toBeTruthy();
+    expect(cardLabel("Available for payout")).toBeTruthy();
+    expect(within(cardLabel("Available for payout")!.parentElement!).getByText("₹0")).toBeTruthy();
     // The pending card is hidden, but its filter option remains.
     expect(cardLabel("Pending earnings")).toBeUndefined();
   });

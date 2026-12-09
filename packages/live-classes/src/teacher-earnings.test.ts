@@ -7,7 +7,6 @@ import {
   reverseClassEarning,
   summarizeLedger,
   syncClassEarning,
-  canTransitionPayout,
   returnFailedPayout,
   type LedgerRowForSummary,
 } from "./teacher-earnings";
@@ -253,26 +252,6 @@ describe("returnFailedPayout", () => {
   it("returns nothing for a payout that was never debited (it predates the ledger)", async () => {
     expect(await returnFailedPayout(ledger.tx, payout)).toBe(false);
     expect(ledger.rows).toHaveLength(0);
-  });
-});
-
-describe("canTransitionPayout", () => {
-  it("allows the real lifecycle", () => {
-    expect(canTransitionPayout("PENDING", "PROCESSING")).toBe(true);
-    expect(canTransitionPayout("PENDING", "PAID")).toBe(true);
-    expect(canTransitionPayout("PROCESSING", "PAID")).toBe(true);
-    expect(canTransitionPayout("PAID", "FAILED")).toBe(true);
-  });
-  it("never resurrects a failed payout or walks a payout backwards", () => {
-    expect(canTransitionPayout("FAILED", "PAID")).toBe(false);
-    expect(canTransitionPayout("FAILED", "PENDING")).toBe(false);
-    expect(canTransitionPayout("PAID", "PENDING")).toBe(false);
-    expect(canTransitionPayout("PAID", "PROCESSING")).toBe(false);
-    expect(canTransitionPayout("PROCESSING", "PENDING")).toBe(false);
-  });
-  it("treats a repeat of the same status as harmless", () => {
-    expect(canTransitionPayout("PAID", "PAID")).toBe(true);
-    expect(canTransitionPayout("FAILED", "FAILED")).toBe(true);
   });
 });
 

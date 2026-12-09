@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/erase-accounts",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/financial-emails",
+      "schedule": "0 2 * * *"
     }
   ]
 }

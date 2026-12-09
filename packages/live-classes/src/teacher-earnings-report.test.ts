@@ -101,6 +101,13 @@ describe("status labels", () => {
     expect(earningStatusOf("PAYOUT", -500, null, now)).toBe("PAID_OUT");
     expect(earningStatusOf("PAYOUT", 500, null, now)).toBe("PAYOUT_RETURNED");
   });
+  it("a payout debit is only 'paid out' once an admin confirmed it", () => {
+    expect(earningStatusOf("PAYOUT", -500, null, now, "PENDING")).toBe("PAYOUT_RESERVED");
+    expect(earningStatusOf("PAYOUT", -500, null, now, "PROCESSING")).toBe("PAYOUT_RESERVED");
+    expect(earningStatusOf("PAYOUT", -500, null, now, "PAID")).toBe("PAID_OUT");
+    expect(earningStatusOf("PAYOUT", -500, null, now, "FAILED")).toBe("PAYOUT_VOID");
+    expect(earningStatusOf("PAYOUT", -500, null, now, "CANCELLED")).toBe("PAYOUT_VOID");
+  });
   it("refund status compares what was reversed with what the class charged", () => {
     expect(refundStatusOf(1000, null)).toBe("NONE");
     expect(refundStatusOf(1000, 0)).toBe("NONE");

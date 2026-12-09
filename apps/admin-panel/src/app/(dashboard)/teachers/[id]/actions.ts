@@ -1,7 +1,6 @@
 "use server";
 
 import { db } from "@repo/database";
-import { createLedgerPayout, PayoutError } from "@repo/live-classes";
 import { headers } from "next/headers";
 import { requirePermission } from "@/lib/guards";
 import { auditLog } from "@/lib/audit";
@@ -9,7 +8,6 @@ import { revokeAllRefreshSessions } from "@/lib/redis-session";
 import {
   parseDocumentStatus,
   parseId,
-  parsePayoutInput,
   parseTeacherStatus,
 } from "@/lib/admin-action-input";
 import { revalidatePath } from "next/cache";
@@ -104,33 +102,4 @@ export async function markDocumentStatus(documentId: string, teacherId: string, 
   });
 
   revalidatePath(`/teachers/${tId}`);
-}
-
-export async function createPayout(teacherId: string, amount: number, note: string) {
-  const admin = await requirePermission("coins:adjust");
-  // Before: any number (negative, fractional, NaN) for any id was written as
-  // a PAID payout. Now: positive whole amount, bounded note, existing teacher.
-  const input = parsePayoutInput(teacherId, amount, note);
-
-  // The payout and its ledger debit are written together, and a payout can
-  // never exceed what the teacher has available: earnings still in their hold
-  // period, or already paid out, cannot be paid again. The teacher is locked
-  // while the balance is checked, so two admins cannot both spend it.
-  let payout: { payoutId: string };
-  try {
-    payout = await createLedgerPayout({ teacherId: input.teacherId, amount: input.amount, note: input.note });
-  } catch (err) {
-    if (err instanceof PayoutError) throw new Error(err.message);
-    throw err;
-  }
-
-  await auditLog(await auditContext(admin.id), "CREATE_PAYOUT", payout.payoutId, {
-    teacherId: input.teacherId,
-    payoutId: payout.payoutId,
-    amount: input.amount,
-    note: input.note,
-    source: "server-action",
-  });
-
-  revalidatePath(`/teachers/${input.teacherId}`);
 }
