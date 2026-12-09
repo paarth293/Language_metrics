@@ -5,9 +5,11 @@ import Link from "next/link";
 import { GraduationCap, ArrowRight } from "lucide-react";
 import { PasswordInput } from "@repo/ui/PasswordInput";
 import { useAuth } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export default function StudentLoginPage() {
   const { login } = useAuth();
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -78,7 +80,7 @@ export default function StudentLoginPage() {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !hydrated}
               className="w-full py-3 rounded-xl bg-gold text-navy font-semibold text-sm hover:bg-gold/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isLoading ? (
