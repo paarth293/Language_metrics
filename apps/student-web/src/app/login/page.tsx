@@ -7,9 +7,11 @@ import { PasswordInput } from "@repo/ui/PasswordInput";
 import { Button } from "@repo/ui/Button";
 import { InlineError } from "@repo/student-portal";
 import { useAuth } from "@/lib/auth-client";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export default function StudentLoginPage() {
   const { login } = useAuth();
+  const hydrated = useHydrated();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -86,7 +88,7 @@ export default function StudentLoginPage() {
               />
             </div>
 
-            <Button type="submit" variant="gold" size="lg" isLoading={isLoading} className="w-full">
+            <Button type="submit" variant="gold" size="lg" isLoading={isLoading} disabled={!hydrated} className="w-full">
               {!isLoading && (
                 <>
                   Sign in as Student
