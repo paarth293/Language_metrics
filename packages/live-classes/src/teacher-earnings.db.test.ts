@@ -182,14 +182,32 @@ describe.skipIf(!enabled)("teacher earnings ledger on a real database", () => {
   describe("summary, report and isolation", () => {
     let t: string;
     beforeAll(async () => {
-      // A fresh teacher with a known history: ₹700 released, ₹350 still held,
+      // A fresh teacher with a known history: ₹700 payable, ₹350 still pending (month not closed),
       // two upcoming paid classes (1000 + 500 coins), one payout of 200.
       t = randomUUID();
       await seedUser(t, "TEACHER");
       const old = await seedClass({ teacherId: t, coins: 1000, billing: "SETTLED", session: "COMPLETED", capture: true, settledHoursAgo: 100 });
-      await earn(t, old, 1000, hoursAgo(100));
+      // A class whose month has closed: payable. Also written directly, with a
+      // past release time, so the balances below do not depend on today's date.
+      await db.teacherLedgerEntry.create({
+        data: {
+          teacherId: t, kind: "CLASS_EARNING", bookingId: old.bookingId, classSessionId: old.sessionId,
+          grossAmount: 1000, commissionPct: 30, commissionAmount: 300, teacherAmount: 700,
+          availableAt: hoursAgo(1), idempotencyKey: `earning:${old.sessionId}`,
+          source: "SETTLEMENT", createdAt: hoursAgo(100),
+        },
+      });
       const fresh = await seedClass({ teacherId: t, coins: 500, billing: "SETTLED", session: "COMPLETED", capture: true, settledHoursAgo: 2 });
-      await earn(t, fresh, 500, hoursAgo(2));
+      // A class whose month has not closed yet. Written directly with a future
+      // release time so this test does not depend on what day of the month it runs.
+      await db.teacherLedgerEntry.create({
+        data: {
+          teacherId: t, kind: "CLASS_EARNING", bookingId: fresh.bookingId, classSessionId: fresh.sessionId,
+          grossAmount: 500, commissionPct: 30, commissionAmount: 150, teacherAmount: 350,
+          availableAt: new Date(now.getTime() + 3_600_000), idempotencyKey: `earning:${fresh.sessionId}`,
+          source: "SETTLEMENT", createdAt: hoursAgo(2),
+        },
+      });
       await seedClass({ teacherId: t, coins: 1000, billing: "HELD" });
       await seedClass({ teacherId: t, coins: 500, billing: "HELD" });
       await seedClass({ teacherId: t, coins: 300, billing: "REFUNDED", session: "COMPLETED" });
