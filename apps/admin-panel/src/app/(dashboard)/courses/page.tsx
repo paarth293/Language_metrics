@@ -1,5 +1,5 @@
 ﻿import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { Plus, CheckCircle, XCircle } from "lucide-react";
 import { addCourse, toggleCourseStatus } from "./actions";
 import { formatInr } from "@/lib/format";
@@ -7,7 +7,7 @@ import { formatInr } from "@/lib/format";
 export const dynamic = 'force-dynamic';
 
 export default async function CoursesPage() {
-  await requireAdmin();
+  await requirePagePermission("courses:manage");
   
   const [courses, languages] = await Promise.all([
     db.course.findMany({
