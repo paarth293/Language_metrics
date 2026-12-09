@@ -4,7 +4,7 @@ Branch: `earning`. Scope: how a student's coins become a teacher's earnings, wha
 
 ## Read this first
 
-1. **Apply the migration before deploying the code.** `20261209000200_teacher_earnings_ledger` is additive (one table, one enum, no existing table touched). Settlement, the teacher dashboard and the earnings endpoints read and write `TeacherLedgerEntry`. Without the table, settlement fails. Admin analytics tolerates a missing table; nothing else does. It has been applied only to a throwaway local database, never to production.
+1. **Apply the migration before deploying the code.** `20261209000200_teacher_earnings_ledger` is additive (one table, one enum, no existing table touched). Settlement, the teacher dashboard and the earnings endpoints read and write `TeacherLedgerEntry`. Without the table, settlement fails. Admin analytics tolerates a missing table; nothing else does. **It was applied to production on 2026-12-09**, on its own, through `prisma migrate deploy` run from a clean export of the committed migrations so the separate, unmerged `20261208000000_international_pricing_foundation` migration was not applied with it. The table is empty, the append-only trigger and all constraints are present, and nothing else changed. It is safe for the currently deployed code, which ignores the table; deploy this PR's code after it.
 2. **Upcoming 20% bookings were restated to 30% (done, 2026-12-09).** A booking keeps the rate it was made at, so the 10 upcoming CONFIRMED bookings snapshotted at 20% (4 teachers, 1,845 coins) would have settled at 20%. On the owner's instruction they were restated with `--apply --restate-unsettled-commission`; teachers' expected earnings on them fell from 1,475 to 1,290 coins. All 11 upcoming bookings are now at 30% with no drift. Completed bookings were not touched. The flag stays off by default.
 3. **The 24-hour hold before earnings become payable is a policy I introduced** (`TEACHER_EARNING_HOLD_HOURS` in `packages/api-contracts/src/commission.ts`). Nothing in the repo defined a hold. Confirm the number, or set it to 0.
 
@@ -103,7 +103,7 @@ Load-sensitive test: `AppShell.parallel-auth.test.tsx` ("blocks unauthenticated 
 Production, read-only (aggregates only):
 
 - No settled, charged class exists yet, so there is **nothing to backfill**.
-- The ledger table does not exist in production yet; the dry run reports this instead of failing.
+- When this was written the ledger table did not exist in production; the dry run reported that instead of failing. It has since been migrated (see the top), and a dry run against it still finds nothing to create, restate or record.
 - The teacher account named for verification: approved and verified; 5 completed classes, all fully refunded (earned ₹0, correct); 4 upcoming classes, ₹1,200 held; no payouts. Those 4 were at 20% (₹960 expected) and now read 30% (₹840).
 - The restate ran on production **before** the ledger migration. It only edits the `Booking` snapshot, so `--apply` now refuses only when a ledger row would actually be written (earnings, payouts, or adjustments) and the table is missing. It ran once; a second dry run finds nothing to restate.
 
