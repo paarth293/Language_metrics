@@ -258,7 +258,7 @@ export default function TeacherDashboard() {
           <Link
             key={href}
             href={href}
-            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-text-muted transition-colors hover:border-border-strong hover:bg-surface-inset hover:text-text focus-ring"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-border-strong bg-surface px-4 text-[13px] font-medium text-text-muted transition-colors hover:border-brand/50 hover:bg-surface-inset hover:text-text focus-ring md:h-9 md:px-3.5"
           >
             <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
             {label}
