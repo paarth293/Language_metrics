@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Sidebar, isNavActive } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useAuth } from "@/lib/auth-client";
+import { Button } from "@/components/ui/Button";
 
 export interface NavItem {
   label: string;
@@ -24,6 +25,9 @@ export function AppShell({ children, navItems }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const current = navItems.find((item) => isNavActive(pathname, item.href));
+  // Reachable from the bell but not listed in the sidebar; without a crumb its
+  // title would sit a line higher than every other page's.
+  const crumb = current ?? (isNavActive(pathname, "/notifications") ? { section: "Account", label: "Notifications" } : undefined);
 
   // Redirect to login if unauthenticated after auth state resolves (unless transient outage)
   useEffect(() => {
@@ -37,13 +41,9 @@ export function AppShell({ children, navItems }: AppShellProps) {
       <div className="flex h-screen items-center justify-center bg-bg px-4">
         <div className="max-w-sm w-full rounded-2xl border border-border bg-surface p-6 text-center space-y-4">
           <p className="text-sm font-medium text-text">{authError}</p>
-          <button
-            type="button"
-            onClick={() => void refreshUser()}
-            className="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold hover:bg-navy-2 transition-colors"
-          >
+          <Button type="button" onClick={() => void refreshUser()}>
             Try Again
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -85,11 +85,11 @@ export function AppShell({ children, navItems }: AppShellProps) {
 
         <main className="flex-1 overflow-y-auto overflow-x-hidden bg-bg">
           <div className="mx-auto max-w-[1230px] px-4 pb-6 pt-4 md:px-6">
-            {current && (
+            {crumb && (
               <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-[11px] font-medium text-text-subtle">
-                <span>{current.section ?? "Home"}</span>
+                <span>{crumb.section ?? "Home"}</span>
                 <span aria-hidden="true">/</span>
-                <span className="text-text-muted">{current.label}</span>
+                <span className="text-text-muted">{crumb.label}</span>
               </nav>
             )}
             {children}
