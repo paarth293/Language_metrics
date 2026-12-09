@@ -267,6 +267,17 @@ describe("reconcileTeacherEarnings", () => {
     }));
   });
 
+  it("restating upcoming bookings works before the ledger table exists, and writes no ledger rows", async () => {
+    const upcoming = [{ id: "u1", booking: { id: "ub1", teacherId: "t1", status: "CONFIRMED", amountPaid: 300, commissionPct: 20, teacherEarnings: 240 }, billing: { status: "HELD", heldCoins: 300 } }];
+    const dbf = fakeDatabase({ sessions: [], upcoming, tableMissing: true });
+    const r = await reconcileTeacherEarnings({ apply: true, restateUnsettledCommission: true }, dbf.client);
+    expect(r.applied.restates).toBe(1);
+    expect(dbf.fake.booking.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: { commissionPct: 30, commissionAmount: 90, teacherEarnings: 210 },
+    }));
+    expect(dbf.fake.teacherLedgerEntry.createMany).not.toHaveBeenCalled();
+  });
+
   it("flags a successful coin purchase that never credited coins", async () => {
     const dbf = fakeDatabase({ sessions: [], payments: [{ gatewayOrderId: "o1", userId: "u" }, { gatewayOrderId: "o2", userId: "u" }], credits: [{ idempotencyKey: "cashfree:o1" }] });
     const r = await reconcileTeacherEarnings({}, dbf.client);
