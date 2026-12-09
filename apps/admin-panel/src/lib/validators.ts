@@ -14,13 +14,21 @@ export const teacherActionSchema = z.object({
   }),
 });
 
-/** Payout status update — PATCH /api/payouts/[id] */
-export const payoutStatusSchema = z.object({
-  status: z.enum(["PAID", "FAILED"], {
-    message: "Status must be 'PAID' or 'FAILED'.",
+/**
+ * Payout status update — PATCH /api/payouts/[id]. One action per request, each
+ * carrying only what the admin must supply; amounts and legality are decided by
+ * the payout workflow on the server.
+ */
+export const payoutActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("processing") }),
+  z.object({
+    action: z.literal("paid"),
+    utr: z.string().trim().min(1, "Enter the transaction reference (UTR).").max(60),
+    paidAt: z.string().datetime({ offset: true }).optional(),
   }),
-  transactionRef: z.string().max(200).optional().nullable(),
-});
+  z.object({ action: z.literal("failed"), reason: z.string().trim().min(5, "Give a reason.").max(500) }),
+  z.object({ action: z.literal("cancelled"), reason: z.string().trim().min(5, "Give a reason.").max(500) }),
+]);
 
 /**
  * Admin invite (create a new admin user) — POST via admin-users/actions.ts.
