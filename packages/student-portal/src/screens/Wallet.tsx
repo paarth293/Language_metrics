@@ -163,7 +163,7 @@ export function WalletScreen() {
                 <span className="text-[44px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{coins(data.balance)}</span>
                 <span className="text-[15px] font-semibold text-cream/70">coins</span>
               </p>
-              <p className="mb-6 mt-1.5 text-[12px] text-cream/50">Worth ₹{coins(data.balance)}</p>
+              <p className="mb-6 mt-1.5 text-[12px] text-cream/75">Worth ₹{coins(data.balance)}</p>
 
               <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-cream/10 pt-4">
                 <div>
