@@ -42,3 +42,5 @@ export * from "./slot-ledger";
 export * from "./slot-search";
 export * from "./reservations";
 export * from "./teacher-schedule";
+export * from "./booking-http";
+export * from "./reschedule-options";
