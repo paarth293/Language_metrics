@@ -8,7 +8,9 @@
     ".": "./src/index.ts",
     "./ids": "./src/ids.ts",
     "./private-files": "./src/private-files.ts",
-    "./cancel-window": "./src/cancel-window.ts"
+    "./cancel-window": "./src/cancel-window.ts",
+    "./availability": "./src/availability.ts",
+    "./time-zone": "./src/time-zone.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
