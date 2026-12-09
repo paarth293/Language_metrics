@@ -89,7 +89,7 @@ describe("EarningsHistoryPanel", () => {
     render(<EarningsHistoryPanel />);
     const labels = (name: string) => within(screen.getByLabelText(name)).getAllByRole("option").map((o) => o.textContent);
     expect(labels("Period")).toEqual(["All time", "Today", "This week", "This month", "Previous month", "Custom range"]);
-    expect(labels("Show")).toEqual(["Everything", "Completed classes", "Upcoming classes", "Pending earnings", "Available to withdraw", "Paid out"]);
+    expect(labels("Show")).toEqual(["Everything", "Completed classes", "Upcoming classes", "Pending earnings", "Ready for payout", "Paid out"]);
   });
 
   it("a custom range waits for both dates, then sends an inclusive local-day range", () => {
