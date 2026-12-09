@@ -1,0 +1,102 @@
+{
+ "label": "before",
+ "checks": {
+  "skipLinkFirstTabStop": {
+   "tag": "A",
+   "label": "Language Metrics — home",
+   "insideAside": true
+  },
+  "mobile-375x812": {
+   "closed": {
+    "x": -256,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "tabStopsInsideClosedDrawerIn6Tabs": 6,
+   "open": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "focusAfterOpen": {
+    "tag": "BUTTON",
+    "label": "Open navigation menu",
+    "insideAside": false
+   },
+   "focusEscapesIn14Tabs": 14,
+   "afterEscape": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "label": "Monday 7 December, 0 classes",
+    "insideAside": false
+   },
+   "afterOverlayClick": {
+    "x": -256,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "afterNavClick": {
+    "x": -256,
+    "visibility": "visible",
+    "bodyOverflow": "auto",
+    "path": "/teacher/schedule"
+   },
+   "afterBackWhileOpen": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "auto",
+    "path": "/teacher/dashboard"
+   }
+  },
+  "tablet-820x1180": {
+   "closed": {
+    "x": -256,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "tabStopsInsideClosedDrawerIn6Tabs": 6,
+   "open": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "focusAfterOpen": {
+    "tag": "BUTTON",
+    "label": "Open navigation menu",
+    "insideAside": false
+   },
+   "focusEscapesIn14Tabs": 14,
+   "afterEscape": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "label": "Monday 7 December, 0 classes",
+    "insideAside": false
+   },
+   "afterOverlayClick": {
+    "x": -256,
+    "visibility": "visible",
+    "bodyOverflow": "auto"
+   },
+   "afterNavClick": {
+    "x": -256,
+    "visibility": "visible",
+    "bodyOverflow": "auto",
+    "path": "/teacher/schedule"
+   },
+   "afterBackWhileOpen": {
+    "x": 0,
+    "visibility": "visible",
+    "bodyOverflow": "auto",
+    "path": "/teacher/dashboard"
+   }
+  }
+ }
+}
