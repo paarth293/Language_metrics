@@ -12,6 +12,7 @@ import { TRUSTED_DEVICE_COOKIE, trustedDeviceCookieOptions, signTrustedDeviceTok
 export interface LoginState {
   error?: string;
   email?: string;
+  method?: "email";
 }
 
 async function getClientIp(): Promise<string | null> {
@@ -45,7 +46,7 @@ export async function loginAction(
       // Never echo the password back to the client — the original password
       // field stays mounted (just visually hidden) in the form so the
       // browser resubmits the value the user already typed.
-      return { error: result.error, email };
+      return { error: result.error, email, method: result.twoFactorMethod };
     }
     return { error: result.error };
   }
