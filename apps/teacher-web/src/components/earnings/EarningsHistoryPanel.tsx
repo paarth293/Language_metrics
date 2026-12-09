@@ -25,7 +25,7 @@ type HistoryRow = {
   commission: number;
   teacher: number;
   paymentStatus: string | null;
-  earningStatus: "PENDING" | "AVAILABLE" | "REVERSED" | "ADJUSTED" | "PAID_OUT" | "PAYOUT_RETURNED";
+  earningStatus: "PENDING" | "AVAILABLE" | "REVERSED" | "ADJUSTED" | "PAYOUT_RESERVED" | "PAID_OUT" | "PAYOUT_VOID" | "PAYOUT_RETURNED";
   refundStatus: "NONE" | "PARTIAL" | "FULL";
 };
 
@@ -72,7 +72,9 @@ const EARNING_BADGE: Record<HistoryRow["earningStatus"], { label: string; varian
   AVAILABLE: { label: "Available", variant: "success" },
   REVERSED: { label: "Reversed", variant: "danger" },
   ADJUSTED: { label: "Adjusted", variant: "info" },
-  PAID_OUT: { label: "Paid out", variant: "info" },
+  PAYOUT_RESERVED: { label: "Payout in progress", variant: "warning" },
+  PAID_OUT: { label: "Paid out", variant: "success" },
+  PAYOUT_VOID: { label: "Not completed", variant: "danger" },
   PAYOUT_RETURNED: { label: "Payout returned", variant: "warning" },
 };
 
@@ -250,10 +252,10 @@ export function EarningsHistoryPanel() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="truncate font-bold text-[14px] text-text">
-                            {isPayout ? (r.teacher < 0 ? "Payout" : "Payout returned") : r.kind === "REVERSAL" ? `Reversal — ${r.studentName ?? "class"}` : r.kind === "ADJUSTMENT" ? `Adjustment — ${r.studentName ?? "class"}` : (r.studentName ?? "Class")}
+                            {isPayout ? (r.teacher < 0 ? (r.earningStatus === "PAYOUT_RESERVED" ? "Payout being sent" : "Payout") : "Payout returned") : r.kind === "REVERSAL" ? `Reversal — ${r.studentName ?? "class"}` : r.kind === "ADJUSTMENT" ? `Adjustment — ${r.studentName ?? "class"}` : (r.studentName ?? "Class")}
                           </div>
                           <div className="text-[12px] text-text-muted">
-                            {isPayout ? `Recorded ${fmtDate(r.paymentDate)}` : `Class ${fmtDate(r.classDate)} · Settled ${fmtDate(r.paymentDate)}`}
+                            {isPayout ? `${r.earningStatus === "PAYOUT_RESERVED" ? "Started" : "Recorded"} ${fmtDate(r.paymentDate)}` : `Class ${fmtDate(r.classDate)} · Settled ${fmtDate(r.paymentDate)}`}
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -272,7 +274,7 @@ export function EarningsHistoryPanel() {
                           <Money label="You earn" value={r.teacher} tone="good" />
                         </div>
                       )}
-                      {isPayout && <div className="mt-2"><Money label={r.teacher < 0 ? "Paid to you" : "Returned"} value={Math.abs(r.teacher)} tone="good" /></div>}
+                      {isPayout && <div className="mt-2"><Money label={r.teacher > 0 ? "Returned" : r.earningStatus === "PAID_OUT" ? "Paid to you" : r.earningStatus === "PAYOUT_VOID" ? "Not sent" : "Set aside for you"} value={Math.abs(r.teacher)} tone="good" /></div>}
                       <div className="mt-2 break-all text-[11px] text-text-subtle">
                         {r.bookingId && <>Booking {r.bookingId} · </>}
                         {r.transactionRef && <>Transaction {r.transactionRef} · </>}
