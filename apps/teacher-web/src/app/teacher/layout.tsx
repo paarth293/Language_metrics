@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import {
   LayoutDashboard,
   Calendar,
+  CalendarClock,
   Users,
   Wallet,
   User,
@@ -16,6 +17,7 @@ import {
 const teacherNavItems = [
   { label: "Dashboard", href: "/teacher/dashboard", icon: LayoutDashboard, section: "Teaching" },
   { label: "Schedule", href: "/teacher/schedule", icon: Calendar, section: "Teaching" },
+  { label: "Availability", href: "/teacher/availability", icon: CalendarClock, section: "Teaching" },
   { label: "Sessions", href: "/teacher/sessions", icon: BookOpen, section: "Teaching" },
   { label: "Students", href: "/teacher/students", icon: Users, section: "Teaching" },
   { label: "Chat", href: "/teacher/chat", icon: MessageCircle, section: "Teaching" },
