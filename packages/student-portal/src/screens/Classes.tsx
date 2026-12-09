@@ -12,7 +12,7 @@ import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
 import { canJoin, getJoinState, useNow, type JoinState } from "@repo/classroom/join-window";
 import { usePortal } from "../config";
-import { clock, countdown, dayLabel, dayPhrase, HOUR, MINUTE } from "../format";
+import { clock, countdown, dayLabel, dayPhrase, MINUTE } from "../format";
 import { Avatar, Dialog, EmptyState, ErrorState, InlineError, PageHeader, Pill, Segmented, Skeleton, ease } from "../primitives";
 
 type Session = {
@@ -34,6 +34,12 @@ type Booking = {
   totalSessions: number;
   completedSessions: number;
   nextSession: Session | null;
+  /**
+   * When student cancellation closes, from the server (the same rule the cancel
+   * route enforces). null means no session is scheduled yet, which the route
+   * treats as cancellable.
+   */
+  cancelClosesAt?: string | null;
   /** Past its join window, waiting for automatic settlement. */
   endedSession?: { scheduledStart: string; scheduledEnd: string } | null;
   review: { rating: number; comment: string | null } | null;
@@ -44,8 +50,17 @@ type Booking = {
 
 type Tab = "upcoming" | "past" | "cancelled";
 
-/** Free cancellation closes this long before the start (enforced by the cancel route). */
-const CANCEL_CUTOFF_MS = 12 * HOUR;
+/**
+ * Whether the cancel route will still accept a cancel. The boundary comes from
+ * the server (`cancelClosesAt`), not from a number written here, so this button
+ * cannot drift from the route. Inclusive: landing exactly on the boundary is
+ * allowed.
+ */
+function canCancelNow(b: Booking, now: number): boolean {
+  if (!b.cancelClosesAt) return true;
+  const closesAt = Date.parse(b.cancelClosesAt);
+  return Number.isFinite(closesAt) && now <= closesAt;
+}
 
 const kindOf = (type: string) => (type === "DEMO" ? "Demo class" : type === "COURSE" ? "Course" : "Class");
 
@@ -229,7 +244,7 @@ function ClassRow({
   const start = session ? new Date(session.scheduledStart) : null;
   const end = session ? new Date(session.scheduledEnd) : null;
   const minutes = start && end ? Math.round((end.getTime() - start.getTime()) / MINUTE) : null;
-  const cancellable = tab === "upcoming" && !!start && start.getTime() - now > CANCEL_CUTOFF_MS;
+  const cancellable = tab === "upcoming" && !!start && canCancelNow(b, now);
   const anchor = new Date(anchorOf(b));
 
   const rail =
@@ -316,14 +331,14 @@ function ClassRow({
                 className={cn("flex-1", cancellable && "hover:bg-alert/10 hover:text-alert")}
                 onClick={onCancel}
                 disabled={!cancellable}
-                title={cancellable ? undefined : "Free cancellation closes 12 hours before class"}
+                title={cancellable ? undefined : "Cancellation has closed for this class"}
               >
                 <CalendarX2 className="h-3.5 w-3.5" /> Cancel
               </Button>
             </div>
           )}
           {session && !cancellable && (
-            <p className="text-center text-[11px] text-text-subtle sm:text-left">Cancellation closed 12 h before start</p>
+            <p className="text-center text-[11px] text-text-subtle sm:text-left">Cancellation has closed for this class</p>
           )}
         </div>
       )}
@@ -543,7 +558,7 @@ function CancelDialog({ booking, onClose, fetchImpl, now }: { booking: Booking |
       }
     >
       <p className="rounded-lg border border-border bg-surface-inset px-4 py-3 text-[13px] leading-relaxed text-text-muted">
-        It is more than 12 hours away, so the coins held for it go back to your wallet in full.
+        It is still inside the cancellation window, so the coins held for it go back to your wallet in full.
       </p>
       {error && <InlineError className="mt-4">{error}</InlineError>}
       <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

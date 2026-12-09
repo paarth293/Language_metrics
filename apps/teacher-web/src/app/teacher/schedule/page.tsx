@@ -162,6 +162,15 @@ export default function TeacherSchedule() {
     setSelectedSessionId(s.id);
   };
 
+  // The cancel itself is the row's business; refetching the week is ours, so
+  // the class disappears from the grid and the agenda at once rather than
+  // waiting out the 60-second poll.
+  const onClassCancelled = useCallback(() => {
+    void week.refetch();
+    setToast("Class cancelled. The student has been notified.");
+    setTimeout(() => setToast(null), 3000);
+  }, [week]);
+
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const onAvailabilitySaved = (slots: AvailabilitySlot[]) => {
     // Show the saved hours straight away, then mark every cached week stale so
@@ -278,7 +287,7 @@ export default function TeacherSchedule() {
             </div>
           ) : (
             <div role="tabpanel" id={tabPanelId("schedule-view", "list")} aria-labelledby={tabId("schedule-view", "list")}>
-              <ListView days={days} sessionsByDay={sessionsByDay} now={now} selectedSessionId={selectedSessionId} />
+              <ListView days={days} sessionsByDay={sessionsByDay} now={now} selectedSessionId={selectedSessionId} onCancelled={onClassCancelled} />
             </div>
           )}
         </section>
@@ -292,6 +301,7 @@ export default function TeacherSchedule() {
               availabilityLoading={loadedAvailability === null}
               now={now}
               selectedSessionId={selectedSessionId}
+              onCancelled={onClassCancelled}
             />
           )}
           <AvailabilitySummary

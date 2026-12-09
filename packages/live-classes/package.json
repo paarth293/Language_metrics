@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./ids": "./src/ids.ts",
-    "./private-files": "./src/private-files.ts"
+    "./private-files": "./src/private-files.ts",
+    "./cancel-window": "./src/cancel-window.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
