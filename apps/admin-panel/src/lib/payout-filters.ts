@@ -23,7 +23,7 @@ export interface ParsedPayoutFilters {
 /** Filters from a query string. Unknown or malformed values are dropped and reported, never passed to the database. */
 export function parsePayoutFilters(params: Record<string, string | string[] | undefined>): ParsedPayoutFilters {
   const one = (k: string) => {
-    const v = params[k];
+    const v = new Map(Object.entries(params)).get(k);
     return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
   };
   const errors: string[] = [];
@@ -32,26 +32,41 @@ export function parsePayoutFilters(params: Record<string, string | string[] | un
 
   if (form.status) {
     if ((PAYOUT_STATUSES as readonly string[]).includes(form.status)) filters.status = form.status as PayoutReportFilters["status"];
-    else (errors.push("Unknown status filter ignored."), (form.status = ""));
+    else {
+      errors.push("Unknown status filter ignored.");
+      form.status = "";
+    }
   }
   if (form.method) {
     if ((PAYOUT_METHODS as readonly string[]).includes(form.method)) filters.method = form.method as PayoutReportFilters["method"];
-    else (errors.push("Unknown method filter ignored."), (form.method = ""));
+    else {
+      errors.push("Unknown method filter ignored.");
+      form.method = "";
+    }
   }
   if (form.teacherId) {
     if (UUID.test(form.teacherId)) filters.teacherId = form.teacherId;
-    else (errors.push("Teacher filter ignored: not a valid id."), (form.teacherId = ""));
+    else {
+      errors.push("Teacher filter ignored: not a valid id.");
+      form.teacherId = "";
+    }
   }
   if (form.from) {
     const d = istMidnight(form.from);
     if (d) filters.from = d;
-    else (errors.push("From date ignored."), (form.from = ""));
+    else {
+      errors.push("From date ignored.");
+      form.from = "";
+    }
   }
   if (form.to) {
     const d = istMidnight(form.to);
     // Inclusive of the whole "to" day.
     if (d) filters.to = new Date(d.getTime() + 86_400_000);
-    else (errors.push("To date ignored."), (form.to = ""));
+    else {
+      errors.push("To date ignored.");
+      form.to = "";
+    }
   }
   if (filters.from && filters.to && filters.from >= filters.to) {
     errors.push("The date range is backwards, so the dates were ignored.");
