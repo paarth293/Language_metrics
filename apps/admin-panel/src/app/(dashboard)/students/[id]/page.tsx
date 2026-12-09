@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { notFound } from "next/navigation";
 import { CoinWalletCard } from "@/components/coins/CoinWalletCard";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { formatInr } from "@/lib/format";
 export const dynamic = 'force-dynamic';
 
 export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
+  const admin = await requirePagePermission("students:view");
   const { id } = await params;
 
   const student = await db.studentProfile.findUnique({
