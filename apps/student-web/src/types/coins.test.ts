@@ -35,6 +35,7 @@ describe("coin packages entry point", () => {
   });
 
   it("does not import zod (that is the point of the split)", () => {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed path to a source file inside this repo.
     const source = readFileSync(new URL("../../../../packages/api-contracts/src/coin-packages.ts", import.meta.url), "utf8");
     expect(source).not.toMatch(/from\s+["']zod["']/);
     expect(source).not.toMatch(/from\s+["']\.\/(auth|booking|discovery|live|wallet|chat)["']/);
