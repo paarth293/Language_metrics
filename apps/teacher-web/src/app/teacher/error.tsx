@@ -2,6 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/Button";
 
 export default function TeacherError({
   error,
@@ -15,18 +16,16 @@ export default function TeacherError({
   }, [error]);
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="max-w-md w-full text-center p-8 rounded-2xl border border-border bg-white">
-        <div className="w-16 h-16 rounded-2xl bg-danger/10 flex items-center justify-center mx-auto mb-4">
-          <TriangleAlert className="w-8 h-8 text-danger" />
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div role="alert" className="w-full max-w-md rounded-xl border border-border bg-surface p-8 text-center shadow-level-1">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)]">
+          <TriangleAlert className="h-7 w-7 text-alert" aria-hidden="true" />
         </div>
-        <h2 className="font-display text-xl font-bold text-text mb-2">Something went wrong</h2>
-        <p className="text-text-muted text-sm mb-6">
+        <h2 className="mb-2 text-xl font-bold text-text">Something went wrong</h2>
+        <p className="mb-6 text-sm text-text-muted">
           {error?.message?.includes("fetch") ? "Network error — check your connection." : "An unexpected error occurred."}
         </p>
-        <button onClick={reset} className="px-6 py-3 rounded-xl bg-navy text-white font-medium text-sm hover:bg-navy-2 transition-all">
-          Try Again
-        </button>
+        <Button onClick={reset}>Try again</Button>
       </div>
     </div>
   );
