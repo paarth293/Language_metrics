@@ -29,6 +29,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
+import { invalidateCache } from "@/lib/api-cache";
 import { db } from "@/lib/db";
 import { rateLimitRedis } from "@/lib/rate-limit";
 import { refundSessionHold } from "@repo/live-classes";
@@ -144,6 +145,9 @@ export async function POST(
       bookingId: session.bookingId,
       refunded: outcome.refunded,
     });
+
+    // The class's slot is open again for students.
+    void invalidateCache(`availability:${teacherId}`);
 
     return NextResponse.json({
       success: true,
