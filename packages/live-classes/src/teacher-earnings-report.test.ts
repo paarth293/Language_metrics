@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { splitRevenue } from "@repo/api-contracts";
 
 const mocks = vi.hoisted(() => ({ queryRaw: vi.fn() }));
 vi.mock("@repo/database", () => ({ db: { $queryRaw: mocks.queryRaw } }));
 
 import {
   earningStatusOf,
+  getEarningsSummary,
   getTeacherEarningsReport,
   parseEarningsQuery,
   periodBounds,
@@ -111,20 +113,25 @@ describe("getTeacherEarningsReport", () => {
   const TEACHER_A = "11111111-1111-4111-8111-111111111111";
   const now = new Date("2026-03-11T08:00:00Z");
   const query: EarningsQuery = { range: "month", view: "completed", tzOffsetMinutes: 0, limit: 20 };
-  const agg = { lifetimeEarned: 1050, lifetimeClasses: 2, todayEarned: 0, todayClasses: 0, weekEarned: 350, weekClasses: 1, monthEarned: 1050, monthClasses: 2, pGross: 1500, pCommission: 450, pEarned: 1050, pPaidOut: 0, pClasses: 2 };
-  const bal = { totalEarned: 1050, pending: 350, paidOut: 0, gross: 1500, commission: 450 };
-  const up = { classes: 1, gross: 500, commission: 150 };
+  const filtered = { pGross: 1500, pCommission: 450, pEarned: 1050, pPaidOut: 0, pClasses: 2 };
+  const summaryRow = {
+    totalEarned: 1050, pending: 350, paidOut: 0, gross: 1500, commission: 450, lifetimeClasses: 2,
+    todayEarned: 0, todayClasses: 0, weekEarned: 350, weekClasses: 1, monthEarned: 1050, monthClasses: 2,
+    upClasses: 1, upGross: 500, upCommission: 150,
+  };
   const historyRow = {
     id: "e1", kind: "CLASS_EARNING", bookingId: "b1", classSessionId: "s1", payoutId: null,
     grossAmount: 1000, commissionPct: 30, commissionAmount: 300, teacherAmount: 700,
     availableAt: new Date("2026-03-10T10:00:00Z"), createdAt: new Date("2026-03-09T10:00:00Z"), note: null,
     studentName: "Asha", scheduledStart: new Date("2026-03-09T09:00:00Z"), billingStatus: "SETTLED", reversedGross: 300,
   };
-
-  beforeEach(() => {
+  // Statement order: filtered totals, summary, then history (or upcoming).
+  const queue = (last: unknown[], f = filtered) => {
     mocks.queryRaw.mockReset();
-    mocks.queryRaw.mockResolvedValueOnce([agg]).mockResolvedValueOnce([bal]).mockResolvedValueOnce([up]).mockResolvedValueOnce([historyRow]);
-  });
+    mocks.queryRaw.mockResolvedValueOnce([f]).mockResolvedValueOnce([summaryRow]).mockResolvedValueOnce(last);
+  };
+
+  beforeEach(() => queue([historyRow]));
 
   it("returns balances, rollups, filtered totals and a fully described history row", async () => {
     const r = await getTeacherEarningsReport(TEACHER_A, query, now);
@@ -139,20 +146,21 @@ describe("getTeacherEarningsReport", () => {
     expect(r.history.hasMore).toBe(false);
   });
 
+  it("uses three statements, not one per card", async () => {
+    await getTeacherEarningsReport(TEACHER_A, query, now);
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(3);
+  });
+
   it("every statement is bound to the teacher id it was given, and nothing else supplies one", async () => {
     await getTeacherEarningsReport(TEACHER_A, query, now);
     for (const call of mocks.queryRaw.mock.calls) {
-      const values = call.slice(1);
-      expect(values).toContain(TEACHER_A);
-      const sql = (call[0] as string[]).join("?");
-      expect(sql).toContain('"teacherId" = ');
+      expect(call.slice(1)).toContain(TEACHER_A);
+      expect((call[0] as string[]).join("?")).toContain('"teacherId" = ');
     }
   });
 
   it("reports the next cursor when a page is full", async () => {
-    mocks.queryRaw.mockReset();
-    const rows = [historyRow, { ...historyRow, id: "e2", createdAt: new Date("2026-03-08T10:00:00Z") }];
-    mocks.queryRaw.mockResolvedValueOnce([agg]).mockResolvedValueOnce([bal]).mockResolvedValueOnce([up]).mockResolvedValueOnce(rows);
+    queue([historyRow, { ...historyRow, id: "e2", createdAt: new Date("2026-03-08T10:00:00Z") }]);
     const r = await getTeacherEarningsReport(TEACHER_A, { ...query, limit: 1 }, now);
     expect(r.history.rows).toHaveLength(1);
     expect(r.history.hasMore).toBe(true);
@@ -160,18 +168,44 @@ describe("getTeacherEarningsReport", () => {
   });
 
   it("the upcoming view lists paid-for classes with the same 30/70 split and keeps them out of earned totals", async () => {
-    mocks.queryRaw.mockReset();
-    mocks.queryRaw
-      .mockResolvedValueOnce([{ ...agg, pGross: 0, pCommission: 0, pEarned: 0, pClasses: 0 }])
-      .mockResolvedValueOnce([bal])
-      .mockResolvedValueOnce([up])
-      .mockResolvedValueOnce([{ classSessionId: "s9", bookingId: "b9", studentName: "Ravi", scheduledStart: new Date("2026-03-20T10:00:00Z"), status: "SCHEDULED", heldCoins: 1000, commissionPct: 30 }]);
+    queue(
+      [{ classSessionId: "s9", bookingId: "b9", studentName: "Ravi", scheduledStart: new Date("2026-03-20T10:00:00Z"), status: "SCHEDULED", heldCoins: 1000, commissionPct: 30 }],
+      { pGross: 0, pCommission: 0, pEarned: 0, pPaidOut: 0, pClasses: 0 }
+    );
     const r = await getTeacherEarningsReport(TEACHER_A, { ...query, view: "upcoming" }, now);
     expect(r.history.rows).toEqual([]);
     expect(r.upcomingClasses).toEqual([expect.objectContaining({ gross: 1000, commission: 300, teacher: 700 })]);
     expect(r.period).toMatchObject({ view: "upcoming", earned: 700, classes: 1 });
-    // Lifetime earned and available stay what the ledger holds.
     expect(r.balances.totalEarned).toBe(1050);
     expect(r.rollups.lifetime.earned).toBe(1050);
+  });
+});
+
+describe("getEarningsSummary", () => {
+  const row = {
+    totalEarned: 1050, pending: 350, paidOut: 200, gross: 1500, commission: 450, lifetimeClasses: 2,
+    todayEarned: 0, todayClasses: 0, weekEarned: 0, weekClasses: 0, monthEarned: 0, monthClasses: 0,
+    upClasses: 0, upGross: 0, upCommission: 0,
+  };
+  beforeEach(() => mocks.queryRaw.mockReset());
+
+  it("available is what has cleared its hold and not been paid out", async () => {
+    mocks.queryRaw.mockResolvedValueOnce([row]);
+    const s = await getEarningsSummary("t", 0, new Date("2026-03-11T08:00:00Z"));
+    expect(s.balances).toMatchObject({ totalEarned: 1050, pending: 350, paidOut: 200, available: 500, overpaid: 0 });
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports an overpayment instead of a negative balance", async () => {
+    mocks.queryRaw.mockResolvedValueOnce([{ ...row, paidOut: 900 }]);
+    const s = await getEarningsSummary("t", 0, new Date());
+    expect(s.balances).toMatchObject({ available: 0, overpaid: 200 });
+  });
+
+  it("the SQL's upcoming rounding is splitRevenue's: (held * pct + 50) / 100, per class", () => {
+    // Postgres integer division truncates; for non-negative operands that is floor.
+    for (const [held, pct] of [[333, 30], [5, 30], [1, 30], [999, 20], [1000, 30]] as const) {
+      expect(Math.floor((held * pct + 50) / 100)).toBe(splitRevenue(held, pct).commission);
+    }
   });
 });
