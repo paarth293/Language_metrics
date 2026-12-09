@@ -24,7 +24,9 @@ const EARNING_LABEL: Record<EarningsHistoryRow["earningStatus"], string> = {
   AVAILABLE: "Available",
   REVERSED: "Reversed",
   ADJUSTED: "Adjusted",
+  PAYOUT_RESERVED: "Payout in progress",
   PAID_OUT: "Paid out",
+  PAYOUT_VOID: "Payout not completed",
   PAYOUT_RETURNED: "Returned",
 };
 
