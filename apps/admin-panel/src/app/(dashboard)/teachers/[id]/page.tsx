@@ -1,5 +1,5 @@
 import { db } from "@repo/database";
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import { notFound } from "next/navigation";
 import { CoinWalletCard } from "@/components/coins/CoinWalletCard";
 import { TeacherFinancialProfile } from "@/components/payouts/TeacherFinancialProfile";
@@ -31,7 +31,7 @@ function DocLabel({ type }: { type: string }) {
 }
 
 export default async function TeacherProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const admin = await requireAdmin();
+  const admin = await requirePagePermission("teachers:view");
   const { id } = await params;
 
   const teacher = await db.teacherProfile.findUnique({
@@ -203,7 +203,12 @@ export default async function TeacherProfilePage({ params }: { params: Promise<{
         </div>
       </div>
 
-      <TeacherFinancialProfile teacherId={teacher.userId} canManage={admin.isSuperAdmin || admin.permissions.includes("payouts:manage")} />
+      {/* Masked bank/UPI details, per-class earnings and payout history are finance data:
+          a teachers:view-only admin (e.g. Teacher Admin) must not receive them in the
+          server-rendered payload. Same rule as the money columns on the teachers list. */}
+      {admin.isSuperAdmin || admin.permissions.includes("payments:view") || admin.permissions.includes("payouts:manage") ? (
+        <TeacherFinancialProfile teacherId={teacher.userId} canManage={admin.isSuperAdmin || admin.permissions.includes("payouts:manage")} />
+      ) : null}
     </div>
   );
 }
