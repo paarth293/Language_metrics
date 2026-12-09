@@ -14,6 +14,12 @@ export function SearchInput({ placeholder = "Search..." }: { placeholder?: strin
   const debouncedQuery = useDebounce(query, 300);
 
   useEffect(() => {
+    // Navigate only when the typed text differs from what the URL already says.
+    // Replacing unconditionally (including on mount) refetches this dynamic page,
+    // which hands back a fresh searchParams object, which re-runs this effect:
+    // an endless reload loop. It also reset ?page= on every first render.
+    if (debouncedQuery === (searchParams.get("q") ?? "")) return;
+
     const params = new URLSearchParams(searchParams.toString());
     if (debouncedQuery) {
       params.set("q", debouncedQuery);
