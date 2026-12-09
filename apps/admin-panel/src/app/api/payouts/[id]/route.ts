@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, isTransientDbError } from "@repo/database";
+import { canTransitionPayout, returnFailedPayout } from "@repo/live-classes";
 import { requireApiAdmin } from "@/lib/api-auth";
 import { auditLog } from "@/lib/audit";
 import { payoutStatusSchema, parseBody } from "@/lib/validators";
@@ -21,18 +22,39 @@ export async function PATCH(
   }
 
   try {
-    const payout = await db.payout.findUnique({ where: { id } });
-    if (!payout) {
+    // The status change, and the ledger entry it implies, commit together.
+    // The row is locked first so two admins cannot both move the same payout.
+    const outcome = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "Payout" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      const payout = await tx.payout.findUnique({ where: { id } });
+      if (!payout) return { kind: "missing" as const };
+      if (!canTransitionPayout(payout.status, parsed.data.status)) {
+        return { kind: "illegal" as const, from: payout.status };
+      }
+      await tx.payout.update({
+        where: { id },
+        data: {
+          status: parsed.data.status,
+          // Keep the reference already recorded unless a new one is supplied.
+          transactionRef: parsed.data.transactionRef ?? payout.transactionRef,
+        },
+      });
+      // A payout that failed never reached the teacher: put it back on their
+      // balance, once (and only if the ledger ever debited it).
+      if (parsed.data.status === "FAILED" && payout.status !== "FAILED") {
+        await returnFailedPayout(tx, payout);
+      }
+      return { kind: "ok" as const };
+    });
+    if (outcome.kind === "missing") {
       return NextResponse.json({ message: "Payout not found." }, { status: 404 });
     }
-
-    await db.payout.update({
-      where: { id },
-      data: {
-        status: parsed.data.status,
-        transactionRef: parsed.data.transactionRef ?? null,
-      },
-    });
+    if (outcome.kind === "illegal") {
+      return NextResponse.json(
+        { message: `A payout that is ${outcome.from} cannot be marked ${parsed.data.status}.` },
+        { status: 409 }
+      );
+    }
 
     const h = request.headers;
     const ctx = {
