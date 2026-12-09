@@ -17,23 +17,9 @@ Evidence method is described in [TEACHER_SECTION_FILE_AUDIT.md §7](TEACHER_SECT
 | `apps/teacher-web/src/components/ui/Breadcrumbs.tsx` | E | Unused component (no importer); a separate copy exists in student-web. | Importers: none. | None | **DELETE** |
 | `apps/teacher-web/src/components/ui/Reviews.tsx` | E | Unused component (no importer); a separate copy exists in student-web. | Importers: none. | None | **DELETE** |
 
-## B. Generated evidence removed (two finished teacher UI audits)
+## B. Teacher audit evidence — considered, then RETAINED
 
-Reports `artifacts/teacher-portal-redesign/FINAL-REPORT.md` and `artifacts/teacher-ui-audit/REPORT.md` are **kept**, each gets a one-line "raw data removed" note. No code, test, script or workflow reads these JSON files (`git grep` for each basename → only the report prose).
-
-| File Path | Category | Reason | Dependency Check | Risk | Decision |
-|---|---|---|---|---|---|
-| `artifacts/teacher-portal-redesign/before-report-complete.json` (217 KB) | E | One-off Playwright metrics dump | Referenced only in FINAL-REPORT prose | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/after-report-all.json` (100 KB) | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/interact-before.json` | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/interact-after.json` | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/perf/before.json` | E | Noisy single-machine timing run (report itself says it cannot be used to claim a change) | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/perf/after-final.json` | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/perf/after-run1-loaded.json` | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/perf/after-run2-cpu-contended.json` | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-portal-redesign/perf/after-run3.json` | E | idem | idem | None | **DELETE** |
-| `artifacts/teacher-ui-audit/before-report.json` | E | One-off audit metrics dump | Referenced only in REPORT prose | None | **DELETE** |
-| `artifacts/teacher-ui-audit/after-report.json` | E | idem | idem | None | **DELETE** |
+`artifacts/teacher-portal-redesign/*.json` (9 files, incl. `perf/`) and `artifacts/teacher-ui-audit/{before,after}-report.json` (2 files) were first proposed for removal as generated measurement dumps. They are **kept**: `FINAL-REPORT.md` lists them as the deliberately committed evidence (screenshots are excluded because they show production data), `globals.css:536` cites the report, and removal frees only ~0.45 MB. No code, test, script or workflow reads them. Decision: **KEEP (category D)**.
 
 ## C. Dependency removed
 
