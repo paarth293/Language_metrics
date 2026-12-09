@@ -290,34 +290,6 @@ export async function getEarningsBalances(
   };
 }
 
-/**
- * Upcoming earnings: classes that are paid for (coins held) but not yet taught.
- * An expectation, so it comes from the live hold, not the ledger, and is never
- * added to any balance above. Per class the split is rounded exactly as
- * `splitRevenue` rounds it at settlement.
- */
-export async function getUpcomingExpected(
-  teacherId: string,
-  client: Pick<Tx, "$queryRaw"> = db
-): Promise<{ classes: number; gross: number; commission: number; teacher: number }> {
-  const rows = await client.$queryRaw<{ classes: number; gross: number; commission: number }[]>`
-    SELECT
-      COUNT(*)::int AS "classes",
-      COALESCE(SUM(sb."heldCoins"), 0)::float8 AS "gross",
-      COALESCE(SUM((sb."heldCoins" * b."commissionPct" + 50) / 100), 0)::float8 AS "commission"
-    FROM "SessionBilling" sb
-    JOIN "ClassSession" s ON s.id = sb."classSessionId"
-    JOIN "Booking" b ON b.id = s."bookingId"
-    WHERE sb."teacherId" = ${teacherId}::uuid
-      AND sb.status = 'HELD'
-      AND s.status IN ('SCHEDULED', 'ONGOING')
-      AND b.status <> 'CANCELLED'
-  `;
-  const row = rows[0];
-  if (!row) throw new Error("Upcoming earnings query returned no row.");
-  return { classes: row.classes, gross: row.gross, commission: row.commission, teacher: row.gross - row.commission };
-}
-
 // ── Payouts ────────────────────────────────────────────────────────────────
 
 export class PayoutError extends Error {
