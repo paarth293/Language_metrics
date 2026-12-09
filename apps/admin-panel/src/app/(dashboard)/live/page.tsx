@@ -3,13 +3,13 @@
  *
  * Add to the dashboard nav with permission `classes:manage`.
  */
-import { requireAdmin } from "@/lib/guards";
+import { requirePagePermission } from "@/lib/page-guards";
 import LiveOpsClient from "./LiveOpsClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function LiveOpsPage() {
-  await requireAdmin();
+  await requirePagePermission("classes:manage");
 
   return (
     <div className="p-7 space-y-6 pb-10">
