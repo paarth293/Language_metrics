@@ -10,12 +10,16 @@
 export const PLATFORM_COMMISSION_PCT = 30;
 
 /**
- * How long a settled class's earnings stay PENDING before they count as
- * available for payout. Gives refunds, disputes and no-show reviews time to
- * land before money can leave. Product policy, not an accounting rule:
- * confirm the number with the operator before relying on it.
+ * When a settled class's earnings count as available for an admin to pay out.
+ * The moment it settles: there is no automatic hold. Payment itself is a
+ * manual, admin-controlled action (usually done at month end), so timing is a
+ * decision a person makes, not a clock the system runs. The time is stored on
+ * each ledger row, so a hold can be reintroduced later (a future `availableAt`
+ * keeps a row PENDING) without rewriting history.
  */
-export const TEACHER_EARNING_HOLD_HOURS = 24;
+export function teacherEarningReleaseAt(settledAt: Date): Date {
+  return new Date(settledAt.getTime());
+}
 
 export interface RevenueSplit {
   /** What the student was charged for the class, in minor units. */
