@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { currentOrNextSession, getJoinWindow, studentCancelClosesAt } from "@repo/live-classes";
+import {
+  cancelledBookingWhere,
+  currentOrNextSession,
+  getJoinWindow,
+  notCalledOffBookingWhere,
+  studentCancelClosesAt,
+} from "@repo/live-classes";
 
 /**
  * GET /api/students/classes
@@ -25,10 +31,11 @@ export async function GET(request: Request) {
 
     if (filter === "upcoming") {
       where.status = { in: ["PENDING", "CONFIRMED"] };
+      where.AND = notCalledOffBookingWhere;
     } else if (filter === "past") {
       where.status = "COMPLETED";
     } else if (filter === "cancelled") {
-      where.status = "CANCELLED";
+      where.AND = cancelledBookingWhere;
     }
 
     const bookings = await db.booking.findMany({
