@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useConnectionState, useDataChannel, useLocalParticipant, useRoomContext } from "@livekit/components-react";
 import { ConnectionState, RoomEvent } from "livekit-client";
 import {
@@ -390,7 +390,10 @@ export function useWhiteboard(role: "TEACHER" | "STUDENT" | "ADMIN") {
   const onMessage = useCallback((msg: IncomingMessage) => handleIncomingRef.current(msg), []);
   const { send } = useDataChannel(WHITEBOARD_TOPIC, onMessage);
 
-  useEffect(() => {
+  // A layout effect, so the sender is connected before anyone can click. With a
+  // deferred effect, a message sent right after the classroom appeared went to
+  // the no-op above and was lost.
+  useLayoutEffect(() => {
     sendRawRef.current = (payload: Uint8Array, reliable: boolean) => {
       void Promise.resolve(send(payload, { reliable })).catch(() => {});
     };

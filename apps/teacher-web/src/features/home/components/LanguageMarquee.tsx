@@ -68,6 +68,7 @@ export default function LanguageMarquee() {
                 alt=""
                 className="w-6 h-[18px] object-cover shrink-0 rounded-sm shadow-sm"
                 loading="lazy"
+                unoptimized
                 decoding="async"
               />
               <span className="font-medium text-sm">{lang.name}</span>
@@ -97,6 +98,7 @@ export default function LanguageMarquee() {
                 alt=""
                 className="w-6 h-[18px] object-cover shrink-0 rounded-sm shadow-sm"
                 loading="lazy"
+                unoptimized
                 decoding="async"
               />
               <span className="font-medium text-sm">{lang.name}</span>

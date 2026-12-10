@@ -1,0 +1,23 @@
+/** "Hello" in languages the platform teaches. `speech` is the BCP 47 tag for the browser's voice. */
+export const GREETINGS = [
+  { language: "French", word: "Bonjour", sounds: "bohn-ZHOOR", speech: "fr-FR" },
+  { language: "Japanese", word: "こんにちは", sounds: "kon-ni-chi-wa", speech: "ja-JP" },
+  { language: "Spanish", word: "Hola", sounds: "OH-la", speech: "es-ES" },
+  { language: "Hindi", word: "नमस्ते", sounds: "na-mas-TAY", speech: "hi-IN" },
+  { language: "Korean", word: "안녕하세요", sounds: "an-nyeong-ha-se-yo", speech: "ko-KR" },
+  { language: "German", word: "Hallo", sounds: "HA-lo", speech: "de-DE" },
+  { language: "Mandarin", word: "你好", sounds: "nǐ hǎo", speech: "zh-CN" },
+  { language: "Arabic", word: "مرحبا", sounds: "MAR-ha-ba", speech: "ar-SA" },
+  { language: "Italian", word: "Ciao", sounds: "CHOW", speech: "it-IT" },
+  { language: "Russian", word: "Привет", sounds: "pri-VYET", speech: "ru-RU" },
+  { language: "Portuguese", word: "Olá", sounds: "oh-LAH", speech: "pt-PT" },
+  { language: "Tamil", word: "வணக்கம்", sounds: "va-nak-kam", speech: "ta-IN" },
+  { language: "Greek", word: "Γεια σου", sounds: "YA soo", speech: "el-GR" },
+  { language: "Turkish", word: "Merhaba", sounds: "MER-ha-ba", speech: "tr-TR" },
+  { language: "Thai", word: "สวัสดี", sounds: "sa-wat-dee", speech: "th-TH" },
+  { language: "Bengali", word: "নমস্কার", sounds: "no-mosh-kar", speech: "bn-IN" },
+  { language: "Vietnamese", word: "Xin chào", sounds: "sin CHOW", speech: "vi-VN" },
+  { language: "Hebrew", word: "שלום", sounds: "sha-LOM", speech: "he-IL" },
+  { language: "Polish", word: "Cześć", sounds: "cheshch", speech: "pl-PL" },
+  { language: "English", word: "Hello", sounds: "heh-LOH", speech: "en-GB" },
+] as const;
