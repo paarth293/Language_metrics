@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { onPrismaError } from "./db-alerts";
+import { devDatasourceUrl } from "./dev-datasource";
 
 function getPooledDatasourceUrl(): string | undefined {
   if (process.env.NODE_ENV !== "production") return undefined;
@@ -23,7 +24,7 @@ function getPooledDatasourceUrl(): string | undefined {
 }
 
 const prismaClientSingleton = () => {
-  const datasourceUrl = getPooledDatasourceUrl();
+  const datasourceUrl = getPooledDatasourceUrl() ?? devDatasourceUrl();
   const client = new PrismaClient({
     ...(datasourceUrl ? { datasourceUrl } : {}),
     log: [
@@ -31,7 +32,11 @@ const prismaClientSingleton = () => {
       // ops alert when the database is down (#8e).
       { emit: "event", level: "error" },
       { emit: "stdout", level: "warn" },
-      ...(process.env.NODE_ENV === "production" ? [] : [{ emit: "stdout" as const, level: "query" as const }]),
+      // Printing every query buried everything else in the dev terminal (about
+      // nine lines in ten) and costs time on a Windows console, so it is opt-in.
+      ...(process.env.NODE_ENV !== "production" && process.env.PRISMA_LOG_QUERIES === "true"
+        ? [{ emit: "stdout" as const, level: "query" as const }]
+        : []),
     ],
   });
   client.$on("error", onPrismaError);

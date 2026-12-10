@@ -178,12 +178,14 @@ const nextConfig: NextConfig = {
       // (Turbopack) reuses the same chunk names across edits; caching them
       // for a year made the browser run stale code against fresh server
       // HTML and throw hydration mismatches after every change.
-      ...(!isProd ? [
+      ...(!isProd && process.env.DEV_CLEAR_BROWSER_CACHE === "true" ? [
             // Browsers that loaded the app while dev chunks were still sent
             // as "immutable" never revalidate them, so they keep running old
             // code (hydration mismatches, "module factory is not available").
-            // Tell the browser to drop its HTTP cache on every dev page load
-            // so those poisoned entries can't survive. Dev only.
+            // This tells the browser to drop its HTTP cache on every page
+            // load. It is opt-in because it also makes every refresh download
+            // the whole dev bundle again: switch it on for one load to clear a
+            // poisoned browser, then off. Dev only.
             {
               source: "/((?!_next|api).*)",
               headers: [{ key: "Clear-Site-Data", value: '"cache"' }],
