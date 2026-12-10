@@ -1,0 +1,25 @@
+# Local staging stack: a throwaway Postgres and Redis for end-to-end and
+# performance runs, so nothing ever has to touch the hosted database.
+#   docker compose -f tooling/staging/docker-compose.yml up -d
+#   node tooling/staging/setup.mjs        # migrate + seed fixtures
+# Ports are offset (55432, 56379) so they never clash with a local install.
+name: lm-staging
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lm
+      POSTGRES_PASSWORD: lm_staging
+      POSTGRES_DB: lm_staging
+    ports: ["55432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lm -d lm_staging"]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    ports: ["56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30

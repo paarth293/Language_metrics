@@ -36,13 +36,14 @@ export function getRedisClient(): Redis | null {
 
   _client = new Redis(url, {
     lazyConnect: false,
-    maxRetriesPerRequest: 3,
     enableReadyCheck: true,
-    retryStrategy(times) {
-      // Exponential backoff capped at 5 seconds
-      const delay = Math.min(times * 200, 5000);
-      return delay;
-    },
+    // Bounded so a slow or unreachable Redis fails a command in seconds
+    // instead of hanging the request: the old defaults (10 s connect timeout,
+    // 3 retries) held a login for ~41 s with Redis blackholed.
+    connectTimeout: 3000,
+    commandTimeout: 2000,
+    maxRetriesPerRequest: 1,
+    retryStrategy: (times) => Math.min(times * 200, 2000),
   });
 
   _client.on("connect", () => {

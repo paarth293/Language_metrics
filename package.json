@@ -40,7 +40,13 @@
     "test": "npm run test --workspaces --if-present",
     "audit:web": "node scripts/audit-web-prod.mjs",
     "check:structure": "node scripts/check-structure.mjs",
-    "test:smoke": "playwright test tests/e2e/auth-ui.spec.ts"
+    "test:smoke": "playwright test tests/e2e/auth-ui.spec.ts",
+    "staging:up": "docker compose -f tooling/staging/docker-compose.yml up -d --wait && node tooling/staging/setup.mjs",
+    "staging:down": "docker compose -f tooling/staging/docker-compose.yml down -v",
+    "staging:build": "node tooling/staging/run.mjs npm run build --workspaces --if-present",
+    "staging:start": "node tooling/staging/start.mjs",
+    "test:staging": "playwright test -c playwright.staging.config.ts workflows layouts",
+    "perf:dashboard": "playwright test -c playwright.staging.config.ts dashboard-timing"
   },
   "prisma": {
     "seed": "node --env-file=.env packages/database/prisma/seed.mjs"

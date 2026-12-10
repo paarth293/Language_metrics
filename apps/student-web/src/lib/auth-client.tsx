@@ -56,6 +56,9 @@ const AuthContext = createContext<AuthContextType>({
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+/** Longer than the server needs on a bad day (Redis calls are bounded to ~2 s each). */
+const LOGIN_TIMEOUT_MS = 20_000;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,12 +123,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       role?: Role
     ): Promise<{ success: boolean; message?: string }> => {
+      // AbortController + setTimeout rather than AbortSignal.timeout(), which
+      // older Safari (iOS 15 and earlier) does not have.
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), LOGIN_TIMEOUT_MS);
       try {
         const res = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password, role }),
           credentials: "include",
+          // A hung server must not leave the spinner running for ever.
+          signal: controller.signal,
         });
 
         let data: { user?: AuthUser; message?: string } = {};
@@ -136,6 +145,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (!res.ok) {
+          if (data.message === "UNVERIFIED_EMAIL") {
+            return { success: false, message: "Please verify your email first: open the link we sent to your inbox, then sign in." };
+          }
           // If the server returned a JSON message, use it
           if (data.message) {
             return { success: false, message: data.message };
@@ -153,20 +165,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { success: false, message: `Login failed (error ${res.status}). Please try again.` };
         }
 
-        if (data.user) {
-          setUser(data.user);
-          setAuthError(null);
-          setCacheOwner(data.user.id);
-          // Redirect based on role
-          if (data.user.role === "STUDENT") router.push("/dashboard");
-          else if (data.user.role === "TEACHER") router.replace("/login");
-          else if (data.user.role === "ADMIN") router.replace("/login");
+        // A 200 without a user used to report success and redirect nowhere,
+        // leaving the student on the login page with no message.
+        if (!data.user) {
+          return { success: false, message: "Something went wrong on our end. Please try again." };
         }
+        setUser(data.user);
+        setAuthError(null);
+        setCacheOwner(data.user.id);
+        // Redirect based on role
+        if (data.user.role === "STUDENT") router.push("/dashboard");
+        else if (data.user.role === "TEACHER") router.replace("/login");
+        else if (data.user.role === "ADMIN") router.replace("/login");
 
         return { success: true };
       } catch (err) {
+        if (controller.signal.aborted) {
+          return { success: false, message: "Signing in is taking too long. Please try again in a moment." };
+        }
         console.error("Login fetch error:", err);
         return { success: false, message: "Network error. Please check your connection and try again." };
+      } finally {
+        clearTimeout(timer);
       }
     },
     [router]
