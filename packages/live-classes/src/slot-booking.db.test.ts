@@ -417,6 +417,25 @@ describe.skipIf(!url)("slot booking on a real database", () => {
       await expect(reserve(b, teacherId, rateId, slot.startAt)).resolves.toMatchObject({ status: "HELD" });
     });
 
+    it("a cancelled class moves from the upcoming list to the cancelled one", async () => {
+      const { teacherId, rateId } = await seedTeacher();
+      const a = await seedStudent();
+      const slot = (await slotsFor(teacherId, rateId)).slots[22]!;
+      const { booking, session } = await svc.bookClass({ studentId: a, teacherId, rateId, slotStart: new Date(slot.startAt) });
+      const upcoming = () =>
+        db.booking.count({ where: { studentId: a, status: { in: ["PENDING", "CONFIRMED"] }, AND: svc.notCalledOffBookingWhere } });
+      const cancelled = () => db.booking.count({ where: { studentId: a, AND: svc.cancelledBookingWhere } });
+      expect([await upcoming(), await cancelled()]).toEqual([1, 0]);
+
+      // A booking stranded by the old code: session cancelled, booking still CONFIRMED.
+      await db.classSession.update({ where: { id: session.id }, data: { status: "CANCELLED" } });
+      expect([await upcoming(), await cancelled()]).toEqual([0, 1]);
+
+      await db.$transaction((tx) => svc.closeBookingIfNoSessionsLeft(booking.id, tx));
+      expect((await db.booking.findUniqueOrThrow({ where: { id: booking.id } })).status).toBe("CANCELLED");
+      expect([await upcoming(), await cancelled()]).toEqual([0, 1]);
+    });
+
     it("reschedules by claiming the new slot and freeing the old one in one step", async () => {
       const { teacherId, rateId } = await seedTeacher();
       const a = await seedStudent();
