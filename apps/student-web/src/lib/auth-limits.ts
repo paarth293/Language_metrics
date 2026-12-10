@@ -25,10 +25,10 @@ export interface LimitRule {
   max: number;
 }
 
-function setting(name: string, fallback: number): number {
-  const raw = process.env[name]?.trim();
-  if (!raw) return fallback;
-  const value = Number(raw);
+function setting(name: string, raw: string | undefined, fallback: number): number {
+  const text = raw?.trim();
+  if (!text) return fallback;
+  const value = Number(text);
   if (Number.isInteger(value) && value >= 1) return value;
   log.warn("[auth-limits] Ignoring a limit that is not a positive whole number", { name });
   return fallback;
@@ -40,9 +40,19 @@ function rule(namespace: string, id: string, windowMs: number, max: number): Lim
 
 export const authLimits = {
   loginIp: (ip: string) =>
-    rule("login-ip", ip, MINUTE, setting("RATE_LIMIT_LOGIN_IP_PER_MINUTE", 300)),
+    rule(
+      "login-ip",
+      ip,
+      MINUTE,
+      setting("RATE_LIMIT_LOGIN_IP_PER_MINUTE", process.env.RATE_LIMIT_LOGIN_IP_PER_MINUTE, 300)
+    ),
   tokenRefreshIp: (ip: string) =>
-    rule("token-refresh-ip", ip, MINUTE, setting("RATE_LIMIT_TOKEN_REFRESH_IP_PER_MINUTE", 300)),
+    rule(
+      "token-refresh-ip",
+      ip,
+      MINUTE,
+      setting("RATE_LIMIT_TOKEN_REFRESH_IP_PER_MINUTE", process.env.RATE_LIMIT_TOKEN_REFRESH_IP_PER_MINUTE, 300)
+    ),
 };
 
 // KEYS: one per rule. ARGV: now, member, then windowMs and max for each rule.
