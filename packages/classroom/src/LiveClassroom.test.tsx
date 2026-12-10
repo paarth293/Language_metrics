@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { act, type ReactNode } from "react";
+import { act, useLayoutEffect, type ReactNode } from "react";
 import { DisconnectReason } from "livekit-client";
 import LiveClassroom from "./LiveClassroom";
+import { useWhiteboard } from "./hooks/useWhiteboard";
 
 type MockReceive = (message: {
   payload: Uint8Array;
@@ -73,6 +74,18 @@ function decodeWhiteboardMessages() {
 }
 
 describe("shared classroom integration", () => {
+  it("does not drop a whiteboard message sent as soon as the classroom appears", () => {
+    // A layout effect runs the instant the UI is on screen, before React's
+    // deferred effects: the earliest moment a teacher could click.
+    function OpensImmediately() {
+      const { openBoard } = useWhiteboard("TEACHER");
+      useLayoutEffect(() => openBoard(), [openBoard]);
+      return null;
+    }
+    render(<OpensImmediately />);
+    expect(decodeWhiteboardMessages().some((m) => m.type === "board-status" && m.active === true)).toBe(true);
+  });
+
   it.each(["STUDENT", "TEACHER"])("preserves prejoin and role-specific controls for %s", async (role) => {
     mocks.fetch.mockImplementation(async (url: string) => ({
       ok: true,
@@ -276,7 +289,7 @@ describe("shared classroom integration", () => {
 
     await screen.findByRole("button", { name: "Open whiteboard" });
     // Student requests initial sync on connect
-    expect(decodeWhiteboardMessages().some((m) => m.type === "sync-request")).toBe(true);
+    await waitFor(() => expect(decodeWhiteboardMessages().some((m) => m.type === "sync-request")).toBe(true));
 
     const wbReceive = mocks.receivers.get("lm-whiteboard");
 
