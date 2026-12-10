@@ -374,11 +374,45 @@ describe("a college behind one public address", () => {
     expect(users.size).toBe(200);
   });
 
-  it("still limits repeated attempts on one address", async () => {
+});
+
+describe("the per-address registration limit", () => {
+  it("cannot be used up by someone who has not verified the address", async () => {
     const email = newEmail();
+    for (let i = 0; i < 10; i++) {
+      expect((await register(student(email, { verificationToken: "a".repeat(43) }))).status).toBe(403);
+    }
+
+    const res = await register(student(email, { verificationToken: await verifiedToken(email) }));
+
+    expect(res.status).toBe(201);
+  });
+
+  it("still limits repeated attempts by someone holding a valid token", async () => {
+    const email = newEmail();
+    const verificationToken = await verifiedToken(email);
+    state.databaseFailures = 5; // each failed save gives the token back
+
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) statuses.push((await register(student(email))).status);
-    expect(statuses).toEqual([403, 403, 403, 403, 403, 429]);
+    for (let i = 0; i < 6; i++) statuses.push((await register(student(email, { verificationToken }))).status);
+
+    expect(statuses).toEqual([500, 500, 500, 500, 500, 429]);
+  });
+
+  it("does not use up the token when it refuses a request", async () => {
+    const email = newEmail();
+    const verificationToken = await verifiedToken(email);
+    vi.stubEnv("RATE_LIMIT_REGISTER_EMAIL_PER_HOUR", "1");
+    try {
+      state.databaseFailures = 1;
+      expect((await register(student(email, { verificationToken }))).status).toBe(500);
+      expect((await register(student(email, { verificationToken }))).status).toBe(429);
+
+      resetInMemoryLimits(); // as if the hour had passed
+      expect((await register(student(email, { verificationToken }))).status).toBe(201);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
