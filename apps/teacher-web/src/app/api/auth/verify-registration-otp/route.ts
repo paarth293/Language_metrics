@@ -5,6 +5,7 @@ import { exceedsMaxBodySize } from "@/lib/rate-limit";
 import { authLimits, authUnavailable, enforceLimits } from "@/lib/auth-limits";
 import { AuthStoreUnavailableError } from "@/lib/auth-redis";
 import { clientIp } from "@/lib/client-ip";
+import { MAX_EMAIL_LENGTH } from "@/features/auth/validators/auth";
 import {
   exchangeCodeForProof,
   registrationCodeContext,
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
 
     const { email, otp } = (body ?? {}) as { email?: string; otp?: string };
 
-    if (!email || typeof email !== "string") {
+    if (!email || typeof email !== "string" || email.length > MAX_EMAIL_LENGTH) {
       return NextResponse.json({ message: "Email is required." }, { status: 400 });
     }
     if (!otp || typeof otp !== "string" || !/^\d{6}$/.test(otp)) {
