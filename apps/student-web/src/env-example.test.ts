@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = join(__dirname, "..", "..", "..");
 const SOURCES = ["apps/student-web/src", "apps/teacher-web/src", "apps/admin-panel/src", "packages"];
 /** Set by Node, Next or Vercel itself, not by a deployer. */
-const RUNTIME = new Set(["NODE_ENV", "NEXT_RUNTIME", "VERCEL_ENV"]);
+const RUNTIME = new Set(["NODE_ENV", "NEXT_RUNTIME", "VERCEL", "VERCEL_ENV"]);
 
 function sourceFiles(dir: string): string[] {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- walks fixed folders inside this repo.
