@@ -32,7 +32,7 @@ import { requireAuth } from "@/lib/auth";
 import { invalidateCache } from "@/lib/api-cache";
 import { db } from "@/lib/db";
 import { rateLimitRedis } from "@/lib/rate-limit";
-import { refundSessionHold } from "@repo/live-classes";
+import { closeBookingIfNoSessionsLeft, refundSessionHold } from "@repo/live-classes";
 import { requestLogger } from "@repo/logger";
 
 export const runtime = "nodejs";
@@ -120,6 +120,8 @@ export async function POST(
       const refunded = billing?.status === "HELD";
 
       await refundSessionHold(sessionId, REFUND_REASON, tx);
+      // The student's class lists are split on the booking's status.
+      await closeBookingIfNoSessionsLeft(session.bookingId, tx);
 
       await tx.notification.create({
         data: {

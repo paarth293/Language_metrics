@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@repo/database";
-import { refundSessionHold } from "@repo/live-classes";
+import { closeBookingIfNoSessionsLeft, refundSessionHold } from "@repo/live-classes";
 import { requirePermission } from "@/lib/guards";
 import { revalidatePath } from "next/cache";
 
@@ -40,6 +40,8 @@ export async function updateSessionStatus(sessionId: string, bookingId: string, 
       // No ids, names or amounts: the session this reason is attached to
       // already says which class and which student it belongs to.
       await refundSessionHold(sessionId, "Class cancelled by an administrator", tx);
+      // The student's class lists are split on the booking's status.
+      await closeBookingIfNoSessionsLeft(bookingId, tx);
     }
   });
   revalidatePath(`/classes/${bookingId}`);

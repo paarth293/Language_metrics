@@ -40,6 +40,9 @@ const state = vi.hoisted(() => ({
   refundCalls: [] as unknown[][],
   notifications: [] as Record<string, unknown>[],
   statusUpdates: [] as Record<string, unknown>[],
+  /** Statuses of the booking's sessions as read back after the flip. */
+  sessionStatuses: ["CANCELLED"] as string[],
+  bookingUpdates: [] as Record<string, unknown>[],
   logs: [] as Array<{ level: string; msg: string; fields?: Record<string, unknown> }>,
   rateLimited: false,
 }));
@@ -80,6 +83,13 @@ const tx = {
     updateMany: async (args: Record<string, unknown>) => {
       state.statusUpdates.push(args);
       return { count: state.flipped };
+    },
+    findMany: async () => state.sessionStatuses.map((status) => ({ status })),
+  },
+  booking: {
+    updateMany: async (args: Record<string, unknown>) => {
+      state.bookingUpdates.push(args);
+      return { count: 1 };
     },
   },
   sessionBilling: {
@@ -128,6 +138,8 @@ beforeEach(() => {
   state.refundCalls.length = 0;
   state.notifications.length = 0;
   state.statusUpdates.length = 0;
+  state.sessionStatuses = ["CANCELLED"];
+  state.bookingUpdates.length = 0;
   state.logs.length = 0;
   state.rateLimited = false;
   vi.resetModules();
@@ -205,6 +217,30 @@ describe("POST /api/teachers/sessions/[id]/cancel — the student's coins", () =
     expect(res.status).toBe(409);
     expect(state.refundCalls).toHaveLength(0);
     expect(state.notifications).toHaveLength(0);
+  });
+});
+
+describe("POST /api/teachers/sessions/[id]/cancel — the booking", () => {
+  it("cancels the booking too, so the student sees it under Cancelled", async () => {
+    await cancel();
+
+    expect(state.bookingUpdates).toEqual([
+      { where: { id: BOOKING, status: { in: ["PENDING", "CONFIRMED"] } }, data: { status: "CANCELLED" } },
+    ]);
+  });
+
+  it("leaves the booking open while another of its classes is still to come", async () => {
+    state.sessionStatuses = ["CANCELLED", "SCHEDULED"];
+    await cancel();
+
+    expect(state.bookingUpdates).toHaveLength(0);
+  });
+
+  it("does not touch the booking when the flip matched no row", async () => {
+    state.flipped = 0;
+    await cancel();
+
+    expect(state.bookingUpdates).toHaveLength(0);
   });
 });
 

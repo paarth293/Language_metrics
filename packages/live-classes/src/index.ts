@@ -9,6 +9,7 @@
 export * from "./access";
 export * from "./ids";
 export * from "./booking";
+export * from "./booking-status";
 export * from "./demo";
 export * from "./handlers";
 export * from "./settlement";

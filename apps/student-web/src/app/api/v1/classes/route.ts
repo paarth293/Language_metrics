@@ -5,6 +5,11 @@ import {
   BookingListResponseSchema,
   type BookingListResponse,
 } from "@repo/api-contracts";
+import {
+  cancelledBookingWhere,
+  effectiveBookingStatus,
+  notCalledOffBookingWhere,
+} from "@repo/live-classes";
 
 export const dynamic = "force-dynamic";
 
@@ -36,14 +41,16 @@ export async function GET(request: NextRequest) {
         { status: "CONFIRMED", sessions: { some: { scheduledEnd: { gt: now } } } },
         { status: "CONFIRMED", sessions: { none: {} } },
       ];
+      whereClause.AND = notCalledOffBookingWhere;
     } else if (filter === "past") {
       whereClause.OR = [
         { status: "COMPLETED" },
         // `some: {}` because `every` is vacuously true for a booking with no sessions yet.
         { status: "CONFIRMED", sessions: { some: {}, every: { scheduledEnd: { lte: now } } } }
       ];
+      whereClause.AND = notCalledOffBookingWhere;
     } else if (filter === "cancelled") {
-      whereClause.status = "CANCELLED";
+      whereClause.AND = cancelledBookingWhere;
     }
 
     const [bookings, total] = await Promise.all([
@@ -89,7 +96,10 @@ export async function GET(request: NextRequest) {
         studentName: b.student.name,
         slotStart,
         slotEnd,
-        status: b.status as "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED",
+        status: effectiveBookingStatus(
+          b.status as "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED",
+          b.sessions
+        ),
         coinCost: b.amountPaid,
         meetingUrl: null,
         createdAt: new Date(b.createdAt).toISOString(),
