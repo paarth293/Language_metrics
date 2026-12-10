@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import bcrypt from "bcryptjs";
+import { verifyPassword } from "@/lib/password";
 import {
   signAccessToken,
   signRefreshToken,
   ACCESS_TOKEN_TTL_SECONDS,
 } from "@/lib/tokens";
 import { storeRefreshSession } from "@/lib/redis-session";
-import { rateLimitRedis, exceedsMaxBodySize } from "@/lib/rate-limit";
+import { exceedsMaxBodySize } from "@/lib/rate-limit";
+import { authLimits, authUnavailable, enforceLimits, tooManyRequests } from "@/lib/auth-limits";
+import { AuthStoreUnavailableError } from "@/lib/auth-redis";
+import { clientIp } from "@/lib/client-ip";
+import { clearFailedLogins, releaseLoginAttempt, reserveLoginAttempt } from "@/lib/login-lockout";
 import {
   MobileLoginRequestSchema,
   MobileTokenResponseSchema,
@@ -26,11 +30,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Request body too large." }, { status: 413 });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const isLimited = await rateLimitRedis(ip, "mobile-login", { windowMs: 60_000, max: 10 });
-  if (isLimited) {
-    return NextResponse.json({ message: "Too many login attempts. Please try again later." }, { status: 429 });
-  }
+  const ip = clientIp(request);
+  const limited = await enforceLimits(
+    [authLimits.loginIp(ip)],
+    "Too many login attempts. Please try again later."
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {
@@ -48,6 +53,18 @@ export async function POST(request: NextRequest) {
   }
   const { email, password } = parseResult.data;
 
+  // Same per-account lockout as the web login (shared Redis counter).
+  let lockedFor: number;
+  try {
+    lockedFor = await reserveLoginAttempt(email);
+  } catch (error) {
+    if (error instanceof AuthStoreUnavailableError) return authUnavailable();
+    throw error;
+  }
+  if (lockedFor > 0) {
+    return tooManyRequests("Too many failed attempts for this account. Please try again later.", lockedFor);
+  }
+
   try {
     const user = await db.user.findUnique({
       where: { email: email.toLowerCase().trim() },
@@ -59,21 +76,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
 
-    const isValid = await bcrypt.compare(password, user.passwordHash);
+    const isValid = await verifyPassword(password, user.passwordHash);
     if (!isValid) {
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
 
     if (!user.emailVerified) {
+      await releaseLoginAttempt(email); // the password was right
       return NextResponse.json({ message: "Email not verified. Please verify your email before logging in." }, { status: 403 });
     }
 
     if (user.studentProfile?.status === "SUSPENDED" || user.studentProfile?.status === "BLOCKED") {
+      await releaseLoginAttempt(email);
       return NextResponse.json(
         { message: "This student account is suspended. Please contact support." },
         { status: 403 }
       );
     }
+
+    await clearFailedLogins(email);
 
     const sessionId = crypto.randomUUID();
     const [accessToken, refreshToken] = await Promise.all([
@@ -105,6 +126,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(validated, { status: 200 });
   } catch (error) {
     requestLogger(request).error("[Mobile Auth] Login error", { error: error });
+    await releaseLoginAttempt(email); // a server fault is not a wrong password
     return NextResponse.json({ message: "Internal server error during authentication." }, { status: 500 });
   }
 }
