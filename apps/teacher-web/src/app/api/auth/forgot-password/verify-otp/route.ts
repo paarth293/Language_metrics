@@ -5,6 +5,7 @@ import { signResetSessionToken } from "@/lib/tokens";
 import { exceedsMaxBodySize } from "@/lib/rate-limit";
 import { authLimits, enforceLimits } from "@/lib/auth-limits";
 import { clientIp } from "@/lib/client-ip";
+import { MAX_EMAIL_LENGTH } from "@/features/auth/validators/auth";
 import { requestLogger } from "@repo/logger";
 
 export async function POST(request: Request) {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { email, otp } = body;
 
-    if (!email || !otp || typeof email !== "string" || typeof otp !== "string") {
+    if (!email || !otp || typeof email !== "string" || typeof otp !== "string" || email.length > MAX_EMAIL_LENGTH) {
       return NextResponse.json({ message: "Email and OTP are required." }, { status: 400 });
     }
 
