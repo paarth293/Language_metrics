@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { AuthService } from "@/features/auth/services/auth-service";
 import { loginSchema } from "@/features/auth/validators/auth";
-import { rateLimitRedis, exceedsMaxBodySize } from "@/lib/rate-limit";
+import { exceedsMaxBodySize } from "@/lib/rate-limit";
+import { authLimits, authUnavailable, enforceLimits, tooManyRequests } from "@/lib/auth-limits";
+import { AuthStoreUnavailableError } from "@/lib/auth-redis";
+import { clientIp } from "@/lib/client-ip";
 import { signAccessToken, signRefreshToken, accessCookieOptions, refreshCookieOptions } from "@/lib/tokens";
 import { storeRefreshSession } from "@/lib/redis-session";
-import { clearFailedLogins, loginLockoutSeconds, recordFailedLogin } from "@/lib/login-lockout";
+import { clearFailedLogins, releaseLoginAttempt, reserveLoginAttempt } from "@/lib/login-lockout";
 import { requestLogger } from "@repo/logger";
 
 /**
@@ -14,7 +17,8 @@ import { requestLogger } from "@repo/logger";
  *
  * Security layers:
  *  1. Body size guard
- *  2. Rate limiter — 10 attempts per IP per minute
+ *  2. Rate limiter — per IP (300/min by default: a college shares one address),
+ *     then a lockout after 5 failures per account
  *  3. Zod strict schema validation
  *  4. AuthService — constant-time bcrypt comparison + email verification check
  *  5. Issues httpOnly access + refresh token cookies (no token in response body)
@@ -25,16 +29,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Request body too large." }, { status: 413 });
   }
 
-  // 2. Rate limiting — 10 attempts per IP per 60s (Redis sliding window)
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const isLimited = await rateLimitRedis(ip, "login", { windowMs: 60_000, max: 10 });
-  if (isLimited) {
-    return NextResponse.json(
-      { message: "Too many login attempts. Please wait 60 seconds and try again." },
-      { status: 429, headers: { "Retry-After": "60" } }
-    );
-  }
+  // 2. Rate limiting per IP (Redis sliding window)
+  const ip = clientIp(request);
+  const limited = await enforceLimits(
+    [authLimits.loginIp(ip)],
+    "Too many login attempts from this network. Please wait a minute and try again."
+  );
+  if (limited) return limited;
 
   // 3. Parse + validate body
   let body: unknown;
@@ -54,12 +55,15 @@ export async function POST(request: NextRequest) {
 
   // Per-email lockout: a per-IP limit alone does not slow distributed
   // credential stuffing against one account (#35).
-  const lockedFor = await loginLockoutSeconds(email);
+  let lockedFor: number;
+  try {
+    lockedFor = await reserveLoginAttempt(email);
+  } catch (error) {
+    if (error instanceof AuthStoreUnavailableError) return authUnavailable();
+    throw error;
+  }
   if (lockedFor > 0) {
-    return NextResponse.json(
-      { message: "Too many failed attempts for this account. Please try again later." },
-      { status: 429, headers: { "Retry-After": String(lockedFor) } }
-    );
+    return tooManyRequests("Too many failed attempts for this account. Please try again later.", lockedFor);
   }
 
   // 4. Authenticate + 5. Issue tokens
@@ -67,12 +71,13 @@ export async function POST(request: NextRequest) {
     const authResult = await AuthService.login(result.data);
     if ("error" in authResult) {
       if (authResult.error === "UNVERIFIED_EMAIL") {
+        await releaseLoginAttempt(email); // the password was right
         return NextResponse.json(
           { error: "UNVERIFIED_EMAIL", message: "Please verify your email address." },
           { status: 403 }
         );
       }
-      await recordFailedLogin(email);
+      // The attempt reserved above stands as a failure.
       if (authResult.error === "USER_NOT_FOUND") {
         return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
       }
@@ -104,6 +109,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (err: unknown) {
     requestLogger(request).error("POST /api/auth/login error", { error: err });
+    await releaseLoginAttempt(email); // a server fault is not a wrong password
     // Distinguish between database connectivity issues and other errors
     const errObj = err instanceof Error ? err : new Error(String(err));
     const message = errObj.message;

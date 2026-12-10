@@ -53,6 +53,10 @@ export default function StudentRegisterPage() {
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
+  // One-time proof that the address was verified; registration requires it.
+  const proofRef = useRef<string | null>(null);
+  // False when the account was created but the user still has to log in.
+  const [signedIn, setSignedIn] = useState(true);
   const [cooldown, setCooldown] = useState(0);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -151,6 +155,10 @@ export default function StudentRegisterPage() {
           }));
           return false;
         }
+
+        // Too many checks from this network. Carry on: sending the code
+        // checks the address again.
+        if (res.status === 429) return true;
 
         // Server error or non-200 status (e.g. 500, 502, 503)
         const errorMsg = "Unable to verify email availability. Please check your connection and try again.";
@@ -258,6 +266,7 @@ export default function StudentRegisterPage() {
       }
 
       // Success — mark email as verified and submit the registration
+      proofRef.current = data.verificationToken ?? null;
       setEmailVerified(true);
       setShowOtp(false);
       // Auto-submit after OTP verification
@@ -327,6 +336,7 @@ export default function StudentRegisterPage() {
           dateOfBirth,
           languageToLearn: language,
           proficiencyLevel: level,
+          verificationToken: proofRef.current ?? undefined,
         }),
       });
 
@@ -340,9 +350,16 @@ export default function StudentRegisterPage() {
               "This email address is already registered. Please use another email address or sign in to your existing account.",
           }));
         }
+        if (data.code === "EMAIL_VERIFICATION_REQUIRED") {
+          // The proof expired or was already used: the next submit sends a new code.
+          proofRef.current = null;
+          setEmailVerified(false);
+        }
         setServerError(data.message || "Registration failed");
-      } else if (data.requiresVerification) {
-        router.replace(`/verify-email?email=${encodeURIComponent(email)}`);
+      } else if (data.sessionCreated === false) {
+        setSignedIn(false);
+        setSuccess(true);
+        setTimeout(() => router.replace("/login/student"), 2500);
       } else {
         setSuccess(true);
         setTimeout(async () => {
@@ -428,7 +445,7 @@ export default function StudentRegisterPage() {
             <Check className="w-8 h-8" strokeWidth={3} />
           </div>
           <h2 className="font-display text-[28px] font-bold text-text mb-2">Account Created!</h2>
-          <p className="text-text-muted">Taking you to your dashboard...</p>
+          <p className="text-text-muted">{signedIn ? "Taking you to your dashboard..." : "Please log in to continue. Taking you to the login page..."}</p>
         </div>
       </AuthLayout>
     );
@@ -581,7 +598,10 @@ export default function StudentRegisterPage() {
                 setEmail(val);
                 currentEmailRef.current = val;
                 clearError("email");
-                if (emailVerified) setEmailVerified(false);
+                if (emailVerified) {
+                  proofRef.current = null;
+                  setEmailVerified(false);
+                }
                 setEmailCheckStatus(null);
 
                 if (abortControllerRef.current) {

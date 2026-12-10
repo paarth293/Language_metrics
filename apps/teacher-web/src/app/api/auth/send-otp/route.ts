@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { getRedisClient } from "@/lib/redis-client";
-import { generateOtp, hashOtp } from "@/lib/otp";
+import { emailCodeContext, generateOtp, hashOtp } from "@/lib/otp";
+import {
+  authLimits,
+  authUnavailable,
+  emailDeliveryFailed,
+  enforceLimits,
+  reserveCodeEmail,
+} from "@/lib/auth-limits";
+import { AuthStoreUnavailableError } from "@/lib/auth-redis";
+import { clientIp } from "@/lib/client-ip";
+import { MAX_EMAIL_LENGTH } from "@/features/auth/validators/auth";
 import { sendMail } from "@/lib/zoho-mailer";
 import { exceedsMaxBodySize } from "@/lib/rate-limit";
 import { escapeHtml } from "@/lib/sanitize";
@@ -12,18 +21,14 @@ import { requestLogger } from "@repo/logger";
  * POST /api/auth/send-otp
  * Body: { email }
  *
- * Generates a 6-digit OTP, hashes it, stores it in the EmailVerificationCode
- * table, and sends it via Resend.
+ * Generates a 6-digit OTP, stores its HMAC in the EmailVerificationCode table,
+ * and emails the code.
  *
- * Rate limiting (Redis):
- *  - 60-second cooldown per email (prevents spamming)
- *  - 5 OTPs per email per hour (prevents abuse)
+ * Rate limiting: per IP, then a cooldown and hourly cap per address plus the
+ * overall email quota (lib/auth-limits.ts). A failed send is not counted.
  *
  * Security:
- *  - OTP is bcrypt-hashed before storage — never stored in plaintext.
- *  - OTP is stored in the EmailVerificationCode table with a bcrypt hash,
- *    consistent with the verify-email POST route.
- *  - OTP is NEVER returned in the API response.
+ *  - The OTP is never stored in plaintext and never returned in the response.
  */
 export async function POST(request: NextRequest) {
   // ── 1. Body size guard ──────────────────────────────────────────────────────
@@ -47,45 +52,27 @@ export async function POST(request: NextRequest) {
 
   // Basic email format check
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (email.length > MAX_EMAIL_LENGTH || !emailRegex.test(email)) {
     return NextResponse.json({ message: "Invalid email format." }, { status: 400 });
   }
 
   const normalizedEmail = email.toLowerCase().trim();
 
-  // ── 3. Redis rate limiting ──────────────────────────────────────────────────
-  const redis = getRedisClient();
+  // ── 3. Rate limiting ────────────────────────────────────────────────────────
+  const limited = await enforceLimits(
+    [authLimits.otpSendIp(clientIp(request))],
+    "Too many code requests from this network. Please try again in a few minutes."
+  );
+  if (limited) return limited;
 
-  if (redis) {
-    try {
-      // 3a. 60-second cooldown
-      const cooldownKey = `otp:cooldown:${normalizedEmail}`;
-      const cooldownExists = await redis.exists(cooldownKey);
-      if (cooldownExists) {
-        return NextResponse.json(
-          { message: "Please wait before requesting another code." },
-          { status: 429, headers: { "Retry-After": "60" } }
-        );
-      }
-
-      // 3b. Hourly cap (max 5 per hour)
-      const hourlyKey = `otp:hourly:${normalizedEmail}`;
-      const hourlyCount = await redis.incr(hourlyKey);
-      // Set expiry only on first increment (when count becomes 1)
-      if (hourlyCount === 1) {
-        await redis.expire(hourlyKey, 3600);
-      }
-      if (hourlyCount > 5) {
-        return NextResponse.json(
-          { message: "Too many requests. Please try again later." },
-          { status: 429, headers: { "Retry-After": "3600" } }
-        );
-      }
-    } catch (err) {
-      // Redis failure — log but don't block the request
-      requestLogger(request).error("[send-otp] Redis error during rate limiting", { error: err });
-    }
+  let reservation;
+  try {
+    reservation = await reserveCodeEmail(normalizedEmail);
+  } catch (err) {
+    if (err instanceof AuthStoreUnavailableError) return authUnavailable();
+    throw err;
   }
+  if (!reservation.ok) return reservation.response;
 
   // ── 4. Look up user ─────────────────────────────────────────────────────────
   // Always return a generic success message to prevent email enumeration.
@@ -95,12 +82,8 @@ export async function POST(request: NextRequest) {
   });
 
   if (!user) {
-    // Set the cooldown even for unknown emails to prevent probing
-    if (redis) {
-      try {
-        await redis.set(`otp:cooldown:${normalizedEmail}`, "1", "EX", 60);
-      } catch { /* best effort */ }
-    }
+    // The per-address cooldown stays, so unknown and known addresses look alike.
+    await reservation.releaseQuota();
     return NextResponse.json(
       { message: "If an account exists, a verification code has been sent." },
       { status: 200 }
@@ -109,7 +92,7 @@ export async function POST(request: NextRequest) {
 
   // ── 5. Generate OTP, hash, and save to DB ───────────────────────────────────
   const otp = generateOtp();
-  const otpHash = await hashOtp(otp);
+  const otpHash = await hashOtp(otp, emailCodeContext(user.id));
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
   // Clean up any old verification codes for this user, then store the new one
@@ -156,22 +139,11 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     requestLogger(request).error("[send-otp] Failed to send OTP email", { error: err });
-    return NextResponse.json(
-      { message: "Failed to send verification email. Please try again." },
-      { status: 500 }
-    );
+    await reservation.release();
+    return emailDeliveryFailed();
   }
 
-  // ── 7. Set Redis cooldown ───────────────────────────────────────────────────
-  if (redis) {
-    try {
-      await redis.set(`otp:cooldown:${normalizedEmail}`, "1", "EX", 60);
-    } catch (err) {
-      requestLogger(request).error("[send-otp] Redis error setting cooldown", { error: err });
-    }
-  }
-
-  // ── 8. Success ──────────────────────────────────────────────────────────────
+  // ── 7. Success ──────────────────────────────────────────────────────────────
   return NextResponse.json(
     { message: "If an account exists, a verification code has been sent." },
     { status: 200 }

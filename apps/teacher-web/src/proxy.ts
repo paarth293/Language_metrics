@@ -3,13 +3,15 @@ import type { NextRequest } from "next/server";
 import { jwtVerify, importSPKI } from "jose";
 import { requestIdFrom } from "@repo/logger";
 import { loginPathForPath, matchesPrefix } from "@/lib/auth-routes";
+import { clientIp } from "@/lib/client-ip";
+import { hasOwnLimit, isFlooding } from "@/lib/flood-guard";
 
 /**
  * teacher-web Edge Proxy (Next.js 16.3)
  *
  * Runs at the edge on every request. Handles:
  * 1. JWT auth verification for protected routes
- * 2. Rate limiting for auth endpoints (in-memory per isolate)
+ * 2. Coarse flood protection for API routes (auth limits live in the routes)
  * 3. Security headers (X-Request-ID, cache control)
  * 4. Silent refresh flow for expired tokens
  */
@@ -31,29 +33,6 @@ const EXCLUDED_PREFIXES = ["/_next/", "/favicon"];
 const ISSUER = "lm-auth";
 const AUDIENCE = "lm-teacher-web";
 const CLOCK_TOLERANCE_SECONDS = 5;
-
-// ── Rate limiter (in-memory, per-isolate) ──────────────────────────────
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-
-function checkRateLimit(key: string, max = 30, windowMs = 60_000): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(key);
-
-  // Prune old entries periodically
-  if (rateLimitMap.size > 1000) {
-    for (const [k, v] of rateLimitMap) {
-      if (now > v.resetAt) rateLimitMap.delete(k);
-    }
-  }
-
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
-    return false;
-  }
-
-  entry.count += 1;
-  return entry.count > max;
-}
 
 // ── Helpers ────────────────────────────────────────────────────────────
 let cachedPublicKey: { pem: string; key: Promise<CryptoKey> } | null = null;
@@ -83,6 +62,24 @@ async function getPublicKey() {
   }
 }
 
+/** The signed-in user's id, only if the access token's signature checks out. */
+async function verifiedUserId(request: NextRequest): Promise<string | null> {
+  const token = request.cookies.get("lm_teacher_access_token")?.value;
+  if (!token) return null;
+  const publicKey = await getPublicKey();
+  if (!publicKey) return null;
+  try {
+    const { payload } = await jwtVerify(token, publicKey, {
+      issuer: ISSUER,
+      audience: AUDIENCE,
+      clockTolerance: CLOCK_TOLERANCE_SECONDS,
+    });
+    return payload.sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function isProtected(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return false;
   return PROTECTED_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
@@ -96,8 +93,6 @@ export async function proxy(request: NextRequest) {
   const requestId = requestIdFrom(request);
   const forwardedHeaders = new Headers(request.headers);
   forwardedHeaders.set("x-request-id", requestId);
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 
   // ── 1. Skip excluded routes entirely ────────────────────────────────
   if (EXCLUDED_PREFIXES.some((p) => pathname.startsWith(p))) {
@@ -109,29 +104,14 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
-  // ── 2. Rate limiting on auth endpoints ───────────────────────────────
-  if (
-    pathname === "/api/auth/login" ||
-    pathname === "/api/auth/register/student" ||
-    pathname === "/api/auth/register/teacher"
-  ) {
-    if (checkRateLimit(`auth:${ip}`, 10, 60_000)) {
-      return withRequestId(
-        NextResponse.json(
-          { message: "Too many requests. Please wait and try again." },
-          { status: 429 }
-        )
-      );
-    }
-  }
-
-  // General API rate limit
-  if (pathname.startsWith("/api/")) {
-    if (checkRateLimit(`api:${ip}`, 100, 60_000)) {
+  // ── 2. Flood protection ──────────────────────────────────────────────
+  if (pathname.startsWith("/api/") && !hasOwnLimit(pathname, request.method.toUpperCase())) {
+    const userId = await verifiedUserId(request);
+    if (isFlooding(userId ? { userId } : { ip: clientIp(request) })) {
       return withRequestId(
         NextResponse.json(
           { message: "Rate limit exceeded. Please slow down." },
-          { status: 429 }
+          { status: 429, headers: { "Retry-After": "60" } }
         )
       );
     }
