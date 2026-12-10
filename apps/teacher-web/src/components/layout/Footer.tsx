@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/ui/Logo";
 import React from "react";
 import Link from "next/link";
 import { Mail } from "lucide-react";
@@ -46,16 +47,13 @@ const footerLinks = {
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border bg-white">
+    <footer className="border-t border-border bg-surface">
       <div className="max-w-6xl mx-auto px-4 py-12">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
-                <span className="text-white font-bold text-xs">LM</span>
-              </div>
-              <span className="font-display font-bold text-text">Language Metrics</span>
+            <Link href="/" className="flex items-center mb-4" aria-label="Language Metrics — home">
+              <Logo variant="full" size={52} />
             </Link>
             <p className="text-sm text-text-muted mb-4">
               Connect with verified language professionals for live 1-on-1 video classes.
