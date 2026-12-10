@@ -10,6 +10,7 @@ Code: `apps/teacher-web/src/lib/auth-limits.ts` (and the shorter copy in
   requests cannot get past a limit.
 - A rejected request is not recorded: retrying does not extend a block.
 - A 429 carries `Retry-After`.
+- Email addresses over 254 characters are refused before they are used as a key.
 - The client address is taken from the platform's headers (Vercel) or from the
   entry our own proxy appended to `X-Forwarded-For`; anything a client puts in
   front of it is ignored.
@@ -22,7 +23,7 @@ one account is stopped by the per-email limits.
 | Action | Key | Default | Setting |
 |---|---|---|---|
 | Register | IP | 300 / min | `RATE_LIMIT_REGISTER_IP_PER_MINUTE` |
-| Register | email | 5 / hour | `RATE_LIMIT_REGISTER_EMAIL_PER_HOUR` |
+| Register | email, counted only with a valid verification token | 5 / hour | `RATE_LIMIT_REGISTER_EMAIL_PER_HOUR` |
 | Send a code | email | 1 / 60 s | `OTP_SEND_COOLDOWN_SECONDS` |
 | Send a code | email | 5 / hour | `RATE_LIMIT_OTP_SEND_EMAIL_PER_HOUR` |
 | Send a code | IP | 300 / 10 min | `RATE_LIMIT_OTP_SEND_IP_PER_10_MINUTES` |
