@@ -14,6 +14,7 @@ import { canJoin, getJoinState, useNow } from "@/lib/class-join";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
+import { SelectMenu } from "@repo/ui/SelectMenu";
 
 type Booking = {
   id: string;
@@ -45,12 +46,15 @@ const STATUS_CONFIG: Record<string, { label: string; tone: string; icon: typeof 
   CANCELLED: { label: "Cancelled", tone: "danger", icon: XCircle },
 };
 
-const PAYMENT_LABEL: Record<string, { label: string; tone: string }> = {
-  PAID: { label: "Paid", tone: "success" },
-  HELD: { label: "Paid · held", tone: "success" },
-  SETTLED: { label: "Settled", tone: "success" },
-  REFUNDED: { label: "Refunded", tone: "neutral" },
+const PAYMENT_LABEL: Record<string, string> = {
+  PAID: "Paid",
+  HELD: "Payment held",
+  SETTLED: "Settled",
+  REFUNDED: "Refunded",
 };
+
+/** Rows shown before "Show more". */
+const PAGE = 10;
 
 type SessionsData = { upcoming: Booking[]; past: Booking[] };
 
@@ -59,6 +63,8 @@ export default function TeacherSessions() {
   // lands on the list the teacher left, not a reset one.
   const [search, setSearch] = useStickyState("teacher/sessions:search", "");
   const [tab, setTab] = useStickyState<"upcoming" | "past">("teacher/sessions:tab", "upcoming");
+  const [status, setStatus] = React.useState("ALL");
+  const [limit, setLimit] = React.useState(PAGE);
   // Ticks so Join appears the moment the window opens, without a reload.
   const now = useNow();
 
@@ -79,7 +85,7 @@ export default function TeacherSessions() {
         <Skeleton className="h-11 w-full sm:max-w-md" />
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
-            <SkeletonCard key={i} className="h-[104px]" />
+            <SkeletonCard key={i} className="h-[76px]" />
           ))}
         </div>
       </div>
@@ -106,9 +112,11 @@ export default function TeacherSessions() {
   const allSessions = tab === "upcoming" ? [...upcoming].sort((a, b) => startOf(a) - startOf(b)) : past;
   const filtered = allSessions.filter(
     (s) =>
-      s.student.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.type.toLowerCase().includes(search.toLowerCase())
+      (status === "ALL" || s.status === status) &&
+      (s.student.name.toLowerCase().includes(search.toLowerCase()) ||
+        s.type.toLowerCase().includes(search.toLowerCase()))
   );
+  const narrowed = search.trim() !== "" || status !== "ALL";
 
   return (
     <div className="flex flex-col gap-6 pb-16 w-full">
@@ -122,13 +130,27 @@ export default function TeacherSessions() {
           label="Session list"
           idPrefix="sessions"
           value={tab}
-          onChange={setTab}
+          onChange={(next) => {
+            setTab(next);
+            setStatus("ALL");
+            setLimit(PAGE);
+          }}
           items={[
             { value: "upcoming", label: `Upcoming (${upcoming.length})` },
             { value: "past", label: `Past (${past.length})` },
           ]}
         />
-        <SearchField label="Search sessions by student name" placeholder="Search by student name…" value={search} onChange={setSearch} className="flex-1 sm:max-w-xs" />
+        <SearchField label="Search sessions by student name" placeholder="Search by student name…" value={search} onChange={setSearch} className="flex-1 sm:ml-auto sm:max-w-xs" />
+        <SelectMenu
+          label="Filter by status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "ALL", label: "All statuses" },
+            ...(tab === "upcoming" ? ["CONFIRMED", "PENDING"] : ["COMPLETED", "CANCELLED"]).map((v) => ({ value: v, label: STATUS_CONFIG[v]!.label })),
+          ]}
+          className="sm:w-44"
+        />
       </div>
 
       {/* Sessions list */}
@@ -138,22 +160,22 @@ export default function TeacherSessions() {
           <CardContent className="p-12 text-center flex flex-col items-center">
             <BookOpen className="w-12 h-12 text-text-subtle mb-4" />
             <p className="font-semibold text-text">
-              {search.trim()
+              {narrowed
                 ? "No sessions match your search"
                 : tab === "upcoming"
                   ? "No upcoming sessions"
                   : "No past sessions"}
             </p>
             <p className="mt-1 max-w-sm text-sm text-text-muted">
-              {search.trim()
-                ? "Try a different name, or clear the search to see everything."
+              {narrowed
+                ? "Try a different name or status, or clear the filters to see everything."
                 : tab === "upcoming"
                   ? "When a student books a class with you it will show up here."
                   : "Classes you have taught or that were cancelled are listed here."}
             </p>
-            {search.trim() ? (
-              <Button variant="outline" size="sm" className="mt-4" onClick={() => setSearch("")}>
-                Clear search
+            {narrowed ? (
+              <Button variant="outline" size="sm" className="mt-4" onClick={() => { setSearch(""); setStatus("ALL"); }}>
+                Clear filters
               </Button>
             ) : (
               tab === "upcoming" && (
@@ -165,115 +187,92 @@ export default function TeacherSessions() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((booking) => {
-            const statusConfig = STATUS_CONFIG[booking.status] || STATUS_CONFIG.PENDING;
-            const session = booking.nextSession;
-            const joinState = session ? getJoinState(session, now) : "closed";
-            const isLive = joinState === "live";
-            const joinable = tab === "upcoming" && canJoin(joinState);
+        <>
+          <ul aria-label="Sessions" className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-level-1">
+            {filtered.slice(0, limit).map((booking) => {
+              const statusConfig = STATUS_CONFIG[booking.status] || STATUS_CONFIG.PENDING!;
+              const session = booking.nextSession;
+              const joinState = session ? getJoinState(session, now) : "closed";
+              const isLive = joinState === "live";
+              const joinable = tab === "upcoming" && canJoin(joinState);
+              const start = session ? new Date(session.scheduledStart) : null;
+              const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+              const details = [
+                session && `${time(session.scheduledStart)} – ${time(session.scheduledEnd)}`,
+                session && `${Math.round((Date.parse(session.scheduledEnd) - Date.parse(session.scheduledStart)) / 60_000)} min`,
+                booking.type === "DEMO" ? "Demo" : booking.type.charAt(0) + booking.type.slice(1).toLowerCase(),
+                session?.paymentStatus && PAYMENT_LABEL[session.paymentStatus],
+                // Only worth saying for a booking that covers more than one class.
+                booking.totalSessions > 1 && `${booking.completedSessions} of ${booking.totalSessions} completed`,
+              ].filter(Boolean);
 
-            return (
-              <Card
-                key={booking.id}
-                className={`overflow-hidden transition-all ${
-                  isLive ? "border-trust ring-1 ring-trust/40 shadow-level-2" : ""
-                }`}
-              >
-                <CardContent className="p-0 sm:flex items-center">
-                  <div className="p-5 flex-1 flex items-center gap-4">
-                    <Avatar
-                      src={booking.student.avatarUrl || undefined}
-                      alt={booking.student.name}
-                      initials={booking.student.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
-                      size="lg"
-                      online={isLive}
-                      className="shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="truncate text-[15px] font-semibold text-text">{booking.student.name}</h2>
-                        <span className="lm-status" data-tone={statusConfig.tone}>
-                          {statusConfig.label}
-                        </span>
-                        <span className="lm-status" data-tone={booking.type === "DEMO" ? "warning" : "neutral"}>
-                          {booking.type.charAt(0) + booking.type.slice(1).toLowerCase()}
-                        </span>
-                        {session?.paymentStatus && PAYMENT_LABEL[session.paymentStatus] && (
-                          <span className="lm-status" data-tone={PAYMENT_LABEL[session.paymentStatus]!.tone}>
-                            {PAYMENT_LABEL[session.paymentStatus]!.label}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-sm text-text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {session
-                            ? new Date(session.scheduledStart).toLocaleDateString("en-US", {
-                                weekday: "short",
-                                month: "short",
-                                day: "numeric",
-                              })
-                            : "No session scheduled"}
-                        </span>
-                        {session && (
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" />
-                            {new Date(session.scheduledStart).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}{" "}
-                            –{" "}
-                            {new Date(session.scheduledEnd).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                            <span className="text-text-subtle">
-                              {" "}
-                              · {Math.round((Date.parse(session.scheduledEnd) - Date.parse(session.scheduledStart)) / 60_000)} min
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-stretch justify-center gap-2 border-t border-border bg-surface-inset/60 p-5 sm:w-[210px] sm:shrink-0 sm:self-stretch sm:border-l sm:border-t-0">
-                    <div className="text-center text-xs text-text-muted">
-                      {booking.completedSessions} of {booking.totalSessions} completed
-                    </div>
-
-                    {joinable && session ? (
-                      <Button
-                        asChild
-                        variant="primary"
-                        className={`w-full ${isLive ? "bg-trust hover:bg-trust-hover text-trust-on" : ""}`}
-                      >
-                        <Link href={`/live/${session.id}`}>
-                          <Video className="w-4 h-4 mr-1.5" /> {isLive ? "Rejoin" : "Join class"}
-                        </Link>
-                      </Button>
-                    ) : tab === "upcoming" && session ? (
-                      <div className="flex h-11 items-center justify-center gap-1.5 rounded-pill border border-dashed border-border-strong px-3 text-[13px] font-medium text-text-muted">
-                        <Clock className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">
-                          Opens{" "}
-                          {new Date(
-                            session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * 60_000
-                          ).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}
-                        </span>
-                      </div>
+              return (
+                <li
+                  key={booking.id}
+                  className={`flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:flex-nowrap sm:px-5 ${isLive ? "bg-trust/[0.06]" : ""}`}
+                >
+                  <div className="flex w-12 shrink-0 flex-col items-center rounded-lg bg-surface-inset py-1.5 leading-none" aria-hidden={!start}>
+                    {start ? (
+                      <>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">{start.toLocaleDateString("en-US", { weekday: "short" })}</span>
+                        <span className="lm-figure mt-1 text-[18px] font-bold text-text">{start.getDate()}</span>
+                        <span className="mt-0.5 text-[10px] font-semibold text-text-muted">{start.toLocaleDateString("en-US", { month: "short" })}</span>
+                      </>
                     ) : (
-                      <div className="flex h-11 items-center justify-center rounded-pill bg-surface-inset px-3 text-[13px] font-medium text-text-muted">
-                        {booking.status === "COMPLETED" ? "Completed" : booking.status === "CANCELLED" ? "Cancelled" : "Ended"}
-                      </div>
+                      <Calendar className="my-2 h-4 w-4 text-text-muted" />
                     )}
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                  <Avatar
+                    src={booking.student.avatarUrl || undefined}
+                    alt={booking.student.name}
+                    initials={booking.student.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+                    size="md"
+                    online={isLive}
+                    className="hidden shrink-0 sm:block"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-[15px] font-semibold leading-5 text-text">{booking.student.name}</h2>
+                    <p className="mt-0.5 text-[13px] leading-5 text-text-muted">
+                      {session ? details.join(" · ") : "No session scheduled"}
+                    </p>
+                  </div>
+                  {/* Fixed widths so statuses and buttons form two straight columns. */}
+                  <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+                    <span className="flex sm:w-[104px] sm:justify-center">
+                      <span className="lm-status" data-tone={statusConfig.tone}>{statusConfig.label}</span>
+                    </span>
+                    <span className="flex justify-end sm:w-[176px]">
+                      {joinable && session ? (
+                        <Button asChild variant="primary" size="sm" className={`w-full ${isLive ? "bg-trust text-trust-on hover:bg-trust-hover" : ""}`}>
+                          <Link href={`/live/${session.id}`}>
+                            <Video className="mr-1.5 h-4 w-4" /> {isLive ? "Rejoin" : "Join class"}
+                          </Link>
+                        </Button>
+                      ) : tab === "upcoming" && session ? (
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted">
+                          <Clock className="h-3.5 w-3.5 shrink-0" />
+                          Opens{" "}
+                          {new Date(session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * 60_000).toLocaleString([], {
+                            weekday: "short",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {filtered.length > limit && (
+            <div className="mt-4 text-center">
+              <Button variant="outline" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
+                Show more ({filtered.length - limit} left)
+              </Button>
+            </div>
+          )}
+        </>
       )}
       </div>
     </div>

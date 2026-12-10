@@ -45,13 +45,13 @@ export default function PrivacyPage() {
 
           <h2 className="font-display text-[20px] font-bold text-text mb-4">5. Your Rights</h2>
           <p className="text-text-muted leading-relaxed mb-6">
-            You have the right to access, correct, or delete your personal data. You can manage most of your information through your profile settings. For additional requests, contact us at hello@languagemetrics.com.
+            You have the right to access, correct, or delete your personal data. You can manage most of your information through your profile settings. For additional requests, contact us at hello@languagemetrics.in.
           </p>
 
           <h2 className="font-display text-[20px] font-bold text-text mb-4">6. Contact</h2>
           <p className="text-text-muted leading-relaxed">
             For privacy-related questions, email us at{" "}
-            <a href="mailto:hello@languagemetrics.com" className="text-brand hover:underline">hello@languagemetrics.com</a>.
+            <a href="mailto:hello@languagemetrics.in" className="text-brand hover:underline">hello@languagemetrics.in</a>.
           </p>
         </div>
       </section>

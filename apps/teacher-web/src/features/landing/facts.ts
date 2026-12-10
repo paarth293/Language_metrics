@@ -2,9 +2,9 @@
  * Everything the landing page states as a fact about the product, in one place.
  *
  * Where a client-safe module owns the value it is imported, so the page moves
- * when the product does. Two values live in server-only modules (the demo
- * class pulls in the database client, the commission pulls in zod); they are
- * mirrored here and `facts.test.ts` fails the build if they drift.
+ * when the product does. The demo class values live in a server-only module
+ * (it pulls in the database client), so they are mirrored here and
+ * `facts.test.ts` fails the build if they drift.
  */
 import { COIN_PACKAGES, COIN_VALUE_INR, MIN_CUSTOM_TOPUP_INR } from "@repo/api-contracts/coin-packages";
 import { STUDENT_CANCEL_WINDOW_HOURS } from "@repo/live-classes/cancel-window";
@@ -13,9 +13,6 @@ export { COIN_PACKAGES, COIN_VALUE_INR, MIN_CUSTOM_TOPUP_INR };
 
 /** Mirrors DEMO_CLASS_COINS / DEMO_CLASS_MINUTES in @repo/live-classes (demo.ts). */
 export const DEMO_CLASS = { coins: 29, minutes: 45 } as const;
-
-/** Teacher share of a class payment: 100 − PLATFORM_COMMISSION_PCT (@repo/api-contracts). */
-export const TEACHER_SHARE_PCT = 70;
 
 /** Students can cancel until this many hours before a class starts. */
 export const CANCEL_WINDOW_HOURS = STUDENT_CANCEL_WINDOW_HOURS;

@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,6 +7,7 @@ import { ChevronRight, LogOut, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { NavItem } from "./AppShell";
 import { useAuth } from "@/lib/auth-client";
+import { Logo } from "@/components/ui/Logo";
 import type { User } from "@/types";
 
 interface SidebarProps {
@@ -98,9 +97,7 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
       {/* Brand */}
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Language Metrics — home">
-          <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-cream ring-1 ring-border-strong">
-            <Image unoptimized width={96} height={96} src="/brand/logo-full.png" alt="" className="h-full w-full scale-[1.22] object-cover object-[50%_5%]" />
-          </span>
+          <Logo variant="mark" size={34} />
           <span>
             <span className="block text-[13px] font-bold leading-tight text-text">Language Metrics</span>
             <span className="block text-[12px] leading-tight text-text-subtle">
@@ -187,9 +184,17 @@ export function Sidebar({ navItems, user, isOpen, onClose }: SidebarProps) {
             </div>
           </div>
         )}
-        <div className="mt-3 flex items-center gap-1.5 text-[12px] text-text-subtle">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-          Language Metrics © {new Date().getFullYear()}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] text-text-subtle">
+          <span className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
+            © {new Date().getFullYear()} Language Metrics
+          </span>
+          {user && user.role !== "TEACHER" && (
+            <span className="flex gap-3">
+              <Link href="/student/terms" onClick={onClose} className="rounded hover:text-text hover:underline auth-focus">Terms</Link>
+              <Link href="/student/privacy" onClick={onClose} className="rounded hover:text-text hover:underline auth-focus">Privacy</Link>
+            </span>
+          )}
         </div>
       </div>
     </aside>

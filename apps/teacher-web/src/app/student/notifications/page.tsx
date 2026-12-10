@@ -1,23 +1,16 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import {
-  Bell,
-  CheckCheck,
-  AlertCircle,
-  Calendar,
-  CreditCard,
-  MessageSquare,
-  Shield,
-  Settings,
-  Inbox,
-} from "lucide-react";
+import { CheckCheck, AlertCircle, Inbox } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs, tabId, tabPanelId } from "@/components/ui/Tabs";
 import { DashboardSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
+import { NotificationList } from "@repo/ui/NotificationList";
 
 type Notification = {
   id: string;
@@ -27,38 +20,6 @@ type Notification = {
   isRead: boolean;
   createdAt: string;
 };
-
-const NOTIFICATION_ICONS: Record<string, { icon: typeof Bell; color: string; bg: string }> = {
-  SYSTEM: { icon: Settings, color: "text-brand", bg: "bg-brand/10" },
-  BOOKING_UPDATE: { icon: Calendar, color: "text-trust", bg: "bg-trust/10" },
-  PAYMENT_UPDATE: { icon: CreditCard, color: "text-action", bg: "bg-action/10" },
-  CHAT_MESSAGE: { icon: MessageSquare, color: "text-brand", bg: "bg-brand/10" },
-  VERIFICATION_UPDATE: { icon: Shield, color: "text-trust", bg: "bg-trust/10" },
-};
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString("en-IN", { month: "short", day: "numeric" });
-}
-
-function getDateGroup(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return "This Week";
-  return "Earlier";
-}
 
 export default function StudentNotifications() {
   const [filter, setFilter] = useStickyState<"all" | "unread">("student/notifications:filter", "all");
@@ -117,18 +78,10 @@ export default function StudentNotifications() {
 
   const filtered = filter === "unread" ? notifications.filter((n) => !n.isRead) : notifications;
 
-  // Group notifications by date
-  const grouped = filtered.reduce((acc, notification) => {
-    const group = getDateGroup(notification.createdAt);
-    if (!acc[group]) acc[group] = [];
-    acc[group].push(notification);
-    return acc;
-  }, {} as Record<string, Notification[]>);
-
   // A skeleton only when the list has never loaded in this session.
   if (isLoading) {
     return (
-      <div className="py-8 max-w-3xl w-full">
+      <div className="mx-auto w-full max-w-4xl py-8">
         <DashboardSkeleton />
       </div>
     );
@@ -154,119 +107,63 @@ export default function StudentNotifications() {
   }
 
   return (
-    <div className="space-y-6 pb-16 h-full flex flex-col max-w-3xl w-full">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 pb-16">
       {isStale && <StaleDataNotice onRetry={() => void fetchNotifications()} updatedAt={updatedAt} />}
 
-      {/* ── HEADER ─────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="lm-page-title">
-            Notifications
-          </h1>
-          <p className="text-base text-text-muted mt-1">
-            {unreadCount > 0
-              ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
-              : "You're all caught up!"}
-          </p>
-        </div>
-        {unreadCount > 0 && (
-          <Button variant="outline" size="sm" onClick={markAllRead} isLoading={markingAll} className="flex items-center gap-1.5 shadow-sm">
-            <CheckCheck className="w-4 h-4" /> Mark all read
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Notifications"
+        description={
+          unreadCount > 0
+            ? `You have ${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
+            : "You're all caught up!"
+        }
+        actions={
+          unreadCount > 0 ? (
+            <Button variant="outline" onClick={markAllRead} isLoading={markingAll} className="gap-1.5">
+              <CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all as read
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {/* ── TABS ───────────────────────────────────── */}
-      <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
-        <button
-          onClick={() => setFilter("all")}
-          className={`px-5 py-3.5 font-semibold text-[14px] transition-all relative whitespace-nowrap ${
-            filter === "all" ? "text-brand" : "text-text-muted hover:text-text"
-          }`}
-        >
-          All ({notifications.length})
-          {filter === "all" && <span className="absolute bottom-0 left-0 w-full h-[3px] rounded-t-full bg-brand" />}
-        </button>
-        <button
-          onClick={() => setFilter("unread")}
-          className={`px-5 py-3.5 font-semibold text-[14px] transition-all relative flex items-center gap-2 whitespace-nowrap ${
-            filter === "unread" ? "text-brand" : "text-text-muted hover:text-text"
-          }`}
-        >
-          Unread ({unreadCount})
-          {unreadCount > 0 && <span className="w-2 h-2 rounded-full bg-alert animate-pulse" />}
-          {filter === "unread" && <span className="absolute bottom-0 left-0 w-full h-[3px] rounded-t-full bg-brand" />}
-        </button>
-      </div>
-
-      {/* ── CONTENT ────────────────────────────────── */}
-      {filtered.length === 0 ? (
-        <Card className="border border-border/50 shadow-sm bg-surface">
-          <CardContent className="py-20 flex flex-col items-center text-center">
-            <div className="w-16 h-16 rounded-2xl bg-surface-inset flex items-center justify-center mb-4 border border-border/40">
-              {filter === "unread" ? (
-                <CheckCheck className="w-8 h-8 text-trust opacity-80" />
-              ) : (
-                <Inbox className="w-8 h-8 text-text-subtle" />
-              )}
-            </div>
-            <h3 className="text-[18px] font-bold text-text mb-2">
-              {filter === "unread" ? "All caught up!" : "No notifications yet"}
-            </h3>
-            <p className="text-[14px] text-text-muted max-w-[280px]">
-              {filter === "unread"
-                ? "You have no unread notifications. Great job staying on top of things!"
-                : "You'll receive updates about bookings, payments, and more here."}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-8">
-          {Object.entries(grouped).map(([group, items]) => (
-            <div key={group} className="space-y-3">
-              <h3 className="text-[12px] font-bold uppercase tracking-wider text-text-subtle px-1">{group}</h3>
-              <div className="space-y-2">
-                {items.map((notification) => {
-                  const iconConfig = NOTIFICATION_ICONS[notification.type] || NOTIFICATION_ICONS.SYSTEM;
-                  const Icon = iconConfig.icon;
-
-                  return (
-                    <Card
-                      key={notification.id}
-                      className={`overflow-hidden cursor-pointer transition-all duration-200 border ${
-                        !notification.isRead
-                          ? "border-brand/30 bg-brand/[0.04] shadow-sm hover:bg-brand/[0.08]"
-                          : "border-border/40 bg-surface shadow-none hover:border-brand/20 hover:shadow-sm"
-                      }`}
-                      onClick={() => !notification.isRead && markAsRead(notification.id)}
-                    >
-                      <CardContent className="p-4 sm:p-5 flex items-start gap-4">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconConfig.bg} ${iconConfig.color}`}>
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div className="flex-1 min-w-0 pt-0.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className={`text-[15px] leading-snug mb-1 ${!notification.isRead ? "font-bold text-text" : "font-semibold text-text"}`}>
-                              {notification.title}
-                            </h3>
-                            {!notification.isRead && <div className="w-2 h-2 rounded-full bg-brand shrink-0 mt-1.5" />}
-                          </div>
-                          <p className={`text-[13px] leading-relaxed mb-2 ${!notification.isRead ? "text-text" : "text-text-muted"}`}>
-                            {notification.message}
-                          </p>
-                          <p className="text-[11px] font-medium text-text-subtle uppercase tracking-wider">
-                            {timeAgo(notification.createdAt)}
-                          </p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+      <NotificationList
+        items={filtered}
+        onMarkRead={markAsRead}
+          panel={{ id: tabPanelId("student-notifications", filter), labelledBy: tabId("student-notifications", filter) }}
+        toolbar={
+          <Tabs
+            label="Filter notifications"
+            idPrefix="student-notifications"
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { value: "all", label: `All (${notifications.length})` },
+              { value: "unread", label: `Unread (${unreadCount})` },
+            ]}
+          />
+        }
+        empty={
+          <Card>
+            <CardContent className="flex flex-col items-center p-12 text-center sm:p-16">
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-xl border border-border bg-surface-inset">
+                {filter === "unread" ? (
+                  <CheckCheck className="h-8 w-8 text-trust" aria-hidden="true" />
+                ) : (
+                  <Inbox className="h-8 w-8 text-text-muted" aria-hidden="true" />
+                )}
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+              <p className="mb-1 text-lg font-semibold text-text">
+                {filter === "unread" ? "All caught up!" : "No notifications yet"}
+              </p>
+              <p className="max-w-sm text-sm text-text-muted">
+                {filter === "unread"
+                  ? "You have no unread notifications."
+                  : "You'll receive updates about bookings, payments, and more here."}
+              </p>
+            </CardContent>
+          </Card>
+        }
+      />
     </div>
   );
 }

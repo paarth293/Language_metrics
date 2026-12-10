@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Phone, MapPin, Send, CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
+import { Mail, MapPin, Send, CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 
 export default function ContactPage() {
@@ -42,19 +42,8 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <div className="font-medium text-text">Email</div>
-                    <a href="mailto:hello@languagemetrics.com" className="inline-flex min-h-11 items-center -my-3 text-sm text-brand hover:underline">
-                      hello@languagemetrics.com
-                    </a>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-brand/10 flex items-center justify-center flex-shrink-0">
-                    <Phone className="w-5 h-5 text-brand" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-text">Phone</div>
-                    <a href="tel:+911234567890" className="inline-flex min-h-11 items-center -my-3 text-sm text-brand hover:underline">
-                      +91 123 456 7890
+                    <a href="mailto:hello@languagemetrics.in" className="inline-flex min-h-11 items-center -my-3 text-sm text-brand hover:underline">
+                      hello@languagemetrics.in
                     </a>
                   </div>
                 </div>

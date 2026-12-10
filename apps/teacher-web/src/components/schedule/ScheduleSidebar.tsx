@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import Link from "next/link";
-import { CalendarCheck2, Clock, Pencil } from "lucide-react";
+import { CalendarCheck2, ChevronDown, Clock, Pencil } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { SessionRow } from "./SessionRow";
@@ -132,6 +132,12 @@ export function AvailabilitySummary({
     0
   );
 
+  const todayHours = availability
+    .filter((a) => a.dayOfWeek === todayDow)
+    .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime))
+    .map((s) => `${formatClock(s.startTime)} – ${formatClock(s.endTime)}`)
+    .join(", ");
+
   return (
     <section className={panel} aria-label="Working hours">
       <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
@@ -158,45 +164,56 @@ export function AvailabilitySummary({
           </Button>
         </div>
       ) : (
-        <ul className="px-3 pb-3">
-          {WEEK_ORDER.map((day) => {
-            const slots = availability
-              .filter((a) => a.dayOfWeek === day)
-              .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
-            return (
-              <li
-                key={day}
-                className={cn(
-                  "flex items-start gap-3 rounded-lg px-2 py-2",
-                  day === todayDow && "bg-surface-inset/70"
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-9 shrink-0 pt-0.5 text-[12px] font-bold",
-                    day === todayDow ? "text-brand" : "text-text-secondary"
-                  )}
-                >
-                  {DAY_SHORT[day]}
-                </span>
-                <div className="flex flex-1 flex-wrap gap-1.5">
-                  {slots.length ? (
-                    slots.map((s, i) => (
-                      <span
-                        key={i}
-                        className="rounded-md bg-trust/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-trust"
-                      >
-                        {formatClock(s.startTime)} – {formatClock(s.endTime)}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="pt-0.5 text-[12px] text-text-subtle">Off</span>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <p className="px-5 pb-3 text-[13px] text-text-muted">
+            <span className="font-semibold text-text">Today:</span> {todayHours || "Off"}
+          </p>
+          <details className="group/hours border-t border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 text-[13px] font-semibold text-brand transition-colors hover:bg-surface-inset/60 focus-ring [&::-webkit-details-marker]:hidden">
+              Full week
+              <ChevronDown className="h-4 w-4 transition-transform group-open/hours:rotate-180" aria-hidden="true" />
+            </summary>
+            <ul className="px-3 pb-3">
+              {WEEK_ORDER.map((day) => {
+                const slots = availability
+                  .filter((a) => a.dayOfWeek === day)
+                  .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+                return (
+                  <li
+                    key={day}
+                    className={cn(
+                      "flex items-start gap-3 rounded-lg px-2 py-2",
+                      day === todayDow && "bg-surface-inset/70"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "w-9 shrink-0 pt-0.5 text-[12px] font-bold",
+                        day === todayDow ? "text-brand" : "text-text-secondary"
+                      )}
+                    >
+                      {DAY_SHORT[day]}
+                    </span>
+                    <div className="flex flex-1 flex-wrap gap-1.5">
+                      {slots.length ? (
+                        slots.map((s, i) => (
+                          <span
+                            key={i}
+                            className="rounded-md bg-trust/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-trust"
+                          >
+                            {formatClock(s.startTime)} – {formatClock(s.endTime)}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="pt-0.5 text-[12px] text-text-subtle">Off</span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </>
       )}
     </section>
   );

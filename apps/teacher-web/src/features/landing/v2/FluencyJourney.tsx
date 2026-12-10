@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { Flag as FlagIcon, MapPin } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { LevelTrack } from "../level-tracks";
@@ -23,13 +23,18 @@ const TRAIL = "M40 360 C 85 360, 105 322, 150 316 S 200 262, 236 256 S 300 226, 
 /**
  * Scrolling is the climb: the section pins to the screen and each stretch of
  * scroll moves the learner up one level, with a sentence they could now say.
+ *
+ * Smoothness: every level is rendered once and stacked, and a level change only
+ * animates opacity and transforms, which the GPU handles without re-laying out
+ * the page. Nothing waits for an exit animation, so fast scrolling cannot queue.
  */
 export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const [level, setLevel] = useState(0);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const drawn = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
+  // Stiff enough to stay with the finger; just enough give to hide wheel steps.
+  const drawn = useSpring(scrollYProgress, { stiffness: 260, damping: 40, restDelta: 0.001 });
 
   useMotionValueEvent(scrollYProgress, "change", (p) => {
     setLevel(Math.max(0, Math.min(MILESTONES.length - 1, Math.floor(p * MILESTONES.length))));
@@ -44,8 +49,7 @@ export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
     window.scrollTo?.({ top, behavior: reduce ? "auto" : "smooth" });
   };
 
-  const stop = MILESTONES[level];
-  const description = tracks.find((t) => t.language === "English")?.steps[level]?.description;
+  const descriptions = tracks.find((t) => t.language === "English")?.steps;
   const [x, y] = POINTS[level];
 
   return (
@@ -53,19 +57,16 @@ export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
       <div className="sticky top-0 flex h-[100dvh] flex-col overflow-hidden pt-20">
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_10%,rgba(199,152,47,.25),transparent_50%),radial-gradient(ellipse_at_10%_90%,rgba(80,70,200,.4),transparent_55%)]" />
         {/* The current level, enormous, behind everything. */}
-        <AnimatePresence mode="popLayout">
-          <motion.span
-            key={stop.code}
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.15 }}
-            transition={{ duration: 0.5 }}
-            className="pointer-events-none absolute -bottom-[6vw] -right-[2vw] select-none font-display text-[42vw] font-bold leading-none text-cream/[0.045]"
-          >
-            {stop.code}
-          </motion.span>
-        </AnimatePresence>
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[6vw] -right-[2vw] grid select-none justify-items-end font-display text-[42vw] font-bold leading-none text-cream/[0.045]">
+          {MILESTONES.map((m, i) => (
+            <span
+              key={m.code}
+              className={cn("[grid-area:1/1] transition-opacity duration-500 motion-reduce:transition-none", i === level ? "opacity-100" : "opacity-0")}
+            >
+              {m.code}
+            </span>
+          ))}
+        </div>
 
         <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center gap-5 px-4 pb-6 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
@@ -78,29 +79,32 @@ export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
           <div className="grid items-center gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
             {/* What you can say now */}
             <div className="order-2 lg:order-1">
-              <div className="min-h-[15rem] sm:min-h-[17rem]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={stop.code}
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -18 }}
-                    transition={{ duration: 0.25 }}
+              <div className="grid min-h-[15rem] sm:min-h-[17rem]">
+                {MILESTONES.map((m, i) => (
+                  <div
+                    key={m.code}
+                    aria-hidden={i === level ? undefined : true}
+                    className={cn(
+                      "self-start [grid-area:1/1] transition-[opacity,translate,visibility] ease-out motion-reduce:transition-none",
+                      i === level
+                        ? "visible translate-y-0 opacity-100 delay-75 duration-300"
+                        : cn("invisible opacity-0 duration-150", i < level ? "-translate-y-4" : "translate-y-4"),
+                    )}
                   >
                     <p className="flex items-baseline gap-3">
-                      <span className="rounded-lg bg-gold px-3 py-1 font-display text-2xl font-bold text-[var(--primitive-indigo-950)]">{stop.code}</span>
-                      <span className="text-xl font-bold">{stop.title}</span>
+                      <span className="rounded-lg bg-gold px-3 py-1 font-display text-2xl font-bold text-[var(--primitive-indigo-950)]">{m.code}</span>
+                      <span className="text-xl font-bold">{m.title}</span>
                     </p>
-                    {description && <p className="mt-2 text-sm text-cream/65">{description}</p>}
+                    {descriptions?.[i] && <p className="mt-2 text-sm text-cream/65">{descriptions[i].description}</p>}
                     <figure className="relative mt-5 rounded-3xl rounded-bl-md bg-cream p-5 text-[var(--primitive-indigo-900)] shadow-2xl sm:p-7">
                       <figcaption className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a5c14]">You can now say</figcaption>
                       <blockquote lang="es" className="mt-2 font-display text-[clamp(1.35rem,2.8vw,2.1rem)] font-semibold leading-snug">
-                        {stop.say}
+                        {m.say}
                       </blockquote>
-                      <p className="mt-2 text-sm text-[#4e5674]">{stop.means}</p>
+                      <p className="mt-2 text-sm text-[#4e5674]">{m.means}</p>
                     </figure>
-                  </motion.div>
-                </AnimatePresence>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -110,13 +114,6 @@ export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
                 <svg viewBox="0 0 600 400" className="h-full w-full overflow-visible" aria-hidden="true">
                   <path d={TRAIL} fill="none" stroke="rgba(245,240,228,.18)" strokeWidth="5" strokeDasharray="2 14" strokeLinecap="round" />
                   <motion.path d={TRAIL} fill="none" stroke="#d8b45e" strokeWidth="6" strokeLinecap="round" style={{ pathLength: drawn }} />
-                  <motion.circle
-                    r="26"
-                    fill="rgba(216,180,94,.22)"
-                    initial={false}
-                    animate={{ cx: x, cy: y }}
-                    transition={{ type: "spring", stiffness: 110, damping: 18 }}
-                  />
                 </svg>
                 {MILESTONES.map((m, i) => (
                   <button
@@ -127,7 +124,7 @@ export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
                     aria-current={i === level ? "step" : undefined}
                     style={{ left: `${(POINTS[i][0] / 600) * 100}%`, top: `${(POINTS[i][1] / 400) * 100}%` }}
                     className={cn(
-                      "absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 text-xs font-bold transition-all focus-ring sm:h-11 sm:w-11",
+                      "absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 text-xs font-bold transition-[scale,background-color,border-color,color] duration-300 focus-ring sm:h-11 sm:w-11",
                       i === level
                         ? "scale-125 border-cream bg-gold text-[var(--primitive-indigo-950)] shadow-glow-gold"
                         : i < level
@@ -138,15 +135,16 @@ export default function FluencyJourney({ tracks }: { tracks: LevelTrack[] }) {
                     {m.code}
                   </button>
                 ))}
-                <motion.span
+                {/* Marker for the current level. This layer is the size of the map, so
+                    translating it by a percentage moves the pin without layout. */}
+                <div
                   aria-hidden="true"
-                  initial={false}
-                  animate={{ left: `${(x / 600) * 100}%`, top: `${(y / 400) * 100}%` }}
-                  transition={{ type: "spring", stiffness: 110, damping: 18 }}
-                  className="pointer-events-none absolute -ml-4 -mt-16 text-gold"
+                  className="pointer-events-none absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] will-change-transform motion-reduce:transition-none"
+                  style={{ transform: `translate3d(${(x / 600) * 100}%, ${(y / 400) * 100}%, 0)` }}
                 >
-                  <MapPin className="h-8 w-8 fill-gold/30" />
-                </motion.span>
+                  <span className="absolute -left-8 -top-8 h-16 w-16 rounded-full bg-gold/20" />
+                  <MapPin className="absolute -left-4 -top-16 h-8 w-8 fill-gold/30 text-gold" />
+                </div>
                 <FlagIcon aria-hidden="true" className="absolute -top-3 right-0 h-6 w-6 translate-x-1/2 text-cream/60" />
               </div>
             </div>

@@ -27,7 +27,6 @@ import {
   DEMO_CLASS,
   INTERVIEW_WITHIN_DAYS,
   TEACHER_REGISTRATION_FEE_INR,
-  TEACHER_SHARE_PCT,
 } from "../facts";
 import { Eyebrow, PreviewTag, SectionHeading } from "./primitives";
 
@@ -151,11 +150,11 @@ const TEACHER: Step[] = [
   {
     icon: Wallet,
     title: "Teach, earn, get paid",
-    body: `Keep ${TEACHER_SHARE_PCT}% of every class. Track earnings live and download a receipt for every payout.`,
+    body: "Track your earnings live and download a receipt for every payout.",
     screen: {
       title: "Earnings",
       rows: [
-        { label: "Your share", value: `${TEACHER_SHARE_PCT}%`, tone: "gold" },
+        { label: "Your rate", value: "Set by you", tone: "gold" },
         { label: "Next payout", value: "Scheduled" },
         { label: "Receipts", value: "PDF, every payout", tone: "good" },
       ],

@@ -50,6 +50,9 @@ type Booking = {
 
 type Tab = "upcoming" | "past" | "cancelled";
 
+/** Bookings shown before "Show more". */
+const PAGE = 10;
+
 /**
  * Whether the cancel route will still accept a cancel. The boundary comes from
  * the server (`cancelClosesAt`), not from a number written here, so this button
@@ -80,6 +83,7 @@ export function ClassesScreen() {
   const [cancelling, setCancelling] = useState<Booking | null>(null);
   const [rescheduling, setRescheduling] = useState<{ booking: Booking; session: Session } | null>(null);
   const [reviewing, setReviewing] = useState<Booking | null>(null);
+  const [limit, setLimit] = useState(PAGE);
 
   // One cache key per tab: switching back is instant and a tab never shows
   // another tab's bookings while it loads.
@@ -95,7 +99,7 @@ export function ClassesScreen() {
         : Date.parse(anchorOf(b)) - Date.parse(anchorOf(a))
     );
     const out: { label: string; items: Booking[] }[] = [];
-    for (const b of bookings) {
+    for (const b of bookings.slice(0, limit)) {
       const d = new Date(anchorOf(b));
       // Upcoming reads like a diary (by day); history reads like a log (by month).
       const label =
@@ -107,7 +111,7 @@ export function ClassesScreen() {
       else out.push({ label, items: [b] });
     }
     return out;
-  }, [data, tab, now]);
+  }, [data, tab, now, limit]);
 
   const count = data?.bookings.length ?? 0;
 
@@ -129,7 +133,10 @@ export function ClassesScreen() {
         <Segmented<Tab>
           label="Classes"
           value={tab}
-          onChange={setTab}
+          onChange={(next) => {
+            setTab(next);
+            setLimit(PAGE);
+          }}
           options={[
             { value: "upcoming", label: "Upcoming" },
             { value: "past", label: "Past" },
@@ -208,6 +215,13 @@ export function ClassesScreen() {
                   </ul>
                 </section>
               ))}
+              {count > limit && (
+                <div className="text-center">
+                  <Button variant="outline" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
+                    Show more ({count - limit} left)
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </motion.div>
@@ -261,10 +275,10 @@ function ClassRow({
       <span className={cn("absolute inset-y-0 left-0 w-1", rail)} aria-hidden />
 
       {/* Time */}
-      <div className="flex shrink-0 items-baseline gap-2 border-b border-border px-5 pb-3 pt-4 pl-6 sm:w-[132px] sm:flex-col sm:gap-0.5 sm:border-b-0 sm:border-r sm:py-4">
+      <div className="flex shrink-0 items-baseline gap-2 border-b border-border px-5 py-2.5 pl-6 sm:w-[124px] sm:flex-col sm:justify-center sm:gap-0 sm:border-b-0 sm:border-r sm:py-3">
         {tab === "upcoming" && start ? (
           <>
-            <span className="text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-text">{clock(start)}</span>
+            <span className="text-[18px] font-extrabold tracking-[-0.03em] tabular-nums text-text">{clock(start)}</span>
             <span className="text-[12px] tabular-nums text-text-subtle">
               {end ? `to ${clock(end)}` : ""}
               {minutes ? (
@@ -277,7 +291,7 @@ function ClassRow({
           </>
         ) : (
           <>
-            <span className="text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-text">{anchor.getDate()}</span>
+            <span className="text-[18px] font-extrabold tracking-[-0.03em] tabular-nums text-text">{anchor.getDate()}</span>
             {/* Past and cancelled bookings carry no session time, so this is the booking date. */}
             <span className="text-[12px] text-text-subtle">Booked · {anchor.toLocaleDateString("en-GB", { month: "short" })}</span>
           </>
@@ -285,10 +299,13 @@ function ClassRow({
       </div>
 
       {/* Details */}
-      <div className="flex min-w-0 flex-1 items-center gap-3.5 px-5 py-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3.5 px-5 py-3">
         <Avatar name={b.teacher} src={b.avatar} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-bold tracking-[-0.01em] text-text">{b.teacher}</p>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <p className="truncate text-[15px] font-bold tracking-[-0.01em] text-text">{b.teacher}</p>
+            <StatusLine booking={b} tab={tab} state={state} start={start} now={now} />
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-text-muted">
             <span className="rounded-md bg-surface-inset px-1.5 py-px text-[11px] font-semibold text-text-secondary">{b.language}</span>
             <span>{kindOf(b.type)}</span>
@@ -297,54 +314,48 @@ function ClassRow({
                 · {b.completedSessions} of {b.totalSessions} sessions done
               </span>
             )}
-          </div>
-          <div className="mt-2">
-            <StatusLine booking={b} tab={tab} state={state} start={start} now={now} />
+            {tab === "upcoming" && session && !joinable && (
+              <span className="text-text-subtle">
+                · Join opens {clock(new Date(session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * MINUTE))}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {/* Actions */}
-      {tab === "upcoming" && (
-        <div className="flex shrink-0 flex-col justify-center gap-2 border-t border-border px-5 py-4 sm:w-[220px] sm:border-l sm:border-t-0">
-          {joinable && session ? (
-            <Button asChild variant="gold" className="w-full">
-              <Link href={href(`/live/${session.id}`)}>
-                <Video className="h-4 w-4" /> {state === "live" ? "Rejoin class" : "Join class"}
-              </Link>
-            </Button>
-          ) : session ? (
-            <p className="text-center text-[12px] text-text-subtle sm:text-left">
-              Join opens {clock(new Date(session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * MINUTE))}
-            </p>
-          ) : null}
-          {session && (
-            <div className="flex gap-1">
-              {onReschedule && (
-                <Button variant="ghost" size="sm" className="flex-1" onClick={onReschedule}>
-                  <CalendarClock className="h-3.5 w-3.5" /> Reschedule
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn("flex-1", cancellable && "hover:bg-alert/10 hover:text-alert")}
-                onClick={onCancel}
-                disabled={!cancellable}
-                title={cancellable ? undefined : "Cancellation has closed for this class"}
-              >
-                <CalendarX2 className="h-3.5 w-3.5" /> Cancel
+      {tab === "upcoming" && session && (
+        <div className="flex shrink-0 flex-col justify-center gap-1 border-t border-border px-4 py-2.5 sm:items-end sm:border-t-0">
+          <div className="flex items-center gap-1">
+            {joinable && (
+              <Button asChild variant="gold" size="sm">
+                <Link href={href(`/live/${session.id}`)}>
+                  <Video className="h-4 w-4" /> {state === "live" ? "Rejoin class" : "Join class"}
+                </Link>
               </Button>
-            </div>
-          )}
-          {session && !cancellable && (
-            <p className="text-center text-[11px] text-text-subtle sm:text-left">Cancellation has closed for this class</p>
-          )}
+            )}
+            {onReschedule && (
+              <Button variant="ghost" size="sm" onClick={onReschedule}>
+                <CalendarClock className="h-3.5 w-3.5" /> Reschedule
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(cancellable && "hover:bg-alert/10 hover:text-alert")}
+              onClick={onCancel}
+              disabled={!cancellable}
+              title={cancellable ? undefined : "Cancellation has closed for this class"}
+            >
+              <CalendarX2 className="h-3.5 w-3.5" /> Cancel
+            </Button>
+          </div>
+          {!cancellable && <p className="px-3 text-[11px] text-text-subtle">Cancellation has closed for this class</p>}
         </div>
       )}
       {tab === "past" && onReview && (
-        <div className="flex shrink-0 flex-col justify-center gap-2 border-t border-border px-5 py-4 sm:w-[220px] sm:border-l sm:border-t-0">
-          <Button variant="outline" className="w-full" onClick={onReview}>
+        <div className="flex shrink-0 flex-col justify-center border-t border-border px-4 py-2.5 sm:border-t-0">
+          <Button variant="outline" size="sm" onClick={onReview}>
             <Star className="h-4 w-4" /> Rate this class
           </Button>
         </div>
