@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { rateLimit, rateLimitRedis } from "@/lib/rate-limit";
+import { rateLimitRedis } from "@/lib/rate-limit";
 import { verifyAccessToken } from "@/lib/tokens";
 import { uploadFile } from "@/lib/storage";
 import { requestLogger } from "@repo/logger";
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (rateLimit(ip, { windowMs: 60_000, max: 10 })) {
+  if (await rateLimitRedis(ip, "upload", { windowMs: 60_000, max: 10 })) {
     return NextResponse.json(
       { message: "Too many upload attempts. Please wait and try again." },
       { status: 429 }
