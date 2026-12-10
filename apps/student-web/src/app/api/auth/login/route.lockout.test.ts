@@ -6,19 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   compare: vi.fn(),
-  lockoutSeconds: vi.fn(async () => 0),
-  recordFailed: vi.fn(async () => {}),
+  reserve: vi.fn(async () => 0),
+  release: vi.fn(async () => {}),
   clearFailed: vi.fn(async () => {}),
 }));
 
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mocks.findUnique } } }));
 vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare } }));
 vi.mock("@/lib/login-lockout", () => ({
-  loginLockoutSeconds: mocks.lockoutSeconds,
-  recordFailedLogin: mocks.recordFailed,
+  reserveLoginAttempt: mocks.reserve,
+  releaseLoginAttempt: mocks.release,
   clearFailedLogins: mocks.clearFailed,
 }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimitRedis: async () => false, exceedsMaxBodySize: () => false }));
+vi.mock("@/lib/rate-limit", () => ({ exceedsMaxBodySize: () => false }));
+vi.mock("@/lib/redis-client", () => ({ getRedisClient: () => null }));
 vi.mock("@/lib/redis-session", () => ({ storeRefreshSession: async () => {} }));
 vi.mock("@/lib/tokens", () => ({
   signAccessToken: async () => "access", signRefreshToken: async () => "refresh",
@@ -36,7 +37,7 @@ const login = () => new Request("https://example.test/api/auth/login", {
 beforeEach(() => {
   vi.resetModules();
   for (const m of Object.values(mocks)) m.mockClear();
-  mocks.lockoutSeconds.mockResolvedValue(0);
+  mocks.reserve.mockResolvedValue(0);
   mocks.compare.mockResolvedValue(false);
   mocks.findUnique.mockResolvedValue({
     id: "u1", email: EMAIL, passwordHash: "hash", role: "STUDENT", emailVerified: true,
@@ -47,7 +48,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("POST /api/auth/login lockout (#35)", () => {
   it("answers 429 with Retry-After while the account is locked out", async () => {
-    mocks.lockoutSeconds.mockResolvedValue(540);
+    mocks.reserve.mockResolvedValue(540);
     const { POST } = await import("./route");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- NextRequest shape is satisfied by Request here.
     const res = await POST(login() as any);
@@ -58,19 +59,26 @@ describe("POST /api/auth/login lockout (#35)", () => {
     expect(mocks.compare).not.toHaveBeenCalled();
   });
 
-  it("records a failure on a wrong password", async () => {
+  it.each([
+    ["a wrong password", false],
+    ["an unknown email", true],
+  ])("keeps the attempt counted for %s", async (_label, unknown) => {
+    if (unknown) mocks.findUnique.mockResolvedValue(null);
     const { POST } = await import("./route");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above.
     expect((await POST(login() as any)).status).toBe(401);
-    expect(mocks.recordFailed).toHaveBeenCalledWith(EMAIL);
+    expect(mocks.reserve).toHaveBeenCalledWith(EMAIL);
+    expect(mocks.release).not.toHaveBeenCalled();
+    expect(mocks.clearFailed).not.toHaveBeenCalled();
   });
 
-  it("records a failure for an unknown email too", async () => {
-    mocks.findUnique.mockResolvedValue(null);
+  it("does not count an attempt that ended in a server error", async () => {
+    mocks.findUnique.mockRejectedValue(new Error("database is down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const { POST } = await import("./route");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above.
-    expect((await POST(login() as any)).status).toBe(401);
-    expect(mocks.recordFailed).toHaveBeenCalledWith(EMAIL);
+    expect((await POST(login() as any)).status).toBe(500);
+    expect(mocks.release).toHaveBeenCalledWith(EMAIL);
   });
 
   it("clears the count after a successful login", async () => {
@@ -79,6 +87,5 @@ describe("POST /api/auth/login lockout (#35)", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above.
     expect((await POST(login() as any)).status).toBe(200);
     expect(mocks.clearFailed).toHaveBeenCalledWith(EMAIL);
-    expect(mocks.recordFailed).not.toHaveBeenCalled();
   });
 });
