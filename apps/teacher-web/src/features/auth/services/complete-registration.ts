@@ -31,7 +31,11 @@ export function splitVerificationToken(body: unknown): { token: unknown; fields:
 
 /**
  * Everything after the form is validated, shared by both registration routes:
- * per-email limit → use up the proof token → save the account → start a session.
+ * use up the proof token → per-email limit → save the account → start a session.
+ *
+ * The per-email limit counts only requests that hold a valid token. Counting
+ * the others would let anyone who knows an address stop its owner signing up.
+ * (Requests without a token are still limited per IP by the route.)
  *
  * Saving the account and starting the session are separate outcomes. Once the
  * account is committed the caller is told it exists, even if the session could
@@ -48,12 +52,6 @@ export async function completeRegistration(
 ): Promise<NextResponse> {
   const { ip, email, token, createAccount } = options;
 
-  const limited = await enforceLimits(
-    [authLimits.registerEmail(email)],
-    "Too many registration attempts for this email address. Please try again later."
-  );
-  if (limited) return limited;
-
   let proof: RegistrationProof | null;
   try {
     proof = await consumeRegistrationProof(token, email);
@@ -69,14 +67,26 @@ export async function completeRegistration(
       : NextResponse.json(VERIFICATION_REQUIRED, { status: 403 });
   }
 
+  const giveTokenBack = () =>
+    proof.restore().catch((error) =>
+      requestLogger(request).warn("[Register] Could not restore the proof token", { error })
+    );
+
+  const limited = await enforceLimits(
+    [authLimits.registerEmail(email)],
+    "Too many registration attempts for this email address. Please try again later."
+  );
+  if (limited) {
+    await giveTokenBack();
+    return limited;
+  }
+
   let created: { user: User } | null;
   try {
     created = await createAccount(proof);
   } catch (error) {
     // Nothing was saved (the write is atomic), so let the same token be retried.
-    await proof.restore().catch((restoreError) =>
-      requestLogger(request).warn("[Register] Could not restore the proof token", { error: restoreError })
-    );
+    await giveTokenBack();
     throw error;
   }
   if (!created) return NextResponse.json(EMAIL_ALREADY_EXISTS, { status: 409 });
