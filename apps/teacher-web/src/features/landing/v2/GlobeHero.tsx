@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Hand, ShieldCheck, Star, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { CANCEL_WINDOW_HOURS, DEMO_CLASS, PLATFORM_STATS } from "../facts";
@@ -18,13 +18,15 @@ export default function GlobeHero() {
   const [index, setIndex] = useState(0);
   const [touched, setTouched] = useState(false);
   const greeting = GREETINGS[index];
+  const section = useRef<HTMLElement>(null);
+  const onScreen = useInView(section, { initial: true });
 
-  // The globe tours the world until the visitor takes over.
+  // The globe tours the world until the visitor takes over, and rests while off screen.
   useEffect(() => {
-    if (reduce || touched) return;
+    if (reduce || touched || !onScreen) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % GREETINGS.length), 2800);
     return () => window.clearInterval(id);
-  }, [reduce, touched]);
+  }, [reduce, touched, onScreen]);
 
   const choose = useCallback((next: number) => {
     setTouched(true);
@@ -41,7 +43,7 @@ export default function GlobeHero() {
   };
 
   return (
-    <section className="relative isolate overflow-hidden bg-bg pb-16 pt-24 lg:min-h-[100dvh] lg:pb-10 lg:pt-20">
+    <section ref={section} className="relative isolate overflow-hidden bg-bg pb-16 pt-24 lg:min-h-[100dvh] lg:pb-10 lg:pt-20">
       <div aria-hidden="true" className="absolute inset-0 -z-10">
         <div className="absolute -left-[15%] -top-[20%] h-[70%] w-[60%] rounded-full bg-gold/20 blur-[110px]" />
         <div className="absolute -right-[10%] top-[10%] h-[70%] w-[55%] rounded-full bg-accent/15 blur-[110px]" />
@@ -71,7 +73,9 @@ export default function GlobeHero() {
                     key={greeting.language}
                     dir="auto"
                     initial={{ y: "55%", opacity: 0, rotate: 4, filter: "blur(10px)" }}
-                    animate={{ y: 0, opacity: 1, rotate: -2, filter: "blur(0px)" }}
+                    // "0%", not 0: mixing units makes framer-motion measure the page and
+                    // reset the scroll position, which cut menu-link scrolls short.
+                    animate={{ y: "0%", opacity: 1, rotate: -2, filter: "blur(0px)" }}
                     exit={{ y: "-55%", opacity: 0, rotate: -6, filter: "blur(10px)" }}
                     transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
                     className="absolute inset-x-0 whitespace-nowrap font-script font-bold text-gold lg:right-auto"

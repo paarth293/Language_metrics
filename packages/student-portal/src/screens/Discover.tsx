@@ -210,26 +210,19 @@ export function DiscoverScreen() {
         />
       </div>
 
-      {/* Languages */}
-      {/* One scrolling row at every width; the fade says there is more to the right. */}
-      <div className="-mx-4 overflow-x-auto px-4 hide-scrollbar [mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)] md:mx-0 md:px-0">
-        <div className="flex w-max gap-2 pr-10" role="group" aria-label="Language">
-          <Chip active={language === null} onClick={() => setLanguage(null)}>
-            All languages
-          </Chip>
-          {LANGUAGES.map((l) => (
-            <Chip key={l} active={language === l} onClick={() => setLanguage(language === l ? null : l)}>
-              {l}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 hidden items-center gap-1.5 text-[12px] font-semibold text-text-subtle sm:inline-flex">
           <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
         </span>
+        <Menu
+          label="Language"
+          value={language}
+          options={LANGUAGES.map((l) => ({ value: l, label: l }))}
+          selected={language}
+          onSelect={setLanguage}
+          clearLabel="All languages"
+        />
         <Menu
           label="Budget"
           value={(() => {
@@ -367,15 +360,15 @@ function TeacherCard({ teacher: t }: { teacher: Teacher }) {
         </div>
       </div>
 
-      <p className="mt-4 line-clamp-2 min-h-[40px] text-[13px] leading-[1.55] text-text-muted">{t.headline || "No introduction yet — open the profile to see availability and reviews."}</p>
+      {t.headline && <p className="mt-4 line-clamp-2 text-[13px] leading-[1.55] text-text-muted">{t.headline}</p>}
 
       {/* `availability` means the teacher has published weekly hours, not that they are online. */}
-      <div className="mt-4 flex items-center gap-2 text-[12px] font-medium">
-        <Clock className={cn("h-3.5 w-3.5", t.availability ? "text-trust" : "text-text-subtle")} />
-        <span className={t.availability ? "text-trust" : "text-text-subtle"}>
-          {t.availability ? `Next opening · ${t.nextAvailable}` : "No weekly hours published yet"}
-        </span>
-      </div>
+      {t.availability && (
+        <div className="mt-3 flex items-center gap-2 text-[12px] font-medium text-trust">
+          <Clock className="h-3.5 w-3.5" />
+          Next opening · {t.nextAvailable}
+        </div>
+      )}
 
       <div className="mt-auto pt-4">
         <div className="flex items-end justify-between border-t border-border pt-4">
@@ -406,22 +399,6 @@ function TeacherCard({ teacher: t }: { teacher: Teacher }) {
 
 /* ── Controls ───────────────────────────────────────────────────────────── */
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "h-9 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-colors focus-ring",
-        active ? "border-brand bg-brand text-brand-on dark:text-navy" : "border-border bg-surface text-text-muted hover:border-border-strong hover:text-text"
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** A filter pill that opens a small list. Picking the selected option again clears it. */
 function Menu({
   label,
@@ -429,6 +406,7 @@ function Menu({
   options,
   selected,
   onSelect,
+  clearLabel,
   required,
   className,
   tall,
@@ -438,6 +416,8 @@ function Menu({
   options: { value: string; label: string }[];
   selected: string | null;
   onSelect: (value: string | null) => void;
+  /** Optional top option that explicitly resets the filter to `null`. */
+  clearLabel?: string;
   /** Sort always has a value, so it never clears. */
   required?: boolean;
   className?: string;
@@ -490,8 +470,28 @@ function Menu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.14 }}
-            className="absolute left-0 top-[calc(100%+6px)] z-30 min-w-[220px] origin-top-left rounded-xl border border-border bg-surface p-1.5 shadow-lg sm:right-auto"
+            className="absolute left-0 top-[calc(100%+6px)] z-30 max-h-72 min-w-[220px] origin-top-left overflow-y-auto rounded-xl border border-border bg-surface p-1.5 shadow-lg sm:right-auto"
           >
+            {clearLabel && !required && (
+              <li>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected === null}
+                  onClick={() => {
+                    onSelect(null);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-surface-inset focus-ring",
+                    selected === null ? "font-semibold text-text" : "text-text-muted"
+                  )}
+                >
+                  {clearLabel}
+                  {selected === null && <Check className="h-4 w-4 text-brand" />}
+                </button>
+              </li>
+            )}
             {options.map((o) => {
               const isSel = o.value === selected;
               return (

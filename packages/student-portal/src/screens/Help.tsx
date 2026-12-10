@@ -29,6 +29,7 @@ import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { invalidateResource } from "@repo/ui/resource-cache";
 import { Button } from "@repo/ui/Button";
+import { SelectMenu } from "@repo/ui/SelectMenu";
 import { cn } from "@repo/ui/cn";
 import { usePortal } from "../config";
 import { ago } from "../format";
@@ -158,53 +159,27 @@ export function FaqScreen() {
 
   return (
     <div className="space-y-6 pb-10">
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease }}
-        className="relative overflow-hidden rounded-xl bg-navy px-6 py-10 text-center text-cream shadow-level-2 dark:border dark:border-gold/15 sm:py-12"
-      >
-        <div className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-gold/15 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-24 right-0 h-56 w-56 rounded-full bg-accent/20 blur-3xl" aria-hidden />
-        <div className="relative mx-auto max-w-xl">
-          <h1 className="text-[28px] font-extrabold tracking-[-0.03em] sm:text-[32px]">How can we help?</h1>
-          <p className="mt-2 text-[14px] text-cream/65">Answers about booking, coins, classes and your account.</p>
-          <label className="relative mt-6 block">
-            <span className="sr-only">Search help</span>
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-subtle" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try “cancel”, “UPI” or “join”"
-              className="h-12 w-full rounded-xl border border-transparent bg-surface pl-11 pr-4 text-[15px] text-text shadow-lg outline-none placeholder:text-text-subtle focus:border-gold"
-            />
-          </label>
-        </div>
-      </motion.section>
+      <PageHeader title="How can we help?" description="Answers about booking, coins, classes and your account." />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label="Topics">
-        {FAQ.map((c) => {
-          const active = category === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCategory(active ? null : c.id)}
-              className={cn(
-                "flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-colors focus-ring",
-                active ? "border-brand bg-brand/[0.06]" : "border-border bg-surface hover:border-border-strong"
-              )}
-            >
-              <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", active ? "bg-brand text-brand-on dark:text-navy" : "bg-surface-inset text-text-muted")}>
-                <c.icon className="h-4 w-4" />
-              </span>
-              <span className="text-[13px] font-semibold leading-tight text-text">{c.label}</span>
-              <span className="text-[11px] text-text-subtle">{c.items.length} answers</span>
-            </button>
-          );
-        })}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <label className="relative block flex-1">
+          <span className="sr-only">Search help</span>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-subtle" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Try “cancel”, “UPI” or “join”"
+            className="h-11 w-full rounded-lg border border-border-strong bg-surface pl-10 pr-4 text-[14px] text-text placeholder:text-text-subtle focus-ring"
+          />
+        </label>
+        <SelectMenu
+          label="Topic"
+          value={category ?? "all"}
+          onChange={(v) => setCategory(v === "all" ? null : v)}
+          options={[{ value: "all", label: "All topics" }, ...FAQ.map((c) => ({ value: c.id, label: `${c.label} (${c.items.length})` }))]}
+          className="sm:w-64"
+        />
       </div>
 
       {total === 0 ? (
@@ -354,13 +329,13 @@ export function SupportScreen() {
           </span>
           <ArrowRight className="h-4 w-4 text-text-subtle transition-transform group-hover:translate-x-0.5" />
         </Link>
-        <a href="mailto:support@languagemetrics.com" className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong focus-ring">
+        <a href="mailto:support@languagemetrics.in" className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong focus-ring">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-trust/12 text-trust">
             <Mail className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-semibold text-text">Email us</span>
-            <span className="block truncate text-[12px] text-text-subtle">support@languagemetrics.com</span>
+            <span className="block truncate text-[12px] text-text-subtle">support@languagemetrics.in</span>
           </span>
         </a>
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4">
@@ -603,7 +578,7 @@ const TERMS: Clause[] = [
   { title: "Intellectual Property", body: "All content on the Platform, including course materials, recordings, and software, is the property of Language Metrics or its licensors and is protected by copyright laws. Recordings are for personal use only and may not be redistributed." },
   { title: "Limitation of Liability", body: "Language Metrics is not liable for any indirect, incidental, or consequential damages arising from the use of the Platform. Our total liability shall not exceed the amount paid by you in the 12 months preceding the claim." },
   { title: "Changes to Terms", body: "We may update these Terms at any time. Continued use of the Platform after changes constitutes acceptance of the updated Terms." },
-  { title: "Contact", body: <>For questions about these Terms, please contact us at {mail("support@languagemetrics.com")}</> },
+  { title: "Contact", body: <>For questions about these Terms, please contact us at {mail("support@languagemetrics.in")}</> },
 ];
 
 const PRIVACY: Clause[] = [
@@ -612,11 +587,11 @@ const PRIVACY: Clause[] = [
   { title: "Data Sharing", body: "We do not sell your personal information. We share data with teachers only as necessary for class delivery (name, language preferences). Payment data is handled exclusively by Cashfree and never stored on our servers." },
   { title: "Chat & Recordings", body: "Chat messages may be auto-deleted after a set period. Class recordings are stored securely and accessible only to the enrolled student and teacher. You can request deletion of recordings by contacting support." },
   { title: "Data Security", body: "We implement industry-standard security measures including encryption in transit (TLS), encrypted storage for sensitive data, and regular security audits. However, no method of transmission is 100% secure." },
-  { title: "Your Rights", body: <>You have the right to: access your personal data, correct inaccurate data, request deletion of your data, export your data, and opt out of non-essential communications. To exercise these rights, contact us at {mail("privacy@languagemetrics.com")}</> },
+  { title: "Your Rights", body: <>You have the right to: access your personal data, correct inaccurate data, request deletion of your data, export your data, and opt out of non-essential communications. To exercise these rights, contact us at {mail("privacy@languagemetrics.in")}</> },
   { title: "Account Deletion", body: "You may request account deletion through the Profile settings or by contacting support. Upon deletion, your personal data will be removed or anonymized within 30 days, except where retention is required by law." },
   { title: "Cookies", body: "We use essential cookies for authentication and session management. Optional analytics cookies help us improve the platform. You can manage cookie preferences through the cookie consent banner." },
   { title: "Changes to Policy", body: "We may update this Privacy Policy at any time. Significant changes will be communicated via email or in-app notification." },
-  { title: "Contact", body: <>For privacy-related questions, contact our Data Protection Officer at {mail("privacy@languagemetrics.com")}</> },
+  { title: "Contact", body: <>For privacy-related questions, contact our Data Protection Officer at {mail("privacy@languagemetrics.in")}</> },
 ];
 
 const LEGAL = {

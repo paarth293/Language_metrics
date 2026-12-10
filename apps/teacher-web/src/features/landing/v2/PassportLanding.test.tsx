@@ -100,7 +100,9 @@ describe("FluencyJourney", () => {
     const b2 = screen.getByRole("button", { name: /Level B2/ });
     fireEvent.click(b2);
     expect(b2.getAttribute("aria-current")).toBe("step");
-    expect(await screen.findByText(MILESTONES[3].say, undefined, { timeout: 3000 })).toBeTruthy();
+    // All levels are stacked for a smooth cross-fade; only the current one is exposed.
+    expect(screen.getByText(MILESTONES[3].say).closest("[aria-hidden]")).toBeNull();
+    expect(screen.getByText(MILESTONES[0].say).closest("[aria-hidden]")).not.toBeNull();
   });
 });
 
@@ -117,6 +119,12 @@ describe("Bento whiteboard", () => {
 });
 
 describe("BoardingPasses", () => {
+  it("takes hourly classes from beginner all the way to proficient", () => {
+    render(<BoardingPasses />);
+    const hourly = screen.getByRole("heading", { name: "Hourly classes" }).closest("article")!;
+    expect(within(hourly).getByRole("img", { name: "From Beginner to Proficient" }).textContent).toContain("C2");
+  });
+
   it("prices the demo as the booking code charges it", () => {
     render(<BoardingPasses />);
     const demo = screen.getByRole("heading", { name: "Demo class" }).closest("article")!;

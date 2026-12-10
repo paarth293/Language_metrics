@@ -11,7 +11,6 @@ import {
   DEMO_CLASS,
   INTERVIEW_WITHIN_DAYS,
   TEACHER_REGISTRATION_FEE_INR,
-  TEACHER_SHARE_PCT,
   inr,
 } from "../facts";
 import { Eyebrow, Reveal } from "./primitives";
@@ -43,8 +42,8 @@ export function buildFaqs(languageCount: number) {
       a: `Each teacher submits qualifications and a language certificate, then has a live interview with our team within ${INTERVIEW_WITHIN_DAYS} days. Only approved teachers appear in search.`,
     },
     {
-      q: "I want to teach. What does it cost and what do I earn?",
-      a: `Applying is free. Once approved, there's a one-time ${inr(TEACHER_REGISTRATION_FEE_INR)} activation fee. You set your own rate and keep ${TEACHER_SHARE_PCT}% of every class, with a receipt for every payout.`,
+      q: "I want to teach. What does it cost?",
+      a: `Applying is free. Once approved, there's a one-time ${inr(TEACHER_REGISTRATION_FEE_INR)} activation fee. You set your own rate and hours, and get a receipt for every payout.`,
     },
   ];
 }

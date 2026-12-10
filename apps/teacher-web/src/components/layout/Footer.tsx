@@ -65,7 +65,7 @@ export default function Footer() {
               <a href="https://www.facebook.com/share/1DMjvSQGrU/" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-lg bg-surface-inset flex items-center justify-center text-text-muted hover:text-brand hover:bg-brand/10 transition-colors" aria-label="Facebook">
                 <Facebook className="w-4 h-4" />
               </a>
-              <a href="mailto:hello@languagemetrics.com" className="w-8 h-8 rounded-lg bg-surface-inset flex items-center justify-center text-text-muted hover:text-brand hover:bg-brand/10 transition-colors">
+              <a href="mailto:hello@languagemetrics.in" className="w-8 h-8 rounded-lg bg-surface-inset flex items-center justify-center text-text-muted hover:text-brand hover:bg-brand/10 transition-colors">
                 <Mail className="w-4 h-4" />
               </a>
             </div>

@@ -16,8 +16,10 @@ import {
   XCircle,
   Landmark,
   Percent,
+  PieChart,
 } from "lucide-react";
 import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
+import { Disclosure } from "@repo/ui/Disclosure";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -113,7 +115,22 @@ const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; tone: "
   CANCELLED: { label: "Cancelled", icon: XCircle, tone: "danger", box: "bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)]" },
 };
 
+/** Long lists open with this many rows; the rest are one click away. */
+const LIST_PREVIEW = 5;
+
+function ShowAll({ open, total, noun, onToggle }: { open: boolean; total: number; noun: string; onToggle: () => void }) {
+  return (
+    <div className="pt-3 text-center">
+      <Button variant="ghost" size="sm" aria-expanded={open} onClick={onToggle}>
+        {open ? "Show fewer" : `Show all ${total} ${noun}`}
+      </Button>
+    </div>
+  );
+}
+
 export default function TeacherEarnings() {
+  const [allPayouts, setAllPayouts] = React.useState(false);
+  const [allInvoices, setAllInvoices] = React.useState(false);
   const [activeTab, setActiveTab] = useStickyState<"earnings" | "wallet" | "payment">(
     "teacher/earnings:tab",
     "earnings"
@@ -375,24 +392,25 @@ export default function TeacherEarnings() {
 
           {/* How the lifetime figure splits, plus what is still to come */}
           {balances && (
-            <Card>
-              <CardContent className="p-5">
-                <h2 className="mb-3 text-[14px] font-bold text-text">Where your earnings are</h2>
-                <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-[14px] sm:grid-cols-2">
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Paid out</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.received ?? balances.paidOut)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">On its way (pending payout)</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Available for payout</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.available)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Pending earnings</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.pending)}</dd></div>
-                </dl>
-                <div className="mt-4 border-t border-border pt-3">
-                  <div className="text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Upcoming class earnings</div>
-                  <div className="lm-figure text-[20px] font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
-                  <p className="text-[12px] text-text-muted mt-0.5">
-                    Expected from {balances.upcoming.classes} paid {balances.upcoming.classes === 1 ? "class" : "classes"}. Not earned until taught.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <Disclosure
+              title="Where your earnings are"
+              meta="Paid out, on its way, available and still to be earned"
+              icon={PieChart}
+            >
+              <dl className="grid grid-cols-1 gap-x-10 gap-y-2 text-[14px] sm:grid-cols-2">
+                <div className="flex justify-between gap-3"><dt className="text-text-muted">Paid out</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.received ?? balances.paidOut)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-text-muted">On its way (pending payout)</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-text-muted">Available for payout</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.available)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-text-muted">Pending earnings</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.pending)}</dd></div>
+              </dl>
+              <div className="mt-4 border-t border-border pt-3">
+                <div className="text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Upcoming class earnings</div>
+                <div className="lm-figure text-[20px] font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
+                <p className="mt-0.5 text-[12px] text-text-muted">
+                  Expected from {balances.upcoming.classes} paid {balances.upcoming.classes === 1 ? "class" : "classes"}. Not earned until taught.
+                </p>
+              </div>
+            </Disclosure>
           )}
 
           <EarningsHistoryPanel />
@@ -414,13 +432,13 @@ export default function TeacherEarnings() {
                   <p className="text-[14px] text-text-muted">Payouts are made by our team, usually at the end of the month. Add your bank or UPI details under Payment details so we can pay you.</p>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-border">
                   {receiptError ? <p role="alert" className="rounded-md border border-[var(--status-danger-edge)] bg-[var(--status-danger-bg)] p-3 text-[13px] font-medium text-[var(--status-danger-fg)]">{receiptError}</p> : null}
-                  {payouts.map((payout) => {
+                  {(allPayouts ? payouts : payouts.slice(0, LIST_PREVIEW)).map((payout) => {
                     const st = PAYOUT_STATUS[payout.status] || PAYOUT_STATUS.PENDING;
                     const when = payout.status === "PAID" && payout.paidAt ? payout.paidAt : payout.createdAt;
                     return (
-                      <div key={payout.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-border bg-surface-inset p-3.5">
+                      <div key={payout.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3 first:pt-0 last:pb-0">
                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${st.box}`}>
                           <st.icon className="h-5 w-5" aria-hidden="true" />
                         </div>
@@ -460,6 +478,9 @@ export default function TeacherEarnings() {
                       </div>
                     );
                   })}
+                  {payouts.length > LIST_PREVIEW && (
+                    <ShowAll open={allPayouts} total={payouts.length} noun="payouts" onToggle={() => setAllPayouts((v) => !v)} />
+                  )}
                 </div>
               )}
             </CardContent>
@@ -511,11 +532,8 @@ export default function TeacherEarnings() {
                 </Card>
 
                 {/* How Coins Work */}
-                <Card className="md:col-span-2">
-                  <CardHeader className="border-b border-border pb-3">
-                    <h2 className="text-[16px] font-bold leading-none text-text">How coins work</h2>
-                  </CardHeader>
-                  <CardContent className="pt-4 text-[13px] text-text-muted space-y-3">
+                <Disclosure title="How coins work" meta="What coins are for, and how class payments reach you" icon={AlertCircle} className="self-start md:col-span-2">
+                  <div className="space-y-3 text-[13px] text-text-muted">
                     <p className="font-medium text-text">Coins are used on the platform for:</p>
                     <ul className="space-y-2">
                       <li className="flex items-start gap-2">
@@ -527,12 +545,11 @@ export default function TeacherEarnings() {
                         <span><strong className="text-text">Student Outreach</strong> — You can use coins to message prospective students.</span>
                       </li>
                     </ul>
-                    <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-surface-inset px-3 py-2">
-                      <AlertCircle className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                      <span className="text-[12px] font-medium">Standard class payments are processed in fiat currency via bank transfer.</span>
-                    </div>
-                  </CardContent>
-                </Card>
+                    <p className="rounded-lg border border-border bg-surface-inset px-3 py-2 text-[12px] font-medium">
+                      Standard class payments are processed in fiat currency via bank transfer.
+                    </p>
+                  </div>
+                </Disclosure>
               </div>
 
               {/* Transactions */}
@@ -552,12 +569,12 @@ export default function TeacherEarnings() {
                       <p className="text-[14px] text-text-muted">Coin activity will appear here.</p>
                     </div>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="divide-y divide-border">
                       {transactions.map((tx) => {
                         const isPositive = tx.amount > 0;
                         return (
-                          <div key={tx.id} className="flex items-center gap-4 rounded-lg border border-border bg-surface-inset p-3.5">
-                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${isPositive ? "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]" : "bg-surface text-text-muted ring-1 ring-border"}`}>
+                          <div key={tx.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isPositive ? "bg-[var(--status-success-bg)] text-[var(--status-success-fg)]" : "bg-surface text-text-muted ring-1 ring-border"}`}>
                               {isPositive ? <ArrowDownRight className="h-5 w-5" aria-hidden="true" /> : <ArrowUpRight className="h-5 w-5" aria-hidden="true" />}
                             </div>
                             
@@ -618,9 +635,9 @@ export default function TeacherEarnings() {
                       No invoices yet. Invoices are automatically emailed and listed here when you complete a payment.
                     </p>
                   ) : (
-                    <div className="space-y-2">
-                      {invoices.map((inv) => (
-                        <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-inset p-3.5">
+                    <div className="divide-y divide-border">
+                      {(allInvoices ? invoices : invoices.slice(0, LIST_PREVIEW)).map((inv) => (
+                        <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-[14px] text-text truncate">
                               {inv.invoiceNumber} · {inv.description}
@@ -645,6 +662,9 @@ export default function TeacherEarnings() {
                           </div>
                         </div>
                       ))}
+                      {invoices.length > LIST_PREVIEW && (
+                        <ShowAll open={allInvoices} total={invoices.length} noun="invoices" onToggle={() => setAllInvoices((v) => !v)} />
+                      )}
                     </div>
                   )}
                 </CardContent>

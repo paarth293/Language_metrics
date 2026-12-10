@@ -2,18 +2,18 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Users, Star, Calendar, AlertCircle, CheckCircle2, TrendingUp } from "lucide-react";
+import { Users, Star, Calendar, AlertCircle, CheckCircle2, TrendingUp, ChevronDown } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchField } from "@/components/ui/SearchField";
-import { FilterChips } from "@/components/ui/FilterChips";
+import { SelectMenu } from "@repo/ui/SelectMenu";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { useJsonResource } from "@repo/ui/useResource";
 import { useStickyState } from "@repo/ui/useStickyState";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
-import { formatCount, formatRupees } from "@/lib/format";
+import { formatCount, formatCoinRupees } from "@/lib/format";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 
 type Student = {
@@ -56,6 +56,15 @@ function formatNextClass(dateStr: string): string {
   return `${d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
 }
 
+type SortKey = "next" | "name" | "classes" | "earned";
+
+const SORTS: Array<{ value: SortKey; label: string }> = [
+  { value: "next", label: "Next class first" },
+  { value: "name", label: "Name A–Z" },
+  { value: "classes", label: "Most classes" },
+  { value: "earned", label: "Highest earnings" },
+];
+
 export default function TeacherStudentsPage() {
   // useSearchParams needs a Suspense boundary so the page can still prerender.
   return (
@@ -84,13 +93,24 @@ function TeacherStudents() {
     useJsonResource<{ students: Student[] }>("/api/teachers/students", { staleMs: 30_000 });
   const students = useMemo(() => data?.students ?? [], [data]);
 
+  const [sort, setSort] = useStickyState<SortKey>("teacher/students:sort", "next");
+
   const filtered = useMemo(() => {
-    return students.filter((s) => {
-      const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase());
-      const matchesLevel = levelFilter === "ALL" || s.level === levelFilter;
-      return matchesSearch && matchesLevel;
-    });
-  }, [students, search, levelFilter]);
+    const time = (iso: string | null, missing: number) => (iso ? Date.parse(iso) : missing);
+    const compare: Record<SortKey, (a: Student, b: Student) => number> = {
+      next: (a, b) => time(a.nextClassDate, Infinity) - time(b.nextClassDate, Infinity) || a.name.localeCompare(b.name),
+      name: (a, b) => a.name.localeCompare(b.name),
+      classes: (a, b) => b.completedClasses - a.completedClasses,
+      earned: (a, b) => b.totalSpent - a.totalSpent,
+    };
+    return students
+      .filter((s) => {
+        const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase());
+        const matchesLevel = levelFilter === "ALL" || s.level === levelFilter;
+        return matchesSearch && matchesLevel;
+      })
+      .sort(compare[sort]);
+  }, [students, search, levelFilter, sort]);
 
   const levels = useMemo(() => {
     const set = new Set(students.map((s) => s.level));
@@ -139,17 +159,20 @@ function TeacherStudents() {
           <MetricCard
             icon={TrendingUp}
             label="Total earned"
-            value={formatRupees(students.reduce((a, s) => a + s.totalSpent, 0))}
+            value={formatCoinRupees(students.reduce((a, s) => a + s.totalSpent, 0))}
             accentColor="var(--color-brand)"
             accentBg="var(--color-brand-subtle)"
           />
         </section>
       )}
 
-      {/* ── SEARCH & FILTER ────────────────────────── */}
+      {/* ── SEARCH, FILTER, SORT ───────────────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchField label="Search students by name" placeholder="Search students by name…" value={search} onChange={setSearch} className="flex-1" />
-        {levels.length > 0 && <FilterChips label="Filter by level" items={levelItems} value={levelFilter} onChange={setLevelFilter} />}
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          {levels.length > 0 && <SelectMenu label="Filter by level" options={levelItems} value={levelFilter} onChange={setLevelFilter} className="sm:w-40" />}
+          <SelectMenu label="Sort students" options={SORTS} value={sort} onChange={setSort} className="sm:w-48" />
+        </div>
       </div>
 
       {/* ── STUDENTS LIST ──────────────────────────── */}
@@ -165,7 +188,7 @@ function TeacherStudents() {
             <Skeleton className="h-11 w-full" />
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 3 }, (_, i) => (
-                <SkeletonCard key={i} className="h-[300px]" />
+                <SkeletonCard key={i} className="h-[170px]" />
               ))}
             </div>
           </div>
@@ -202,64 +225,56 @@ function TeacherStudents() {
             </CardContent>
           </Card>
         ) : (
-          <ul aria-label="Students" className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+          <ul aria-label="Students" className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {filtered.map((student) => {
               const initials = getInitials(student.name);
 
               return (
                 <li key={student.id} className="min-w-0">
                   <Card className="flex h-full flex-col overflow-hidden transition-shadow hover:shadow-level-2">
-                    {/* Header: student */}
-                    <div className="flex items-center gap-4 border-b border-border p-5">
-                      <Avatar src={student.avatar || undefined} alt={student.name} initials={initials} size="lg" className="shrink-0" />
+                    <div className="flex items-center gap-3 p-4">
+                      <Avatar src={student.avatar || undefined} alt={student.name} initials={initials} size="md" className="shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <h2 className="mb-1.5 truncate text-[16px] font-bold leading-5 text-text">{student.name}</h2>
-                        <span className="lm-status" data-tone="info">{student.level}</span>
+                        <h2 className="truncate text-[15px] font-bold leading-5 text-text">{student.name}</h2>
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-text-muted">
+                          <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {student.nextClassDate
+                              ? `Next class ${formatNextClass(student.nextClassDate)}`
+                              : student.lastClassDate
+                                ? `Last class ${timeAgo(student.lastClassDate)}`
+                                : "No classes yet"}
+                          </span>
+                        </p>
                       </div>
+                      <span className="lm-status shrink-0 self-start" data-tone="info">{student.level}</span>
                     </div>
 
-                    {/* Stats: inset tiles, so they read against the white card */}
-                    <dl className="grid grid-cols-3 gap-2 p-5">
-                      <div className="flex flex-col justify-center rounded-lg bg-surface-inset p-3 text-center">
-                        <dt className="order-2 mt-1 text-[12px] font-semibold text-text-muted">Completed</dt>
-                        <dd className="order-1 text-[18px] font-bold leading-tight text-text lm-figure">{student.completedClasses}</dd>
-                      </div>
-                      <div className="flex flex-col justify-center rounded-lg bg-surface-inset p-3 text-center">
-                        <dt className="order-2 mt-1 text-[12px] font-semibold text-text-muted">Upcoming</dt>
-                        <dd className="order-1 text-[18px] font-bold leading-tight text-text lm-figure">{student.upcomingClasses}</dd>
-                      </div>
-                      <div className="flex flex-col justify-center rounded-lg bg-surface-inset p-3 text-center">
-                        <dt className="order-2 mt-1 text-[12px] font-semibold text-text-muted">Rating</dt>
-                        <dd className={`order-1 flex items-center justify-center gap-1 text-[18px] font-bold leading-tight lm-figure ${student.rating ? "text-text" : "text-text-muted"}`}>
-                          <Star className={`h-3.5 w-3.5 ${student.rating ? "fill-action text-action" : "text-text-muted"}`} aria-hidden="true" />
-                          {student.rating ? student.rating.toFixed(1) : "–"}
-                        </dd>
-                      </div>
+                    {/* Four equal columns, so figures line up from card to card */}
+                    <dl className="grid grid-cols-4 divide-x divide-border border-t border-border text-center">
+                      {[
+                        { label: "Completed", value: student.completedClasses },
+                        { label: "Upcoming", value: student.upcomingClasses },
+                        { label: "Rating", value: student.rating ? `★ ${student.rating.toFixed(1)}` : "–" },
+                        { label: "Earned", value: formatCoinRupees(student.totalSpent) },
+                      ].map((stat) => (
+                        <div key={stat.label} className="flex min-w-0 flex-col px-1 py-3">
+                          <dt className="order-2 mt-0.5 text-[11px] font-semibold text-text-muted">{stat.label}</dt>
+                          <dd className="order-1 truncate text-[15px] font-bold leading-tight text-text lm-figure">{stat.value}</dd>
+                        </div>
+                      ))}
                     </dl>
 
-                    {/* Footer */}
-                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-border bg-surface-inset/60 p-4 text-[13px] font-medium">
-                      <div className="flex min-w-0 items-center gap-1.5 text-text-muted">
-                        <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          {student.nextClassDate
-                            ? `Next class ${formatNextClass(student.nextClassDate)}`
-                            : student.lastClassDate
-                              ? `Last class ${timeAgo(student.lastClassDate)}`
-                              : "No classes yet"}
-                        </span>
-                      </div>
-                      <div className="shrink-0 rounded-md bg-brand-subtle px-2.5 py-1 font-bold text-brand">
-                        {formatRupees(student.totalSpent)}
-                      </div>
-                    </div>
-
                     {student.reviewComment && (
-                      <figure className="flex gap-2 border-t border-border bg-action-subtle p-4 text-[13px] italic text-text-muted">
-                        <span className="font-serif text-lg leading-none text-gold-strong" aria-hidden="true">&ldquo;</span>
-                        <blockquote className="leading-snug">{student.reviewComment}</blockquote>
-                        <span className="mt-auto font-serif text-lg leading-none text-gold-strong" aria-hidden="true">&rdquo;</span>
-                      </figure>
+                      <details className="group/review mt-auto border-t border-border">
+                        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-4 text-[12px] font-semibold text-text-muted transition-colors hover:text-text focus-ring [&::-webkit-details-marker]:hidden">
+                          Their review
+                          <ChevronDown className="h-4 w-4 transition-transform group-open/review:rotate-180" aria-hidden="true" />
+                        </summary>
+                        <blockquote className="bg-action-subtle px-4 py-3 text-[13px] italic leading-snug text-text-muted">
+                          &ldquo;{student.reviewComment}&rdquo;
+                        </blockquote>
+                      </details>
                     )}
                   </Card>
                 </li>

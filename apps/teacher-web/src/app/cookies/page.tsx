@@ -75,7 +75,7 @@ export default function CookiesPage() {
           <h2 className="font-display text-[20px] font-bold text-text mb-4">Contact</h2>
           <p className="text-text-muted leading-relaxed">
             For questions about cookies, email us at{" "}
-            <a href="mailto:hello@languagemetrics.com" className="text-brand hover:underline">hello@languagemetrics.com</a>.
+            <a href="mailto:hello@languagemetrics.in" className="text-brand hover:underline">hello@languagemetrics.in</a>.
           </p>
         </div>
       </section>

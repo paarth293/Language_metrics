@@ -65,7 +65,7 @@ export function MetricCard({
           <p className={cn("lm-figure text-[24px] font-semibold leading-none [overflow-wrap:anywhere] sm:text-[28px]", highlight ? "text-cream" : "text-text")}>
             {value}
           </p>
-          <div className="mt-2 flex min-w-0 items-center gap-2">
+          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {t && trend && (
               <span
                 className={cn(
@@ -77,14 +77,14 @@ export function MetricCard({
                 {trend.label}
               </span>
             )}
-            {helper && <p className={cn("truncate text-[12px] leading-4", highlight ? "text-cream/60" : "text-text-muted")}>{helper}</p>}
+            {helper && <p className={cn("text-[12px] leading-4", highlight ? "text-cream/60" : "text-text-muted")}>{helper}</p>}
           </div>
         </div>
         {spark && spark.length > 1 && spark.some((v) => v > 0) && (
           <Sparkline
             values={spark}
             color={highlight ? "var(--color-gold)" : accentColor}
-            className="h-10 w-20 shrink-0 opacity-80 transition-opacity group-hover:opacity-100"
+            className="h-10 w-14 shrink-0 opacity-80 2xl:w-20 transition-opacity group-hover:opacity-100"
           />
         )}
       </div>
