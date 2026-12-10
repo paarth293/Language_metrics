@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import "@/lib/otp";
+import { compareOtp, passwordResetContext } from "@/lib/otp";
 import { signResetSessionToken } from "@/lib/tokens";
-import { getRedisClient } from "@/lib/redis-client";
-import { rateLimitRedis, exceedsMaxBodySize } from "@/lib/rate-limit";
-import bcrypt from "bcryptjs";
+import { exceedsMaxBodySize } from "@/lib/rate-limit";
+import { authLimits, enforceLimits } from "@/lib/auth-limits";
+import { clientIp } from "@/lib/client-ip";
 import { requestLogger } from "@repo/logger";
 
 export async function POST(request: Request) {
@@ -14,19 +14,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Request body too large." }, { status: 413 });
     }
 
-    // Per-IP rate limiting — 20 attempts per IP per 15 min
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const isLimited = await rateLimitRedis(ip, "pw-verify-otp", {
-      windowMs: 15 * 60_000,
-      max: 20,
-    });
-    if (isLimited) {
-      return NextResponse.json(
-        { message: "Too many attempts. Please wait and try again." },
-        { status: 429, headers: { "Retry-After": "900" } }
-      );
-    }
+    const limited = await enforceLimits(
+      [authLimits.otpVerifyIp(clientIp(request))],
+      "Too many attempts. Please wait and try again."
+    );
+    if (limited) return limited;
 
     const body = await request.json();
     const { email, otp } = body;
@@ -36,18 +28,13 @@ export async function POST(request: Request) {
     }
 
     const emailLower = email.toLowerCase().trim();
-    const redis = getRedisClient();
-    const attemptsKey = `pwreset:attempts:${emailLower}`;
 
-    if (redis) {
-      const attempts = await redis.get(attemptsKey);
-      if (attempts && parseInt(attempts, 10) >= 5) {
-        return NextResponse.json(
-          { message: "Too many failed attempts. Please request a new code." },
-          { status: 429 }
-        );
-      }
-    }
+    // Count the guess for this account before comparing (atomic).
+    const exhausted = await enforceLimits(
+      [authLimits.passwordResetGuess(emailLower)],
+      "Too many failed attempts. Please request a new code."
+    );
+    if (exhausted) return exhausted;
 
     const user = await db.user.findUnique({
       where: { email: emailLower },
@@ -74,17 +61,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Reset code expired. Please request a new code." }, { status: 400 });
     }
 
-    // Verify OTP: passwordResetToken stores a bcrypt hash of the OTP (see hashOtp
-    // in lib/otp.ts), so it must be checked with bcrypt.compare, never re-hashed
-    // and compared for equality.
-    const isValid = await bcrypt.compare(otp, user.passwordResetToken);
-
-    if (!isValid) {
-      if (redis) {
-        // Expiry matches the OTP expiry window (10 minutes)
-        await redis.incr(attemptsKey);
-        await redis.expire(attemptsKey, 600);
-      }
+    // passwordResetToken holds a hash of the code (see lib/otp.ts).
+    if (!(await compareOtp(otp, user.passwordResetToken, passwordResetContext(user.id)))) {
       return NextResponse.json({ message: "Incorrect code." }, { status: 400 });
     }
 
