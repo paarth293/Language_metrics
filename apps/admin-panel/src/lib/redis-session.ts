@@ -79,8 +79,14 @@ function getClient(): Redis {
     }
     _client = new Redis(url, {
       lazyConnect: false,
-      maxRetriesPerRequest: 3,
       enableReadyCheck: true,
+      // Bounded so a slow or unreachable Redis fails a command in seconds
+      // instead of hanging the request: the old defaults (10 s connect timeout,
+      // 3 retries) held a login for ~41 s with Redis blackholed.
+      connectTimeout: 3000,
+      commandTimeout: 2000,
+      maxRetriesPerRequest: 1,
+      retryStrategy: (times) => Math.min(times * 200, 2000),
     });
     _client.on("error", (err) => {
       log.error("[Redis] Connection error", { error: err.message });
@@ -209,4 +215,20 @@ export async function revokeAllRefreshSessions(userId: string): Promise<void> {
     cursor = nextCursor;
     if (keys.length > 0) await client.del(...keys);
   } while (cursor !== "0");
+}
+
+/**
+ * Mark a TOTP code as used for this admin. True the first time; false if
+ * the same code was already accepted, so a code seen over a shoulder or
+ * phished can't be replayed within its validity window (RFC 6238 §5.2).
+ * Kept 120 s, longer than any window verifyTotpCode accepts. Throws
+ * SessionStoreUnavailableError if Redis is down: sign-in fails closed.
+ */
+export async function claimTotpCode(userId: string, code: string): Promise<boolean> {
+  try {
+    const result = await getClient().set(`totp-used:${userId}:${code}`, "1", "EX", 120, "NX");
+    return result === "OK";
+  } catch (error) {
+    throw new SessionStoreUnavailableError(error);
+  }
 }

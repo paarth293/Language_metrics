@@ -30,6 +30,10 @@ function request(headers: Record<string, string> = {}) {
 beforeEach(() => {
   vi.resetModules();
   mocks.queryRaw.mockClear();
+  mocks.ping.mockReset();
+  mocks.ping.mockResolvedValue("PONG");
+  mocks.count.mockReset();
+  mocks.count.mockResolvedValue(1);
   mocks.redis = true;
   mocks.queryRaw.mockResolvedValue([{ 1: 1 }]);
   vi.stubEnv("MONITORING_API_KEY", KEY);
@@ -74,5 +78,43 @@ describe("GET /api/monitoring (#36)", () => {
     expect(body).not.toContain("db.internal");
     expect(body).not.toContain("hunter2");
     expect(body).toContain("unhealthy");
+  });
+
+  it("answers 503 when the database is down, so monitors alert", async () => {
+    mocks.queryRaw.mockRejectedValue(new Error("down"));
+    const { GET } = await import("./route");
+    const res = await GET(request({ authorization: `Bearer ${KEY}` }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).status).toBe("degraded");
+    expect(mocks.count).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 when Redis is down", async () => {
+    mocks.ping.mockRejectedValue(new Error("down"));
+    const { GET } = await import("./route");
+    const res = await GET(request({ authorization: `Bearer ${KEY}` }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).checks.redis.status).toBe("unhealthy");
+  });
+
+  it("answers 503 when the metrics queries fail", async () => {
+    mocks.count.mockRejectedValue(new Error("timeout"));
+    const { GET } = await import("./route");
+    expect((await GET(request({ authorization: `Bearer ${KEY}` }))).status).toBe(503);
+  });
+
+  it("stays 200 when Redis is simply not configured", async () => {
+    mocks.redis = false;
+    const { GET } = await import("./route");
+    const res = await GET(request({ authorization: `Bearer ${KEY}` }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).metrics).toEqual({ studentCount: 1, teacherCount: 1, activeBookings: 1 });
+  });
+
+  it("is never cached", async () => {
+    const { GET } = await import("./route");
+    for (const headers of [{}, { authorization: `Bearer ${KEY}` }]) {
+      expect((await GET(request(headers))).headers.get("cache-control")).toBe("no-store");
+    }
   });
 });

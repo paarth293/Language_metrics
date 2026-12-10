@@ -99,3 +99,10 @@ scratch/
 .teacher-auth.json
 .admin-auth.json
 .student-auth.json
+
+# Local staging stack: generated staging-only keys
+tooling/staging/.secrets.json
+
+# Staging suite: per-run TOTP secret and timing output
+tests/staging/.admin-totp.json
+tests/staging/results/
