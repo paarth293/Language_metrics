@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth-limits";
 import { AuthStoreUnavailableError } from "@/lib/auth-redis";
 import { clientIp } from "@/lib/client-ip";
+import { MAX_EMAIL_LENGTH } from "@/features/auth/validators/auth";
 import { sendMail } from "@/lib/zoho-mailer";
 import { exceedsMaxBodySize } from "@/lib/rate-limit";
 import { escapeHtml } from "@/lib/sanitize";
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
 
   // Basic email format check
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
+  if (email.length > MAX_EMAIL_LENGTH || !emailRegex.test(email)) {
     return NextResponse.json({ message: "Invalid email format." }, { status: 400 });
   }
 
