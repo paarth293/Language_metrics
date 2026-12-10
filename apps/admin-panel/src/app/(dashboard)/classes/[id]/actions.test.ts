@@ -18,6 +18,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   update: vi.fn(async () => ({})),
   refundSessionHold: vi.fn(async () => {}),
+  closeBooking: vi.fn(async () => {}),
   requirePermission: vi.fn(async () => ({ id: "admin-1" })),
   revalidatePath: vi.fn(),
 }));
@@ -28,7 +29,10 @@ vi.mock("@repo/database", () => {
   const tx = { classSession: { update: mocks.update } };
   return { db: { ...tx, $transaction: async (fn: (t: unknown) => unknown) => fn(tx) } };
 });
-vi.mock("@repo/live-classes", () => ({ refundSessionHold: mocks.refundSessionHold }));
+vi.mock("@repo/live-classes", () => ({
+  refundSessionHold: mocks.refundSessionHold,
+  closeBookingIfNoSessionsLeft: mocks.closeBooking,
+}));
 vi.mock("@/lib/guards", () => ({ requirePermission: mocks.requirePermission }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
@@ -42,6 +46,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   mocks.update.mockClear();
   mocks.refundSessionHold.mockClear();
+  mocks.closeBooking.mockClear();
   mocks.requirePermission.mockClear();
   mocks.revalidatePath.mockClear();
   vi.resetModules();
@@ -131,6 +136,16 @@ describe("updateSessionStatus — the student's coins", () => {
     expect(mocks.refundSessionHold).toHaveBeenCalledTimes(2);
     const keys = mocks.refundSessionHold.mock.calls.map((c) => (c as unknown[])[0]);
     expect(keys).toEqual([SESSION, SESSION]);
+  });
+
+  it("closes the booking on a cancel, and only on a cancel", async () => {
+    const { updateSessionStatus } = await import("./actions");
+
+    await updateSessionStatus(SESSION, BOOKING, "COMPLETED");
+    expect(mocks.closeBooking).not.toHaveBeenCalled();
+
+    await updateSessionStatus(SESSION, BOOKING, "CANCELLED");
+    expect(mocks.closeBooking).toHaveBeenCalledWith(BOOKING, expect.anything());
   });
 
   it("gives nothing back when the admin marks a class COMPLETED", async () => {
