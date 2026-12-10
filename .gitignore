@@ -102,3 +102,10 @@ scratch/
 
 # Load test input written by tests/load/seed-registration-proofs.mjs: holds one-time tokens
 tests/load/proofs.local.json
+
+# Local staging stack: generated staging-only keys
+tooling/staging/.secrets.json
+
+# Staging suite: per-run TOTP secret and timing output
+tests/staging/.admin-totp.json
+tests/staging/results/

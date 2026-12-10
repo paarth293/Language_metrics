@@ -1,13 +1,21 @@
 # Language Metrics
 
-A full-stack language learning platform connecting students with verified language teachers for 1-on-1 live video classes.
+A language learning platform that connects students with verified teachers for 1-on-1 live video classes.
 
-## Deployed Environments
+**[Visit languagemetrics.in →](https://www.languagemetrics.in/)**
 
-- **Teacher & Student Portal**: [https://language-metrics-teacher-web.vercel.app/](https://language-metrics-teacher-web.vercel.app/)
-  - *Note: Student login redirects to the Student Web portal.*
-- **Student Web Portal**: [https://language-metrics-student-web.vercel.app/](https://language-metrics-student-web.vercel.app/)
-- **Admin Panel**: [https://language-metrics-admin-panel.vercel.app/](https://language-metrics-admin-panel.vercel.app/)
+## Live Links
+
+| Who | Link |
+|-----|------|
+| Website | [www.languagemetrics.in](https://www.languagemetrics.in/) |
+| Student sign in | [www.languagemetrics.in/login/student](https://www.languagemetrics.in/login/student) |
+| Student sign up | [www.languagemetrics.in/register/student](https://www.languagemetrics.in/register/student) |
+| Teacher sign in | [www.languagemetrics.in/login/teacher](https://www.languagemetrics.in/login/teacher) |
+| Teacher sign up | [www.languagemetrics.in/register/teacher](https://www.languagemetrics.in/register/teacher) |
+| Admin panel (staff only) | [admin.languagemetrics.in/login](https://admin.languagemetrics.in/login) |
+| Privacy policy | [www.languagemetrics.in/privacy](https://www.languagemetrics.in/privacy) |
+| Terms of service | [www.languagemetrics.in/terms](https://www.languagemetrics.in/terms) |
 
 ## Repository Structure
 
@@ -17,7 +25,7 @@ libraries in `packages/`.
 ```
 language-metrics/
 ├── apps/
-│   ├── teacher-web/          # Next.js — public site, teacher dashboard, auth (port 3000)
+│   ├── teacher-web/          # Next.js — public site, auth, teacher + student areas (port 3000)
 │   ├── admin-panel/          # Next.js — admin dashboard with RBAC            (port 3001)
 │   ├── student-web/          # Next.js — student dashboard + mobile API (v1)  (port 3002)
 │   └── student-mobile/       # Expo / React Native student app
@@ -27,6 +35,9 @@ language-metrics/
 │   ├── classroom/            # Shared web classroom and device lifecycle
 │   ├── ui/                   # Shared web UI primitives and password input
 │   ├── languages/            # Language and proficiency reference data
+│   ├── student-portal/       # Student screens shared by the web apps
+│   ├── pricing/              # Prices, exchange rates, tax and price quotes
+│   ├── logger/               # Structured logging with secret masking
 │   ├── currency/             # Currency conversion and formatting
 │   ├── database/             # Prisma schema, migrations, client, coin ledger
 │   │   ├── prisma/           #   schema.prisma, migrations/, seed.mjs
@@ -36,11 +47,15 @@ language-metrics/
 │   └── livekit/              # LiveKit client, metering and cost model
 ├── tests/
 │   ├── e2e/                  # Playwright end-to-end specs
-│   └── security/             # Python dynamic security suite + SAST report tooling
+│   ├── live-e2e/             # Live-class end-to-end script
+│   ├── load/                 # Load test scripts
+│   ├── payment-security/     # Payment security suite (fake database and gateway)
+│   ├── security/             # Python dynamic security suite + SAST report tooling
+│   └── staging/              # Tests against a local staging stack
 ├── docs/                     # Architecture, runbook, specs, design, audits
 ├── tooling/                  # Shared compiler and lint configuration
 ├── scripts/                  # Repository maintenance and structure checks
-└── .github/workflows/        # CI: security pipeline, mobile CI, session reconciler
+└── .github/workflows/        # CI: quality checks, security, mobile, payment and session reconcilers
 ```
 
 ## Tech Stack
@@ -61,7 +76,7 @@ language-metrics/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22
 - PostgreSQL database
 - Redis (optional, for production rate limiting)
 
@@ -138,6 +153,7 @@ npm test                   # Run all workspace unit tests
 npm run lint               # Run ESLint
 npm run test:e2e           # Playwright end-to-end tests
 npm run test:livekit       # LiveKit, ledger and live-class unit tests
+npm run test:payments      # Payment security tests
 npm run test:security      # Run security test suite
 npm run scan:sast          # Static security analysis
 npm run scan:secrets       # Scan for leaked secrets
@@ -163,6 +179,7 @@ npm run db:seed            # Seed reference data
 - **Discover** — Browse verified teachers by language, rating, and availability
 - **Book Classes** — Book demo or regular classes using coins
 - **Live Video** — Join 1-on-1 video sessions with whiteboard and screen sharing
+- **Chat** — Message your teachers
 - **Wallet** — Purchase coins via Cashfree, track transactions
 - **Profile** — Manage language preferences and proficiency level
 
@@ -201,7 +218,9 @@ See `packages/database/prisma/schema.prisma` for the full schema.
 ## Deployment
 
 Each Next.js app is deployed as its own Vercel project, with its Root Directory
-set to `apps/<app-name>`.
+set to `apps/<app-name>`. The public site is served from
+[www.languagemetrics.in](https://www.languagemetrics.in/) and the admin panel from
+[admin.languagemetrics.in](https://admin.languagemetrics.in/login).
 
 ```bash
 npm i -g vercel

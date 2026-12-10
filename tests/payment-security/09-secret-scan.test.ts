@@ -51,7 +51,8 @@ describe("9. secret scan", () => {
       return scan(text, (i) => `${file}:${text.slice(0, i).split("\n").length}`);
     });
     expect(findings, findings.join("\n")).toEqual([]);
-  });
+    // Reads every tracked file, which can pass the 5s default on a busy machine.
+  }, 60_000);
 
   describe("git history", () => {
     // --no-textconv/--no-ext-diff: the repo's PDF diff driver fails outside a

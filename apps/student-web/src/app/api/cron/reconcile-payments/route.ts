@@ -54,6 +54,14 @@ export async function GET(request: NextRequest) {
   const summary = run.result;
   if (summary.failed.length > 0 || summary.stuck.length > 0) {
     requestLogger(request).error("[reconcile-payments] orders need attention", { failed: summary.failed, stuck: summary.stuck });
+    // A stuck or failed order can mean a student was charged with no coins:
+    // a log line alone reaches nobody, so this pages a person like the other crons.
+    await reportOpsAlert("cron_failed", {
+      scope: "reconcile-payments",
+      reason: `${summary.failed.length} order(s) failed and ${summary.stuck.length} are stuck.`,
+      failed: summary.failed.map((f) => f.orderId),
+      stuck: summary.stuck,
+    });
   }
   return NextResponse.json(summary, { status: 200 });
 }

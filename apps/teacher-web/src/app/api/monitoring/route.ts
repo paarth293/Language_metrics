@@ -19,12 +19,17 @@ function sameSecret(a: string, b: string): boolean {
  * request whose Origin header merely contained the Host, which any non-browser
  * client can forge. With no key configured the endpoint stays closed.
  */
+export const dynamic = "force-dynamic";
+
+/** Keeps a monitor's poll from being served a cached "ok". */
+const NO_STORE = { "Cache-Control": "no-store" };
+
 export async function GET(request: Request) {
   const apiKey = process.env.MONITORING_API_KEY;
   const bearer = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
 
   if (!apiKey || !bearer || !sameSecret(bearer, apiKey)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
   }
 
   const startTime = Date.now();
@@ -34,10 +39,7 @@ export async function GET(request: Request) {
   try {
     const dbStart = Date.now();
     await db.$queryRaw`SELECT 1`;
-    checks.database = {
-      status: "healthy",
-      latencyMs: Date.now() - dbStart,
-    };
+    checks.database = { status: "healthy", latencyMs: Date.now() - dbStart };
   } catch (err) {
     // Never return the driver's message: it can carry hosts and credentials.
     log.error("[monitoring] database check failed", { error: err });
@@ -50,10 +52,7 @@ export async function GET(request: Request) {
     const redis = getRedisClient();
     if (redis) {
       await redis.ping();
-      checks.redis = {
-        status: "healthy",
-        latencyMs: Date.now() - redisStart,
-      };
+      checks.redis = { status: "healthy", latencyMs: Date.now() - redisStart };
     } else {
       checks.redis = { status: "not_configured" };
     }
@@ -62,36 +61,35 @@ export async function GET(request: Request) {
     checks.redis = { status: "unhealthy" };
   }
 
-  // 3. User counts
-  try {
-    const [studentCount, teacherCount, bookingCount] = await Promise.all([
-      db.studentProfile.count(),
-      db.teacherProfile.count(),
-      db.booking.count({ where: { status: "CONFIRMED" } }),
-    ]);
-    checks.metrics = {
-      status: "ok",
-    };
-    // Attach to response
-    const metrics = { studentCount, teacherCount, activeBookings: bookingCount };
-    const totalTime = Date.now() - startTime;
-
-    return NextResponse.json({
-      status: "ok",
-      uptime: process.uptime(),
-      timestamp: new Date().toISOString(),
-      checks,
-      metrics,
-      latencyMs: totalTime,
-    });
-  } catch  {
-    const totalTime = Date.now() - startTime;
-    return NextResponse.json({
-      status: "degraded",
-      uptime: process.uptime(),
-      timestamp: new Date().toISOString(),
-      checks,
-      latencyMs: totalTime,
-    });
+  // 3. Counts (only worth asking a database that answered)
+  let metrics: { studentCount: number; teacherCount: number; activeBookings: number } | undefined;
+  if (checks.database.status === "healthy") {
+    try {
+      const [studentCount, teacherCount, activeBookings] = await Promise.all([
+        db.studentProfile.count(),
+        db.teacherProfile.count(),
+        db.booking.count({ where: { status: "CONFIRMED" } }),
+      ]);
+      metrics = { studentCount, teacherCount, activeBookings };
+      checks.metrics = { status: "ok" };
+    } catch (err) {
+      log.error("[monitoring] metrics query failed", { error: err });
+      checks.metrics = { status: "unhealthy" };
+    }
   }
+
+  // Any unhealthy dependency is a 503, so an uptime monitor actually alerts.
+  // Before, a dead database or Redis still answered 200.
+  const healthy = !Object.values(checks).some((c) => c.status === "unhealthy");
+  return NextResponse.json(
+    {
+      status: healthy ? "ok" : "degraded",
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+      checks,
+      ...(metrics ? { metrics } : {}),
+      latencyMs: Date.now() - startTime,
+    },
+    { status: healthy ? 200 : 503, headers: NO_STORE },
+  );
 }
