@@ -54,6 +54,10 @@ export default function TeacherRegisterPage() {
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
+  // One-time proof that the address was verified; registration requires it.
+  const proofRef = useRef<string | null>(null);
+  // False when the account was created but the user still has to log in.
+  const [signedIn, setSignedIn] = useState(true);
   const [cooldown, setCooldown] = useState(0);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -153,6 +157,10 @@ export default function TeacherRegisterPage() {
           }));
           return false;
         }
+
+        // Too many checks from this network. Carry on: sending the code
+        // checks the address again.
+        if (res.status === 429) return true;
 
         // Server error or non-200 status (e.g. 500, 502, 503)
         const errorMsg = "Unable to verify email availability. Please check your connection and try again.";
@@ -301,6 +309,7 @@ export default function TeacherRegisterPage() {
         setTimeout(() => otpRefs.current[0]?.focus(), 100);
         return;
       }
+      proofRef.current = typeof data.verificationToken === "string" ? data.verificationToken : null;
       setEmailVerified(true);
       setShowOtp(false);
       setStep(2);
@@ -474,6 +483,7 @@ export default function TeacherRegisterPage() {
           experienceType,
           experienceDocUrl: experienceDocUrl || undefined,
           experienceDescription: experienceDescription || undefined,
+          verificationToken: proofRef.current ?? undefined,
         }),
       });
 
@@ -489,9 +499,18 @@ export default function TeacherRegisterPage() {
           }));
           setStep(1);
         }
+        if (data.code === "EMAIL_VERIFICATION_REQUIRED") {
+          // The proof expired or was already used: verify again from step 1.
+          // Everything else the user entered is kept.
+          proofRef.current = null;
+          setEmailVerified(false);
+          setStep(1);
+        }
         setServerError((data.message as string) || "Registration failed");
-      } else if (data.requiresVerification) {
-        router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+      } else if (data.sessionCreated === false) {
+        setSignedIn(false);
+        setSuccess(true);
+        setTimeout(() => router.push("/login/teacher"), 2500);
       } else {
         setSuccess(true);
         setTimeout(async () => {
@@ -515,7 +534,7 @@ export default function TeacherRegisterPage() {
             <Check className="w-8 h-8" strokeWidth={3} />
           </div>
           <h2 className="font-display text-[28px] font-bold text-brand mb-2">Application Submitted</h2>
-          <p className="text-text-muted">Our team will review your profile and documents shortly. Taking you to your portal...</p>
+          <p className="text-text-muted">Our team will review your profile and documents shortly. {signedIn ? "Taking you to your portal..." : "Please log in to continue. Taking you to the login page..."}</p>
         </div>
       </AuthLayout>
     );
@@ -625,7 +644,10 @@ export default function TeacherRegisterPage() {
                     setEmail(val);
                     currentEmailRef.current = val;
                     clearStep1("email");
-                    if (emailVerified) setEmailVerified(false);
+                    if (emailVerified) {
+                      proofRef.current = null;
+                      setEmailVerified(false);
+                    }
                     setEmailCheckStatus(null);
 
                     if (abortControllerRef.current) {
