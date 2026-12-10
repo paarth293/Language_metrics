@@ -99,3 +99,6 @@ scratch/
 .teacher-auth.json
 .admin-auth.json
 .student-auth.json
+
+# Load test input written by tests/load/seed-registration-proofs.mjs: holds one-time tokens
+tests/load/proofs.local.json
