@@ -5,6 +5,7 @@ import { sendPasswordResetOTP } from "@/lib/email";
 import { authLimits, authUnavailable, enforceLimits, reserveCodeEmail } from "@/lib/auth-limits";
 import { AuthStoreUnavailableError } from "@/lib/auth-redis";
 import { clientIp } from "@/lib/client-ip";
+import { MAX_EMAIL_LENGTH } from "@/features/auth/validators/auth";
 import { requestLogger } from "@repo/logger";
 
 export async function POST(request: Request) {
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { email } = body;
 
-    if (!email || typeof email !== "string") {
+    if (!email || typeof email !== "string" || email.length > MAX_EMAIL_LENGTH) {
       return NextResponse.json({ message: "Valid email is required." }, { status: 400 });
     }
 
