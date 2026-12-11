@@ -6,6 +6,7 @@ import { COIN_PACKAGES, MAX_CUSTOM_TOPUP_INR, MIN_CUSTOM_TOPUP_INR, isValidCusto
 import { openCashfreeCheckout, type CashfreeMode } from "@repo/ui/cashfree";
 import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
+import { CurrencySelect, RatesNote, useEstimate } from "@repo/ui/locale";
 import { Dialog, InlineError } from "./primitives";
 
 /**
@@ -15,6 +16,9 @@ import { Dialog, InlineError } from "./primitives";
  * server asks Cashfree whether the order was paid before crediting coins.
  * A UPI payment can stay pending for a while, so that is shown as
  * "processing", never as a failure.
+ *
+ * Amounts in other currencies are estimates for reading only. What is sent to
+ * the server, and what Cashfree charges, is always the INR price.
  */
 
 type Phase =
@@ -122,6 +126,8 @@ export function TopUpDialog({
         ? { body: { packageId: pack.id }, coins: pack.coins, priceInr: pack.priceInr }
         : null;
 
+  const purchaseEstimate = useEstimate(purchase ? purchase.priceInr * 100 : null);
+
   const pay = async () => {
     if (!purchase) return;
     setInFlightCoins(purchase.coins);
@@ -146,12 +152,13 @@ export function TopUpDialog({
   };
 
   const options = [
-    ...COIN_PACKAGES.map((p) => ({ id: p.id, title: `${p.coins.toLocaleString("en-IN")} coins`, note: p.name, price: `₹${p.priceInr.toLocaleString("en-IN")}`, icon: Coins })),
+    ...COIN_PACKAGES.map((p) => ({ id: p.id, title: `${p.coins.toLocaleString("en-IN")} coins`, note: p.name, price: `₹${p.priceInr.toLocaleString("en-IN")}`, priceInr: p.priceInr as number | null, icon: Coins })),
     {
       id: "custom",
       title: "Custom amount",
       note: "Any amount, 1 coin per ₹1",
       price: choice === "custom" && isValidCustomTopUp(customAmount) ? `₹${customAmount.toLocaleString("en-IN")}` : "₹ …",
+      priceInr: choice === "custom" && isValidCustomTopUp(customAmount) ? customAmount : null,
       icon: Pencil,
     },
   ];
@@ -186,6 +193,7 @@ export function TopUpDialog({
           </div>
         ) : (
           <>
+            <CurrencySelect className="mb-3" />
             <fieldset disabled={busy}>
               <legend className="sr-only">Choose a coin pack or a custom amount</legend>
               <div className="grid gap-2.5">
@@ -207,7 +215,10 @@ export function TopUpDialog({
                         <span className="block text-[14px] font-bold text-text">{o.title}</span>
                         <span className="block text-[12px] text-text-muted">{o.note}</span>
                       </span>
-                      <span className="text-[16px] font-bold tabular-nums text-text">{o.price}</span>
+                      <span className="text-right">
+                        <span className="block text-[16px] font-bold tabular-nums text-text">{o.price}</span>
+                        <Estimate inr={o.priceInr} />
+                      </span>
                     </label>
                   );
                 })}
@@ -251,6 +262,14 @@ export function TopUpDialog({
             {phase.kind === "choose" && phase.notice && <p className="mt-4 rounded-lg bg-surface-inset px-3 py-2 text-[12px] text-text-muted">{phase.notice}</p>}
             {phase.kind === "error" && <InlineError className="mt-4">{phase.message}</InlineError>}
 
+            {purchaseEstimate && purchase && (
+              <p className="mt-4 rounded-lg bg-surface-inset px-3 py-2 text-[12px] text-text-muted">
+                You will be charged <strong className="font-semibold text-text">₹{purchase.priceInr.toLocaleString("en-IN")} (INR)</strong>, about{" "}
+                {purchaseEstimate.replace("≈ ", "")}.
+              </p>
+            )}
+            <RatesNote className="mt-2" settles="Payment is taken in INR; your bank sets its own exchange rate." />
+
             <Button variant="gold" size="lg" className="mt-5 w-full font-bold" onClick={() => void pay()} disabled={busy || !purchase}>
               {busy ? (
                 <>
@@ -270,4 +289,10 @@ export function TopUpDialog({
       </div>
     </Dialog>
   );
+}
+
+/** "≈ $5.39" under a rupee price; nothing for INR viewers. */
+function Estimate({ inr }: { inr: number | null }) {
+  const estimate = useEstimate(inr === null ? null : inr * 100);
+  return estimate ? <span className="block text-[11px] tabular-nums text-text-muted">{estimate}</span> : null;
 }
