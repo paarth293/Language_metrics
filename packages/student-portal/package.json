@@ -15,6 +15,7 @@
     "@repo/api-contracts": "*",
     "@repo/classroom": "*",
     "@repo/currency": "*",
+    "@repo/localization": "*",
     "@repo/languages": "*",
     "@repo/ui": "*",
     "framer-motion": "^13.1.0",

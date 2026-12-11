@@ -21,7 +21,8 @@
     "./useStickyState": "./src/useStickyState.ts",
     "./useDebouncedValue": "./src/useDebouncedValue.ts",
     "./booking/BookingFlow": "./src/booking/BookingFlow.tsx",
-    "./booking/slot-format": "./src/booking/slot-format.ts"
+    "./booking/slot-format": "./src/booking/slot-format.ts",
+    "./locale": "./src/locale/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -29,6 +30,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@repo/localization": "*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "tailwind-merge": "^3.6.0",

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DEMO_CLASS_COINS } from "@repo/live-classes";
+import { DEMO_CLASS_COINS, filterCurrency, teacherListingExtras } from "@repo/live-classes";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withCache } from "@/lib/api-cache";
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     where: { userId: auth.user.sub },
     select: { preferredCurrency: true },
   });
-  const studentCurrency = student?.preferredCurrency || "INR";
+  const studentCurrency = filterCurrency(student?.preferredCurrency);
 
   // Budget bounds arrive in the student's currency (query.minPrice/maxPrice
   // are already minor units of it — see validateDiscoverQuery); fan them out
@@ -79,6 +79,7 @@ export async function GET(request: Request) {
           languages: true,
           bio: true,
           experienceLevel: true,
+          timeZone: true,
           rates: {
             select: { type: true, amount: true, currency: true },
           },
@@ -180,6 +181,8 @@ export async function GET(request: Request) {
           // "Experienced <code> teacher", mislabelling freshers.
           headline: sanitizeOrFallback(t.bio, "").trim() || null,
           nextAvailable,
+          // INR price, teacher zone and the next opening as an instant.
+          ...(await teacherListingExtras(t)),
           experienceLevel: t.experienceLevel,
           availability: t.availability.length > 0,
         };

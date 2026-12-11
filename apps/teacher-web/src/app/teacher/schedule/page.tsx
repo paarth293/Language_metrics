@@ -17,6 +17,8 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { viewerTimeZone, zoneTitle } from "@repo/localization";
+import { OtherZoneTime } from "@repo/ui/locale";
 import { cn } from "@/lib/cn";
 import { isDateBlocked, type DateException } from "@repo/live-classes/availability";
 import { localDateKey } from "@repo/live-classes/time-zone";
@@ -45,7 +47,9 @@ import {
   formatWeekRange,
   getHourRange,
   getSessionTone,
+  onCalendar,
   sessionMinutes,
+  startOfCalendarDay,
   startOfWeek,
 } from "@/components/schedule/schedule-utils";
 
@@ -71,13 +75,13 @@ export default function TeacherSchedule() {
   // Kept across navigations so returning to the schedule lands on the week
   // the teacher was looking at.
   const [weekOffset, setWeekOffset] = useStickyState("teacher/schedule:weekOffset", 0);
-  const weekStart = useMemo(() => addDays(startOfWeek(new Date()), weekOffset * 7), [weekOffset]);
+  const weekStart = useMemo(() => addDays(startOfWeek(onCalendar(new Date())), weekOffset * 7), [weekOffset]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const weekKey = dayKey(weekStart);
 
   const [toast, setToast] = useState<string | null>(null);
 
-  const [selectedDay, setSelectedDay] = useState(() => new Date());
+  const [selectedDay, setSelectedDay] = useState(() => onCalendar(new Date()));
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const isSmallScreen = useIsSmallScreen();
@@ -91,8 +95,8 @@ export default function TeacherSchedule() {
   // previous week's classes over, which would be wrong rather than stale.
   const url = useMemo(() => {
     const params = new URLSearchParams({
-      from: weekStart.toISOString(),
-      to: addDays(weekStart, 7).toISOString(),
+      from: startOfCalendarDay(weekStart).toISOString(),
+      to: startOfCalendarDay(addDays(weekStart, 7)).toISOString(),
     });
     return `/api/teachers/schedule?${params}`;
   }, [weekStart]);
@@ -127,7 +131,7 @@ export default function TeacherSchedule() {
   const sessionsByDay = useMemo(() => {
     const map = new Map<string, ScheduleSession[]>();
     for (const s of weekSessions) {
-      const key = dayKey(new Date(s.scheduledStart));
+      const key = dayKey(onCalendar(s.scheduledStart));
       const list = map.get(key);
       if (list) list.push(s);
       else map.set(key, [s]);
@@ -151,18 +155,18 @@ export default function TeacherSchedule() {
     };
   }, [weekSessions, now]);
 
-  const weekIsPast = addDays(weekStart, 7).getTime() <= now;
+  const weekIsPast = startOfCalendarDay(addDays(weekStart, 7)).getTime() <= now;
 
   // ── Actions ───────────────────────────────────────────────────────────
   const goToWeek = (offset: number) => {
     setWeekOffset(offset);
-    const start = addDays(startOfWeek(new Date()), offset * 7);
-    setSelectedDay(offset === 0 ? new Date() : start);
+    const today = onCalendar(new Date());
+    setSelectedDay(offset === 0 ? today : addDays(startOfWeek(today), offset * 7));
     setSelectedSessionId(null);
   };
 
   const selectSession = (s: ScheduleSession) => {
-    setSelectedDay(new Date(s.scheduledStart));
+    setSelectedDay(onCalendar(s.scheduledStart));
     setSelectedSessionId(s.id);
   };
 
@@ -411,9 +415,10 @@ function NextUpTile({ session, now, weekIsPast }: { session: ScheduleSession | n
             <p className="font-display text-[22px] font-bold leading-tight truncate">{session.student.name}</p>
             <p className="mt-1.5 text-[13px] font-medium text-cream/80">
               {started
-                ? `Started ${formatTime(new Date(session.scheduledStart))} · until ${formatTime(new Date(session.scheduledEnd))}`
+                ? `Started ${formatTime(onCalendar(session.scheduledStart))} · until ${formatTime(onCalendar(session.scheduledEnd))}`
                 : formatRelativeStart(new Date(session.scheduledStart), now)}
             </p>
+            <OtherZoneTime at={session.scheduledStart} timeZone={session.student.timeZone} who="student" inverse className="mt-1" />
           </div>
           {joinable ? (
             <Button asChild variant="gold" size="sm" className="w-full text-[13px] h-9">
@@ -455,7 +460,7 @@ function Legend() {
         </span>
       ))}
       <span className="ml-auto flex items-center gap-1.5 text-text-muted">
-        <Clock className="h-3 w-3" /> {Intl.DateTimeFormat().resolvedOptions().timeZone}
+        <Clock className="h-3 w-3" /> Times in {zoneTitle(viewerTimeZone())}
       </span>
     </div>
   );

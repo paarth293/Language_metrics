@@ -1,4 +1,8 @@
-/** Display helpers shared by the portal screens. All take the viewer's locale for clock times. */
+/**
+ * Display helpers shared by the portal screens. Clock times follow the viewer's
+ * locale; days and times are read in the zone the viewer chose.
+ */
+import { dayOffsetInZone, formatInZone } from "@repo/localization";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -7,17 +11,13 @@ export const DAY = 24 * HOUR;
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export const clock = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const clock = (d: Date) => formatInZone(d, { hour: "numeric", minute: "2-digit" }, []);
 
-export const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+const valid = (d: Date) => !Number.isNaN(d.getTime());
+const dayOffset = (d: Date, now: number) => (valid(d) ? dayOffsetInZone(d, now) : NaN);
+const yearOf = (d: Date | number) => formatInZone(d, { year: "numeric" });
 
-function dayOffset(d: Date, now: number) {
-  const a = new Date(d);
-  a.setHours(0, 0, 0, 0);
-  const b = new Date(now);
-  b.setHours(0, 0, 0, 0);
-  return Math.round((a.getTime() - b.getTime()) / DAY);
-}
+export const sameDay = (a: Date, b: Date) => valid(a) && valid(b) && dayOffsetInZone(a, b) === 0;
 
 /** "Today", "Tomorrow", "Yesterday", "Thu 24 Oct". */
 export function dayLabel(d: Date, now: number) {
@@ -25,11 +25,11 @@ export function dayLabel(d: Date, now: number) {
   if (offset === 0) return "Today";
   if (offset === 1) return "Tomorrow";
   if (offset === -1) return "Yesterday";
-  return d.toLocaleDateString("en-GB", {
+  return formatInZone(d, {
     weekday: "short",
     day: "numeric",
     month: "short",
-    ...(d.getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" } : {}),
+    ...(yearOf(d) !== yearOf(now) ? { year: "numeric" as const } : {}),
   });
 }
 
@@ -59,7 +59,7 @@ export function ago(dateStr: string, now = Date.now()) {
   if (mins < 60) return `${mins}m ago`;
   if (sameDay(d, new Date(now))) return `${Math.floor(mins / 60)}h ago`;
   if (dayOffset(d, now) === -1) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return formatInZone(d, { day: "numeric", month: "short" });
 }
 
 /*

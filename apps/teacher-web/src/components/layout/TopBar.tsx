@@ -7,6 +7,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
 import { CommandPalette } from "./CommandPalette";
 import { NotificationsPanel } from "@repo/student-portal";
+import { PreferencesMenu } from "@repo/ui/locale";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import type { NavItem } from "./AppShell";
 import { useJsonResource } from "@repo/ui/useResource";
@@ -149,6 +150,8 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
         >
           <ThemeIcon className="h-[17px] w-[17px]" strokeWidth={1.8} />
         </button>
+
+        <PreferencesMenu />
 
         {/* Students get the notifications panel over the current page; teachers keep their page. */}
         {user?.role === "STUDENT" ? (

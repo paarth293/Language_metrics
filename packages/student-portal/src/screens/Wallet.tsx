@@ -23,6 +23,8 @@ import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { Button } from "@repo/ui/Button";
 import { Disclosure } from "@repo/ui/Disclosure";
 import { cn } from "@repo/ui/cn";
+import { CurrencySelect, RatesNote, useEstimate } from "@repo/ui/locale";
+import { formatInZone } from "@repo/localization";
 import { useNow } from "@repo/classroom/join-window";
 import { usePortal } from "../config";
 import { clock, coins, dayLabel } from "../format";
@@ -114,10 +116,11 @@ export function WalletScreen() {
     [transactions, filter]
   );
   const now = useNow(60_000);
+  const balanceEstimate = useEstimate(data ? data.balance * 100 : null);
   const groups = useMemo(() => {
     const out: { label: string; items: Transaction[] }[] = [];
     for (const t of allActivity ? shown : shown.slice(0, ACTIVITY_PREVIEW)) {
-      const label = new Date(t.createdAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+      const label = formatInZone(t.createdAt, { month: "long", year: "numeric" });
       const last = out[out.length - 1];
       if (last?.label === label) last.items.push(t);
       else out.push({ label, items: [t] });
@@ -170,7 +173,10 @@ export function WalletScreen() {
                 <span className="text-[44px] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{coins(data.balance)}</span>
                 <span className="text-[15px] font-semibold text-cream/70">coins</span>
               </p>
-              <p className="mb-6 mt-1.5 text-[12px] text-cream/75">Worth ₹{coins(data.balance)}</p>
+              <p className="mb-6 mt-1.5 text-[12px] text-cream/75">
+                Worth ₹{coins(data.balance)}
+                {balanceEstimate && ` (${balanceEstimate})`}
+              </p>
 
               <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-cream/10 pt-4">
                 <div>
@@ -193,6 +199,7 @@ export function WalletScreen() {
           <Panel className="flex h-full flex-col p-5">
             <h2 className="text-[14px] font-bold text-text">Quick top-up</h2>
             <p className="mt-0.5 text-[12px] text-text-subtle">Pick a pack to go straight to payment.</p>
+            <CurrencySelect className="mt-3" />
             <div className="mt-4 grid grid-cols-3 gap-2">
               {COIN_PACKAGES.map((p, i) => (
                 <button
@@ -211,6 +218,7 @@ export function WalletScreen() {
                   <span className="text-[17px] font-extrabold tabular-nums text-text">{coins(p.coins)}</span>
                   <span className="text-[11px] text-text-subtle">coins</span>
                   <span className="mt-2 text-[13px] font-semibold text-text-secondary">₹{coins(p.priceInr)}</span>
+                  <PackEstimate inr={p.priceInr} />
                 </button>
               ))}
             </div>
@@ -221,6 +229,7 @@ export function WalletScreen() {
             >
               Choose your own amount
             </button>
+            <RatesNote className="mt-3" settles="Payment is taken in INR." />
             <p className="mt-auto flex items-center gap-1.5 pt-4 text-[11px] text-text-subtle">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> UPI, cards and net banking through Cashfree
             </p>
@@ -369,6 +378,11 @@ export function WalletScreen() {
       />
     </Stagger>
   );
+}
+
+function PackEstimate({ inr }: { inr: number }) {
+  const estimate = useEstimate(inr * 100);
+  return estimate ? <span className="text-[11px] tabular-nums text-text-subtle">{estimate}</span> : null;
 }
 
 function ShowAll({ open, total, noun, onToggle }: { open: boolean; total: number; noun: string; onToggle: () => void }) {

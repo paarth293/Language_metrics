@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BadgeCheck, Bell, Check, Eye, EyeOff, GraduationCap, KeyRound, Loader2, Trash2, UserRound, X } from "lucide-react";
 import { LANGUAGES, getLanguageConfig, getLevelsForLanguage } from "@repo/languages";
-import { CURRENCIES } from "@repo/currency";
+import { DISPLAY_CURRENCIES, formatInZone } from "@repo/localization";
+import { useLocalePreferences } from "@repo/ui/locale";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
 import { Button } from "@repo/ui/Button";
@@ -31,7 +32,7 @@ type ProfileData = {
   };
 };
 
-type Form = { name: string; avatarUrl: string; languageToLearn: string; proficiencyLevel: string; preferredCurrency: string };
+type Form = { name: string; avatarUrl: string; languageToLearn: string; proficiencyLevel: string };
 
 const SECTIONS = [
   { id: "profile", label: "Profile", icon: UserRound },
@@ -50,7 +51,6 @@ function formFrom(p: ProfileData["profile"]): Form {
     avatarUrl: p.avatarUrl ?? "",
     languageToLearn: languageValue(p.languageToLearn ?? ""),
     proficiencyLevel: p.proficiencyLevel ?? "",
-    preferredCurrency: p.preferredCurrency || "INR",
   };
 }
 
@@ -59,6 +59,10 @@ const field =
 
 export function ProfileScreen() {
   const { fetch } = usePortal();
+  // The currency is a display preference shared with the header menu, so it
+  // saves on its own rather than waiting for this form's Save button.
+  const locale = useLocalePreferences();
+  const [currencyError, setCurrencyError] = useState<string | null>(null);
   // Focus revalidation is off and the form is seeded once per mount: a
   // background payload landing mid-edit must not discard what was typed.
   const { data, isLoading, refetch } = useJsonResource<ProfileData>("/api/students/profile", {
@@ -152,15 +156,14 @@ export function ProfileScreen() {
           avatarUrl: form.avatarUrl.trim(),
           languageToLearn: form.languageToLearn,
           ...(form.proficiencyLevel ? { proficiencyLevel: form.proficiencyLevel } : {}),
-          preferredCurrency: form.preferredCurrency,
         }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string; message?: string; errors?: string[] } | null;
         throw new Error(body?.errors?.[0] || body?.error || body?.message || "Your changes could not be saved. Try again.");
       }
-      // Name, avatar and currency show up on the dashboard and in prices
-      // across the app, so mark the student keys stale.
+      // Name and avatar show up on the dashboard and elsewhere, so mark the
+      // student keys stale.
       invalidateResource("/api/students/");
       setSaved(form);
       setToast("Profile saved");
@@ -171,7 +174,7 @@ export function ProfileScreen() {
     }
   };
 
-  const memberSince = new Date(p.memberSince).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const memberSince = formatInZone(p.memberSince, { month: "long", year: "numeric" });
   const learning = levelInfo(form.languageToLearn, form.proficiencyLevel);
 
   return (
@@ -294,15 +297,26 @@ export function ProfileScreen() {
                   ))}
                 </select>
               </Field>
-              <Field label="Show prices in" htmlFor="profile-currency" hint="Teacher rates are converted to this currency.">
-                <select id="profile-currency" className={field} value={form.preferredCurrency} onChange={(e) => set({ preferredCurrency: e.target.value })}>
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.symbol} {c.code} — {c.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              {locale.provided && (
+                <Field label="Show prices in" htmlFor="profile-currency" hint="Saved as soon as you pick it. Prices are estimates; you always pay in INR.">
+                  <select
+                    id="profile-currency"
+                    className={field}
+                    value={locale.currency}
+                    onChange={(e) => {
+                      setCurrencyError(null);
+                      void locale.save({ currency: e.target.value }).then((r) => !r.ok && setCurrencyError(r.error));
+                    }}
+                  >
+                    {DISPLAY_CURRENCIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.symbol} {c.code} — {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  {currencyError && <InlineError className="mt-2">{currencyError}</InlineError>}
+                </Field>
+              )}
             </div>
 
             {form.languageToLearn && (

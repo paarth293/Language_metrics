@@ -10,6 +10,7 @@ import {
   addDays,
   formatRelativeStart,
   isSameDay,
+  onCalendar,
 } from "@/components/schedule/schedule-utils";
 
 /**
@@ -28,7 +29,7 @@ export function WeekAgenda({
   /** ISO start of the next class, for the "Next: …" hint on an empty day. */
   nextStart?: string | null;
 }) {
-  const today = new Date(now);
+  const today = onCalendar(now);
   const [picked, setPicked] = useState<number | null>(null);
 
   const days = useMemo(
@@ -36,7 +37,7 @@ export function WeekAgenda({
       Array.from({ length: 7 }, (_, i) => {
         const date = addDays(weekStart, i);
         const list = sessions
-          .filter((s) => isSameDay(new Date(s.scheduledStart), date))
+          .filter((s) => isSameDay(onCalendar(s.scheduledStart), date))
           .sort((a, b) => Date.parse(a.scheduledStart) - Date.parse(b.scheduledStart));
         return { date, list };
       }),

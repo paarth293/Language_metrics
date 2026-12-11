@@ -17,7 +17,12 @@ vi.mock("@/lib/db", () => ({
 }));
 // No Redis: the in-memory cache answers, which is what the hit path needs.
 vi.mock("@/lib/redis-client", () => ({ getRedisClient: () => null }));
-vi.mock("@repo/live-classes", () => ({ DEMO_CLASS_COINS: 5 }));
+vi.mock("@repo/live-classes", () => ({
+  DEMO_CLASS_COINS: 5,
+  filterCurrency: (currency?: string | null) => currency || "INR",
+  // Covered in teacher-listing.test.ts; here only that the route passes it on.
+  teacherListingExtras: async () => ({ timeZone: "Asia/Kolkata", hourlyRateInrPaise: 50_000, nextAvailableAt: null }),
+}));
 vi.mock("@repo/currency", () => ({
   convertBudgetRangeToAllCurrencies: vi.fn(async () => []),
   convertMinorUnitsSafe: vi.fn(async (amount: number, from: string) => ({ amount, currency: from })),
@@ -109,7 +114,7 @@ describe("GET /api/students/discover", () => {
     const args = mocks.teacherFindMany.mock.calls[0][0];
     expect(args).not.toHaveProperty("include");
     expect(Object.keys(args.select).sort()).toEqual(
-      ["availability", "avatarUrl", "bio", "experienceLevel", "language", "languages", "name", "rates", "userId"].sort()
+      ["availability", "avatarUrl", "bio", "experienceLevel", "language", "languages", "name", "rates", "timeZone", "userId"].sort()
     );
   });
 
@@ -167,6 +172,9 @@ describe("GET /api/students/discover", () => {
       nextAvailable: "Available",
       experienceLevel: "EXPERIENCED",
       availability: false,
+      timeZone: "Asia/Kolkata",
+      hourlyRateInrPaise: 50_000,
+      nextAvailableAt: null,
     });
   });
 });

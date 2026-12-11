@@ -80,6 +80,16 @@ describe("BookingFlow", () => {
     expect(container.querySelector('input[type="datetime-local"], input[type="date"], input[type="time"]')).toBeNull();
   });
 
+  it("loads availability once when the page passes no fetch of its own", async () => {
+    const { fn, calls } = mockFetch(() => ({ body: datesBody() }));
+    vi.stubGlobal("fetch", fn);
+    renderFlow(fn, { fetchImpl: undefined });
+    await waitFor(() => expect(enabled(dayButton(OPEN_DAY))).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(calls).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
   it("asks the server for dates in the student's zone for the chosen class type", async () => {
     const { fn, calls } = mockFetch(() => ({ body: datesBody() }));
     renderFlow(fn);

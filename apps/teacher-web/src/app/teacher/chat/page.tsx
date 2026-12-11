@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInZone } from "@repo/localization";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { chatSendError } from "@repo/ui/chat-send-error";
 import { motion } from "framer-motion";
@@ -344,10 +345,7 @@ export default function ChatPage() {
     if (diffMins < 60) return `${diffMins}m ago`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours}h ago`;
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
+    return formatInZone(date, { month: "short", day: "numeric" }, "en-US");
   };
 
   const getAutoDeleteLabel = (autoDeleteAt: string) => {

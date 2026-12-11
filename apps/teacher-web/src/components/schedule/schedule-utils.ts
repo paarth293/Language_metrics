@@ -1,3 +1,4 @@
+import { viewerTimeZone, zonedDate, zonedToUtc } from "@repo/localization";
 import { getJoinState } from "@/lib/class-join";
 
 export type AvailabilitySlot = {
@@ -14,7 +15,7 @@ export type ScheduleSession = {
   joinOpensAt?: string;
   joinClosesAt?: string;
   booking: { id: string; status: string; type: string };
-  student: { userId: string; name: string; avatarUrl: string | null; proficiencyLevel: string };
+  student: { userId: string; name: string; avatarUrl: string | null; proficiencyLevel: string; timeZone?: string | null };
 };
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -23,6 +24,18 @@ export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 // ── Dates ────────────────────────────────────────────────────────────────
+
+/*
+ * The calendar is drawn in the zone the teacher chose, which need not be the
+ * browser's. `onCalendar` turns a real instant into a Date whose getDate() and
+ * getHours() read as that zone; everything below that lays out or labels the
+ * grid works on such dates. `startOfCalendarDay` goes back to a real instant.
+ */
+export const onCalendar = (instant: string | number | Date): Date => zonedDate(instant);
+
+export function startOfCalendarDay(day: Date): Date {
+  return zonedToUtc(day.getFullYear(), day.getMonth() + 1, day.getDate(), 0, viewerTimeZone());
+}
 
 export function startOfWeek(date: Date): Date {
   const d = new Date(date);
@@ -92,10 +105,11 @@ export function sessionMinutes(s: ScheduleSession): number {
 }
 
 /** "in 12 min", "Today, 4:00 PM", "Tomorrow, 9:00 AM", "Thu, 9:00 AM". */
-export function formatRelativeStart(start: Date, now: number): string {
-  const diffMin = Math.round((start.getTime() - now) / 60_000);
+export function formatRelativeStart(instant: Date, now: number): string {
+  const diffMin = Math.round((instant.getTime() - now) / 60_000);
   if (diffMin > 0 && diffMin < 60) return `in ${diffMin} min`;
-  const today = new Date(now);
+  const start = onCalendar(instant);
+  const today = onCalendar(now);
   if (isSameDay(start, today)) return `Today, ${formatTime(start)}`;
   if (isSameDay(start, addDays(today, 1))) return `Tomorrow, ${formatTime(start)}`;
   return `${DAY_SHORT[start.getDay()]} ${start.getDate()} ${MONTH(start)}, ${formatTime(start)}`;
@@ -227,8 +241,8 @@ export function getHourRange(sessions: ScheduleSession[], availability: Availabi
   const starts: number[] = [];
   const ends: number[] = [];
   for (const s of sessions) {
-    const start = new Date(s.scheduledStart);
-    const end = new Date(s.scheduledEnd);
+    const start = onCalendar(s.scheduledStart);
+    const end = onCalendar(s.scheduledEnd);
     starts.push(minutesOfDay(start));
     ends.push(isSameDay(start, end) ? minutesOfDay(end) : 24 * 60);
   }
