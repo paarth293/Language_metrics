@@ -10,6 +10,8 @@ import { invalidateResource } from "@repo/ui/resource-cache";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
+import { OtherZoneTime } from "@repo/ui/locale";
+import { formatInZone, viewerTimeZone, zoneOffsetLabel } from "@repo/localization";
 import { canJoin, getJoinState, useNow, type JoinState } from "@repo/classroom/join-window";
 import { usePortal } from "../config";
 import { clock, countdown, dayLabel, dayPhrase, MINUTE } from "../format";
@@ -27,6 +29,7 @@ type Session = {
 type Booking = {
   id: string;
   teacher: string;
+  teacherTimeZone?: string;
   avatar: string | null;
   language: string;
   type: string;
@@ -100,8 +103,8 @@ export function ClassesScreen() {
       // Upcoming reads like a diary (by day); history reads like a log (by month).
       const label =
         tab === "upcoming"
-          ? `${dayLabel(d, now)}${["Today", "Tomorrow"].includes(dayLabel(d, now)) ? ` · ${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}` : ""}`
-          : d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+          ? `${dayLabel(d, now)}${["Today", "Tomorrow"].includes(dayLabel(d, now)) ? ` · ${formatInZone(d, { weekday: "long", day: "numeric", month: "long" })}` : ""}`
+          : formatInZone(d, { month: "long", year: "numeric" });
       const last = out[out.length - 1];
       if (last?.label === label) last.items.push(b);
       else out.push({ label, items: [b] });
@@ -274,12 +277,13 @@ function ClassRow({
                 </span>
               ) : null}
             </span>
+            <span className="text-[11px] text-text-subtle">{zoneOffsetLabel(viewerTimeZone(), start)}</span>
           </>
         ) : (
           <>
-            <span className="text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-text">{anchor.getDate()}</span>
+            <span className="text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-text">{formatInZone(anchor, { day: "numeric" })}</span>
             {/* Past and cancelled bookings carry no session time, so this is the booking date. */}
-            <span className="text-[12px] text-text-subtle">Booked · {anchor.toLocaleDateString("en-GB", { month: "short" })}</span>
+            <span className="text-[12px] text-text-subtle">Booked · {formatInZone(anchor, { month: "short" })}</span>
           </>
         )}
       </div>
@@ -301,6 +305,7 @@ function ClassRow({
           <div className="mt-2">
             <StatusLine booking={b} tab={tab} state={state} start={start} now={now} />
           </div>
+          {tab === "upcoming" && start && <OtherZoneTime at={start} timeZone={b.teacherTimeZone} who="teacher" className="mt-1.5" />}
         </div>
       </div>
 
