@@ -4,7 +4,6 @@ import React, { useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { formatMoney } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
 import { BookingFlow, type ClassOption } from "@repo/ui/booking/BookingFlow";
@@ -83,7 +82,6 @@ export default function BookClassPage() {
         title: `${rate.type.charAt(0)}${rate.type.slice(1).toLowerCase()} class`,
         subtitle: rate.type === "HOURLY" ? "Per hour" : "Per course",
         coins: rate.coins,
-        secondary: `≈ ${formatMoney(rate.displayAmount, rate.displayCurrency)}`,
       });
     }
     return out;
