@@ -1,5 +1,6 @@
 "use client";
 
+import { dayOffsetInZone, formatInZone } from "@repo/localization";
 import React, { useCallback, useState } from "react";
 import {
   Bell,
@@ -45,16 +46,13 @@ function timeAgo(dateStr: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+  return formatInZone(dateStr, { month: "short", day: "numeric" }, "en-IN");
 }
 
 function getDateGroup(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-  if (days === 0) return "Today";
+  // Calendar days in the viewer's zone, so last night reads as yesterday.
+  const days = dayOffsetInZone(new Date(), dateStr);
+  if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return "This Week";
   return "Earlier";
