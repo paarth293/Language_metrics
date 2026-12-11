@@ -86,21 +86,22 @@ export function ProfileScreen() {
     setForm(f);
   }, [data]);
 
-  // Highlight the section being read in the side navigation.
+  // Highlight the section being read in the side navigation: the last one whose
+  // top has passed the upper part of the screen, or the final one at the bottom.
   useEffect(() => {
     if (!form) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setActive(visible.target.id);
-      },
-      { rootMargin: "-20% 0px -60% 0px" }
-    );
-    SECTIONS.forEach((s) => {
-      const el = document.getElementById(s.id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
+    const update = () => {
+      const found = SECTIONS.map((s) => document.getElementById(s.id)).filter((el): el is HTMLElement => !!el);
+      if (found.length === 0) return;
+      const last = found[found.length - 1]!;
+      const scrolled = found[0]!.getBoundingClientRect().top < 0;
+      if (scrolled && last.getBoundingClientRect().bottom <= window.innerHeight) return setActive(last.id);
+      const passed = found.filter((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.35);
+      setActive((passed[passed.length - 1] ?? found[0]!).id);
+    };
+    // Capture: the page scrolls inside the app shell, not on the window.
+    window.addEventListener("scroll", update, true);
+    return () => window.removeEventListener("scroll", update, true);
   }, [form]);
 
   useEffect(() => {

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { emailSchema } from "@/features/auth/validators/auth";
-import { rateLimit } from "@/lib/rate-limit";
+import { authLimits, enforceLimits } from "@/lib/auth-limits";
+import { clientIp } from "@/lib/client-ip";
 import { requestLogger } from "@repo/logger";
 
 /**
@@ -34,15 +35,11 @@ export async function GET(request: NextRequest) {
 
     const normalizedEmail = parseResult.data;
 
-    // Rate limiting: 60 requests per minute per IP
-    const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded ? forwarded.split(",")[0].trim() : "127.0.0.1";
-    if (rateLimit(`check-email:${ip}`, { windowMs: 60_000, max: 60 })) {
-      return NextResponse.json(
-        { message: "Too many requests. Please try again later." },
-        { status: 429 }
-      );
-    }
+    const limited = await enforceLimits(
+      [authLimits.checkEmailIp(clientIp(request))],
+      "Too many requests. Please try again in a minute."
+    );
+    if (limited) return limited;
 
     // Check database uniqueness across all accounts
     const [existingUser, existingAdmin] = await Promise.all([

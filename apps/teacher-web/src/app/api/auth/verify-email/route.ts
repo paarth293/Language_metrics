@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
-import { compareOtp } from "@/lib/otp";
-import { rateLimit } from "@/lib/rate-limit";
+import { compareOtp, emailCodeContext } from "@/lib/otp";
+import { authLimits, enforceLimits, maxOtpAttempts } from "@/lib/auth-limits";
+import { clientIp } from "@/lib/client-ip";
 import { requestLogger } from "@repo/logger";
 
 /**
@@ -14,13 +15,11 @@ import { requestLogger } from "@repo/logger";
  * Used by the verify-email page when the user enters a code from their inbox.
  */
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (rateLimit(ip, { windowMs: 60_000, max: 10 })) {
-    return NextResponse.json(
-      { message: "Too many attempts. Please try again later." },
-      { status: 429 }
-    );
-  }
+  const limited = await enforceLimits(
+    [authLimits.otpVerifyIp(clientIp(request))],
+    "Too many attempts. Please try again later."
+  );
+  if (limited) return limited;
 
   try {
     const body = await request.json();
@@ -31,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     const user = await db.user.findUnique({
-      where: { email },
+      where: { email: email.toLowerCase().trim() },
       include: {
         verificationCodes: {
           orderBy: { createdAt: "desc" },
@@ -55,13 +54,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "No active verification code found." }, { status: 400 });
     }
 
-    if (verificationCode.attempts >= 5) {
-      return NextResponse.json(
-        { message: "Too many failed attempts. Please request a new code." },
-        { status: 400 }
-      );
-    }
-
     if (verificationCode.expiresAt < new Date()) {
       return NextResponse.json(
         { message: "Verification code expired. Please request a new code." },
@@ -69,12 +61,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const isValid = await compareOtp(otp, verificationCode.codeHash);
-    if (!isValid) {
-      await db.emailVerificationCode.update({
-        where: { id: verificationCode.id },
-        data: { attempts: { increment: 1 } },
-      });
+    // Spend one guess before comparing; atomic, so parallel requests cannot
+    // exceed the limit.
+    const spent = await db.emailVerificationCode.updateMany({
+      where: { id: verificationCode.id, attempts: { lt: maxOtpAttempts() } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (spent.count === 0) {
+      return NextResponse.json(
+        { message: "Too many failed attempts. Please request a new code." },
+        { status: 400 }
+      );
+    }
+
+    if (!(await compareOtp(otp, verificationCode.codeHash, emailCodeContext(user.id)))) {
       return NextResponse.json({ message: "Invalid verification code." }, { status: 400 });
     }
 

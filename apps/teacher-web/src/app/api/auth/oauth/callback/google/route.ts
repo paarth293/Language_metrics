@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { exchangeGoogleCode, resolveAppOrigin } from "@/lib/oauth";
 import { signAccessToken, signRefreshToken, accessCookieOptions, refreshCookieOptions } from "@/lib/tokens";
-import { storeRefreshSession } from "@/lib/redis-session";
+import { revokeAllRefreshSessions, storeRefreshSession } from "@/lib/redis-session";
+import { clientIp } from "@/lib/client-ip";
 import { db } from "@/lib/db";
 import type { Role } from "@/types";
 import { requestLogger } from "@repo/logger";
@@ -13,7 +14,9 @@ import { requestLogger } from "@repo/logger";
  * Handles the Google OAuth callback:
  *  1. Validates state (CSRF protection).
  *  2. Exchanges code for Google user profile.
- *  3. Finds or creates the user + OAuthAccount + Profile.
+ *  3. Finds or creates the user + OAuthAccount + Profile. Linking to an account
+ *     whose email was never verified discards its password and sessions: they
+ *     may have been set by someone who does not own the address.
  *  4. Issues httpOnly auth cookies.
  *  5. Redirects new users to /onboarding, returning users to their dashboard.
  */
@@ -49,7 +52,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=oauth_exchange_failed", appOrigin));
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = clientIp(request);
+  // Accounts are stored with lower-case addresses.
+  const googleEmail = googleUser.email.toLowerCase().trim();
   let userId: string | null = null;
   // Declared as the full Role union (not just STUDENT|TEACHER): an existing
   // ADMIN account can also reach this callback via account linking below,
@@ -89,10 +94,11 @@ export async function GET(request: NextRequest) {
   } else {
     // Check if a user exists with this email (account linking)
     const existingUser = await db.user.findUnique({
-      where: { email: googleUser.email },
+      where: { email: googleEmail },
       select: {
         id: true,
         role: true,
+        emailVerified: true,
         studentProfile: { select: { onboardingComplete: true } },
         teacherProfile: { select: { onboardingComplete: true } },
       },
@@ -114,19 +120,32 @@ export async function GET(request: NextRequest) {
       // Link the OAuth account to the existing user and mark email verified since Google verified it
       userId = existingUser.id;
       userRole = existingUser.role as typeof userRole;
-      await Promise.all([
-        db.oAuthAccount.create({
-          data: {
-            userId: existingUser.id,
-            provider: "google",
-            providerAccountId: googleUser.sub,
+
+      // Nobody has proved they own this address until now, so whoever set the
+      // password on it may be someone else (pre-registration hijacking). End
+      // their sessions first: if that fails, nothing has been linked yet.
+      const unproven = !existingUser.emailVerified;
+      if (unproven) await revokeAllRefreshSessions(existingUser.id);
+
+      // One nested write: the link and the credential reset succeed together.
+      await db.user.update({
+        where: { id: existingUser.id },
+        data: {
+          emailVerified: true,
+          oauthAccounts: {
+            create: { provider: "google", providerAccountId: googleUser.sub },
           },
-        }),
-        db.user.update({
-          where: { id: existingUser.id },
-          data: { emailVerified: true },
-        }),
-      ]);
+          ...(unproven && {
+            passwordHash: null,
+            passwordResetToken: null,
+            passwordResetExpiry: null,
+            emailVerificationToken: null,
+            emailVerificationTokenPrefix: null,
+            emailVerificationExpiry: null,
+            verificationCodes: { deleteMany: {} },
+          }),
+        },
+      });
       // Update avatar if not already set
       if (googleUser.picture) {
         if (userRole === "STUDENT") {
@@ -153,7 +172,7 @@ export async function GET(request: NextRequest) {
         await db.user.create({
           data: {
             id: newUserId,
-            email: googleUser.email,
+            email: googleEmail,
             role: "STUDENT",
             emailVerified: true, // Google already verified the email
             studentProfile: {
@@ -177,7 +196,7 @@ export async function GET(request: NextRequest) {
         await db.user.create({
           data: {
             id: newUserId,
-            email: googleUser.email,
+            email: googleEmail,
             role: "TEACHER",
             emailVerified: true,
             teacherProfile: {
@@ -217,7 +236,7 @@ export async function GET(request: NextRequest) {
   ]);
 
   await storeRefreshSession(userId, sessionId, {
-    ip: ip ?? undefined,
+    ip,
     ua: request.headers.get("user-agent") ?? undefined,
   });
 

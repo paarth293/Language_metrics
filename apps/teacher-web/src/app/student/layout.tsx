@@ -13,7 +13,7 @@ import {
   MessageCircle,
   Video,
   HelpCircle,
-  FileText,
+ 
 } from "lucide-react";
 
 /** Writes can outlast the 15-minute access token, so refresh on a 401. */
@@ -29,8 +29,6 @@ const studentNavItems = [
   { label: "Profile", href: "/student/profile", icon: User, section: "Account" },
   { label: "Support", href: "/student/support", icon: HelpCircle, section: "Help" },
   { label: "FAQ", href: "/student/faq", icon: HelpCircle, section: "Help" },
-  { label: "Terms", href: "/student/terms", icon: FileText, section: "Help" },
-  { label: "Privacy", href: "/student/privacy", icon: FileText, section: "Help" },
 ];
 
 export default function AuthenticatedLayout({

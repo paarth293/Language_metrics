@@ -1,10 +1,9 @@
 import { db } from "@/lib/db";
-import bcrypt from "bcryptjs";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { loginSchema, registerStudentSchema, registerTeacherSchema, parseDateOfBirth } from "@/features/auth/validators/auth";
 import type { Role, User } from "@/types";
 import type { z } from "zod";
-import { generateOtp, hashOtp } from "@/lib/otp";
-import { sendVerificationOTP } from "@/lib/email";
+import type { RegistrationProof } from "@/lib/registration-verification";
 
 type LoginInput = z.infer<typeof loginSchema>;
 type RegisterStudentInput = z.infer<typeof registerStudentSchema>;
@@ -33,7 +32,7 @@ export class AuthService {
     // Strict role check: if the login form specified a role, it MUST match the user's role.
     if (data.role && user.role !== data.role) return { error: "INVALID_CREDENTIALS" };
 
-    const isValid = await bcrypt.compare(data.password, user.passwordHash);
+    const isValid = await verifyPassword(data.password, user.passwordHash);
     if (!isValid) return { error: "INVALID_CREDENTIALS" };
 
     // Email verification enforcement — unverified users cannot receive tokens
@@ -52,8 +51,16 @@ export class AuthService {
     };
   }
 
-  static async registerStudent(data: RegisterStudentInput, emailVerified: boolean = false): Promise<{ user: User } | null> {
+  /**
+   * Create a student account. `proof` shows the caller has just verified the
+   * email address; without it no account can be created, and no password can
+   * be attached to an account that already exists (e.g. one made by Google
+   * sign-in). Returns null when the address already has a usable account.
+   */
+  static async registerStudent(data: RegisterStudentInput, proof: RegistrationProof): Promise<{ user: User } | null> {
     const normalizedEmail = data.email.toLowerCase().trim();
+    if (proof.email !== normalizedEmail) return null;
+
     const [existing, existingAdmin] = await Promise.all([
       db.user.findUnique({
         where: { email: normalizedEmail },
@@ -66,91 +73,71 @@ export class AuthService {
     ]);
 
     if (existingAdmin) return null;
+    // An account with a password should sign in; a different role cannot be linked.
+    if (existing && (existing.passwordHash || existing.role !== "STUDENT")) return null;
 
-    const passwordHash = await bcrypt.hash(data.password, 10);
-    const otp = generateOtp();
-    const codeHash = await hashOtp(otp);
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    const passwordHash = await hashPassword(data.password);
+    const profile = {
+      name: data.name,
+      languageToLearn: data.languageToLearn,
+      dateOfBirth: parseDateOfBirth(data.dateOfBirth),
+      onboardingComplete: true,
+    };
 
-    if (existing) {
-      // If they already have a password, they should login
-      if (existing.passwordHash) return null;
-      // If role mismatches, block linking
-      if (existing.role !== "STUDENT") return null;
-
-      // Link OAuth account with password credentials
-      const user = await db.user.update({
-        where: { id: existing.id },
-        data: {
-          passwordHash,
-          ...(existing.studentProfile?.onboardingComplete ? {} : {
-            studentProfile: {
-              update: {
-                name: data.name,
-                languageToLearn: data.languageToLearn,
-                proficiencyLevel: data.proficiencyLevel?.toUpperCase() || "A1",
-                dateOfBirth: parseDateOfBirth(data.dateOfBirth),
-                onboardingComplete: true,
-              }
-            }
-          })
-        },
-        include: { studentProfile: true },
-      });
-
-      return {
-        user: { id: user.id, name: user.studentProfile!.name, email: user.email, role: user.role },
-      };
-    }
-
-    const userId = crypto.randomUUID();
     try {
+      if (existing) {
+        // Add a password to the OAuth account. One nested write, so the user
+        // and profile change together; `passwordHash: null` makes a parallel
+        // request that got here first win.
+        const linked = { ...profile, proficiencyLevel: data.proficiencyLevel?.toUpperCase() || "A1" };
+        const user = await db.user.update({
+          where: { id: existing.id, passwordHash: null },
+          data: {
+            passwordHash,
+            emailVerified: true,
+            ...(existing.studentProfile?.onboardingComplete
+              ? {}
+              : { studentProfile: { upsert: { create: linked, update: linked } } }),
+          },
+          include: { studentProfile: true },
+        });
+
+        return {
+          user: { id: user.id, name: user.studentProfile!.name, email: user.email, role: user.role },
+        };
+      }
+
       const user = await db.user.create({
         data: {
-          id: userId,
+          id: crypto.randomUUID(),
           email: normalizedEmail,
           passwordHash,
           role: "STUDENT",
-          emailVerified,
+          emailVerified: true,
           studentProfile: {
             create: {
-              name: data.name,
-              languageToLearn: data.languageToLearn,
+              ...profile,
               proficiencyLevel: data.proficiencyLevel === "advanced" ? "ADVANCED" : data.proficiencyLevel === "intermediate" ? "INTERMEDIATE" : "BEGINNER",
-              dateOfBirth: parseDateOfBirth(data.dateOfBirth),
-              onboardingComplete: true,
-            },
-          },
-          verificationCodes: {
-            create: {
-              codeHash,
-              expiresAt,
             },
           },
         },
         include: { studentProfile: true },
       });
-
-      if (!emailVerified) {
-        await sendVerificationOTP(user.email, otp);
-      }
 
       return {
         user: { id: user.id, name: user.studentProfile!.name, email: user.email, role: user.role },
       };
     } catch (err: unknown) {
-      const isP2002 =
-        (typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002") ||
-        (err instanceof Error && err.message.includes("Unique constraint"));
-      if (isP2002) {
-        return null;
-      }
+      if (isAccountTaken(err)) return null;
       throw err;
     }
   }
 
-  static async registerTeacher(data: RegisterTeacherInput, emailVerified: boolean = false): Promise<{ user: User } | null> {
+  /** Teacher counterpart of registerStudent, with the same proof requirement. */
+  static async registerTeacher(data: RegisterTeacherInput, proof: RegistrationProof): Promise<{ user: User } | null> {
     const normalizedEmail = data.email.toLowerCase().trim();
+    if (proof.email !== normalizedEmail) return null;
+
     const [existing, existingAdmin] = await Promise.all([
       db.user.findUnique({
         where: { email: normalizedEmail },
@@ -163,11 +150,9 @@ export class AuthService {
     ]);
 
     if (existingAdmin) return null;
+    if (existing && (existing.passwordHash || existing.role !== "TEACHER")) return null;
 
-    const passwordHash = await bcrypt.hash(data.password, 10);
-    const otp = generateOtp();
-    const codeHash = await hashOtp(otp);
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    const passwordHash = await hashPassword(data.password);
 
     // Build document records for the teacher
     const documentsToCreate = [
@@ -193,99 +178,68 @@ export class AuthService {
         : []),
     ];
 
-    if (existing) {
-      if (existing.passwordHash) return null;
-      if (existing.role !== "TEACHER") return null;
+    const profile = {
+      name: data.name,
+      experienceLevel: data.experienceType === "experienced" ? ("EXPERIENCED" as const) : ("FRESHER" as const),
+      status: "PENDING" as const,
+      language: data.language,
+      languages: data.languages,
+      gender: data.gender,
+      dateOfBirth: parseDateOfBirth(data.dateOfBirth),
+      bio: data.experienceDescription?.trim() || null,
+      onboardingComplete: true,
+    };
+    const withDocuments = { ...profile, documents: { create: documentsToCreate } };
 
-      const user = await db.user.update({
-        where: { id: existing.id },
-        data: {
-          passwordHash,
-          emailVerified,
-          ...(existing.teacherProfile?.onboardingComplete ? {} : {
-            teacherProfile: {
-              update: {
-                name: data.name,
-                experienceLevel: data.experienceType === "experienced" ? "EXPERIENCED" : "FRESHER",
-                status: "PENDING",
-                language: data.language,
-                languages: data.languages,
-                gender: data.gender,
-                dateOfBirth: parseDateOfBirth(data.dateOfBirth),
-                bio: data.experienceDescription?.trim() || null,
-                onboardingComplete: true,
-              },
-            }
-          })
-        },
-        include: { teacherProfile: true },
-      });
-
-      // Create document records for the teacher
-      if (user.teacherProfile) {
-        await db.teacherDocument.createMany({
-          data: documentsToCreate.map((doc) => ({
-            ...doc,
-            teacherId: user.teacherProfile!.userId,
-          })),
+    try {
+      if (existing) {
+        // Password, profile and documents are one nested write: all or nothing.
+        const user = await db.user.update({
+          where: { id: existing.id, passwordHash: null },
+          data: {
+            passwordHash,
+            emailVerified: true,
+            teacherProfile: existing.teacherProfile?.onboardingComplete
+              ? { update: { documents: { create: documentsToCreate } } }
+              : { upsert: { create: withDocuments, update: withDocuments } },
+          },
+          include: { teacherProfile: true },
         });
+
+        return {
+          user: { id: user.id, name: user.teacherProfile!.name, email: user.email, role: user.role },
+        };
       }
 
-      return {
-        user: { id: user.id, name: user.teacherProfile!.name, email: user.email, role: user.role },
-      };
-    }
-
-    const userId = crypto.randomUUID();
-    try {
       const user = await db.user.create({
         data: {
-          id: userId,
+          id: crypto.randomUUID(),
           email: normalizedEmail,
           passwordHash,
           role: "TEACHER",
-          emailVerified,
-          teacherProfile: {
-            create: {
-              name: data.name,
-              experienceLevel: data.experienceType === "experienced" ? "EXPERIENCED" : "FRESHER",
-              status: "PENDING",
-              language: data.language,
-              languages: data.languages,
-              gender: data.gender,
-              dateOfBirth: parseDateOfBirth(data.dateOfBirth),
-              bio: data.experienceDescription?.trim() || null,
-              onboardingComplete: true,
-              documents: {
-                create: documentsToCreate,
-              },
-            },
-          },
-          verificationCodes: {
-            create: {
-              codeHash,
-              expiresAt,
-            },
-          },
+          emailVerified: true,
+          teacherProfile: { create: withDocuments },
         },
         include: { teacherProfile: true },
       });
-      if (!emailVerified) {
-        await sendVerificationOTP(user.email, otp);
-      }
 
       return {
         user: { id: user.id, name: user.teacherProfile!.name, email: user.email, role: user.role },
       };
     } catch (err: unknown) {
-      const isP2002 =
-        (typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002") ||
-        (err instanceof Error && err.message.includes("Unique constraint"));
-      if (isP2002) {
-        return null;
-      }
+      if (isAccountTaken(err)) return null;
       throw err;
     }
   }
 }
+
+/**
+ * Another request took the address first: a unique-constraint violation on
+ * create, or (linking) no row left without a password.
+ */
+function isAccountTaken(err: unknown): boolean {
+  const code = typeof err === "object" && err !== null ? (err as { code?: string }).code : undefined;
+  return code === "P2002" || code === "P2025" || (err instanceof Error && err.message.includes("Unique constraint"));
+}
+
 export default AuthService;

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Calendar, ListFilter } from "lucide-react";
+import { ChevronDown, ListFilter } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,7 @@ import { formatInZone, viewerTimeZone, zoneOffsetMinutes } from "@repo/localizat
 import { startOfCalendarDay } from "@/components/schedule/schedule-utils";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import { formatCoinRupees } from "@/lib/format";
+import { SelectMenu } from "@repo/ui/SelectMenu";
 
 type Range = "all" | "today" | "week" | "month" | "prev_month" | "custom";
 type View = "all" | "completed" | "upcoming" | "pending" | "available" | "paid";
@@ -105,11 +106,52 @@ function Money({ label, value, tone }: { label: string; value: number; tone?: "g
   );
 }
 
+/** Rows shown before the teacher asks for the rest. */
+const PREVIEW = 8;
+
+const badgeClass = "px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider";
+
+/** One line per entry; the split and the reference numbers open underneath. */
+function Row({
+  title,
+  subtitle,
+  badges,
+  amount,
+  footnote,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  badges: React.ReactNode;
+  amount: number;
+  footnote?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group/row">
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-surface-inset/60 focus-ring sm:grid-cols-[minmax(0,1fr)_auto_7rem_auto] [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block truncate text-[14px] font-semibold leading-5 text-text">{title}</span>
+          <span className="block text-[12px] leading-4 text-text-muted">{subtitle}</span>
+        </span>
+        <span className="col-start-1 row-start-2 flex flex-wrap gap-1.5 sm:col-start-2 sm:row-start-1 sm:justify-end">{badges}</span>
+        <span className="lm-figure col-start-2 row-start-1 text-right text-[15px] font-bold text-text sm:col-start-3">{formatCoinRupees(amount)}</span>
+        <ChevronDown className="col-start-3 row-start-1 h-4 w-4 text-text-muted transition-transform group-open/row:rotate-180 sm:col-start-4" aria-hidden="true" />
+      </summary>
+      <div className="border-t border-border bg-surface-inset/50 px-4 py-3">
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">{children}</div>
+        {footnote && <p className="mt-2 break-all text-[11px] leading-4 text-text-subtle">{footnote}</p>}
+      </div>
+    </details>
+  );
+}
+
 export function EarningsHistoryPanel() {
   const [range, setRange] = React.useState<Range>("all");
   const [view, setView] = React.useState<View>("all");
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
+  const [expanded, setExpanded] = React.useState(false);
 
   // Minutes east of UTC, so "today" and "this month" begin where the teacher's day does.
   const tz = React.useMemo(() => zoneOffsetMinutes(viewerTimeZone()), []);
@@ -167,7 +209,7 @@ export function EarningsHistoryPanel() {
     }
   }
 
-  const selectClass = "h-9 rounded-lg border border-border bg-surface px-3 text-[13px] font-medium text-text";
+  const dateClass = "ml-2 h-11 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium text-text focus-ring";
   const upcoming = view === "upcoming";
 
   return (
@@ -176,28 +218,18 @@ export function EarningsHistoryPanel() {
         <CardTitle className="text-[18px] font-display font-bold text-text flex items-center gap-2">
           <ListFilter className="w-5 h-5 text-brand opacity-80" /> Earnings History
         </CardTitle>
-        <div className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-text-subtle">
-            Period
-            <select aria-label="Period" className={`${selectClass} mt-1 block`} value={range} onChange={(e) => setRange(e.target.value as Range)}>
-              {RANGES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
-          </label>
-          <label className="text-[11px] font-bold uppercase tracking-wider text-text-subtle">
-            Show
-            <select aria-label="Show" className={`${selectClass} mt-1 block`} value={view} onChange={(e) => setView(e.target.value as View)}>
-              {VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
-            </select>
-          </label>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <SelectMenu label="Period" value={range} onChange={setRange} options={RANGES} className="w-full sm:w-48" />
+          <SelectMenu label="Show" value={view} onChange={setView} options={VIEWS} className="w-full sm:w-52" />
           {range === "custom" && (
             <>
               <label className="text-[11px] font-bold uppercase tracking-wider text-text-subtle">
                 From
-                <input aria-label="From date" type="date" className={`${selectClass} mt-1 block`} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+                <input aria-label="From date" type="date" className={dateClass} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
               </label>
               <label className="text-[11px] font-bold uppercase tracking-wider text-text-subtle">
                 To
-                <input aria-label="To date" type="date" className={`${selectClass} mt-1 block`} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+                <input aria-label="To date" type="date" className={dateClass} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
               </label>
             </>
           )}
@@ -226,71 +258,95 @@ export function EarningsHistoryPanel() {
               data.upcomingClasses.length === 0 ? (
                 <p className="py-10 text-center text-[13px] text-text-muted">No paid upcoming classes in this period.</p>
               ) : (
-                <div className="space-y-2">
-                  <p className="text-[12px] text-text-muted">Expected earnings from classes students have already paid for. They are not available to withdraw until the class is taught and its hold period ends.</p>
-                  {data.upcomingClasses.map((c) => (
-                    <div key={c.classSessionId} className="rounded-xl border border-border/40 bg-surface-inset/50 p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-bold text-[14px] text-text">{c.studentName ?? "Student"}</div>
-                        <Badge variant="info" className="text-[10px] uppercase font-bold tracking-wider py-0.5 px-2">Expected</Badge>
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1 text-[12px] text-text-muted"><Calendar className="h-3 w-3" /> {fmtDate(c.scheduledStart)}</div>
-                      <div className="mt-3 grid grid-cols-3 gap-3">
-                        <Money label="Student paid" value={c.gross} tone="muted" />
-                        <Money label={`Commission (${c.commissionPct}%)`} value={c.commission} tone="muted" />
-                        <Money label="You earn" value={c.teacher} tone="good" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <>
+                  <p className="mb-3 text-[12px] text-text-muted">Expected earnings from classes students have already paid for. They are not available to withdraw until the class is taught and its hold period ends.</p>
+                  <ul className="divide-y divide-border rounded-xl border border-border">
+                    {data.upcomingClasses.map((c) => (
+                      <li key={c.classSessionId}>
+                        <Row
+                          title={c.studentName ?? "Student"}
+                          subtitle={fmtDate(c.scheduledStart)}
+                          badges={<Badge variant="info" className={badgeClass}>Expected</Badge>}
+                          amount={c.teacher}
+                        >
+                          <Money label="Student paid" value={c.gross} tone="muted" />
+                          <Money label={`Commission (${c.commissionPct}%)`} value={c.commission} tone="muted" />
+                        </Row>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )
             ) : rows.length === 0 ? (
               <p className="py-10 text-center text-[13px] text-text-muted">No earnings match these filters.</p>
             ) : (
-              <div className="space-y-2">
-                {rows.map((r) => {
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {(expanded ? rows : rows.slice(0, PREVIEW)).map((r) => {
                   const badge = EARNING_BADGE[r.earningStatus];
                   const isPayout = r.kind === "PAYOUT";
+                  const title = isPayout
+                    ? r.teacher < 0
+                      ? r.earningStatus === "PAYOUT_RESERVED" ? "Payout being sent" : "Payout"
+                      : "Payout returned"
+                    : r.kind === "REVERSAL"
+                      ? `Reversal — ${r.studentName ?? "class"}`
+                      : r.kind === "ADJUSTMENT"
+                        ? `Adjustment — ${r.studentName ?? "class"}`
+                        : (r.studentName ?? "Class");
+                  const subtitle = isPayout
+                    ? `${r.earningStatus === "PAYOUT_RESERVED" ? "Started" : "Recorded"} ${fmtDate(r.paymentDate)}`
+                    : r.classDate
+                      ? `Class ${fmtDate(r.classDate)} · Settled ${fmtDate(r.paymentDate)}`
+                      : `Settled ${fmtDate(r.paymentDate)}`;
+                  const references = [
+                    r.bookingId && `Booking ${r.bookingId}`,
+                    r.transactionRef && `Transaction ${r.transactionRef}`,
+                    r.paymentStatus && `Payment ${PAYMENT_LABEL[r.paymentStatus] ?? r.paymentStatus}`,
+                  ].filter(Boolean);
                   return (
-                    <div key={r.id} className="rounded-xl border border-border/40 bg-surface-inset/50 p-3.5" data-testid="history-row">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="truncate font-bold text-[14px] text-text">
-                            {isPayout ? (r.teacher < 0 ? (r.earningStatus === "PAYOUT_RESERVED" ? "Payout being sent" : "Payout") : "Payout returned") : r.kind === "REVERSAL" ? `Reversal — ${r.studentName ?? "class"}` : r.kind === "ADJUSTMENT" ? `Adjustment — ${r.studentName ?? "class"}` : (r.studentName ?? "Class")}
-                          </div>
-                          <div className="text-[12px] text-text-muted">
-                            {isPayout ? `${r.earningStatus === "PAYOUT_RESERVED" ? "Started" : "Recorded"} ${fmtDate(r.paymentDate)}` : `Class ${fmtDate(r.classDate)} · Settled ${fmtDate(r.paymentDate)}`}
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant={badge.variant} className="text-[10px] uppercase font-bold tracking-wider py-0.5 px-2">{badge.label}</Badge>
-                          {r.refundStatus !== "NONE" && (
-                            <Badge variant={r.refundStatus === "FULL" ? "danger" : "warning"} className="text-[10px] uppercase font-bold tracking-wider py-0.5 px-2">
-                              {r.refundStatus === "FULL" ? "Refunded" : "Partly refunded"}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      {!isPayout && (
-                        <div className="mt-3 grid grid-cols-3 gap-3">
-                          <Money label="Gross" value={r.gross} tone="muted" />
-                          <Money label={`Commission (${r.commissionPct}%)`} value={r.commission} tone="muted" />
-                          <Money label="You earn" value={r.teacher} tone="good" />
-                        </div>
-                      )}
-                      {isPayout && <div className="mt-2"><Money label={r.teacher > 0 ? "Returned" : r.earningStatus === "PAID_OUT" ? "Paid to you" : r.earningStatus === "PAYOUT_VOID" ? "Not sent" : "Set aside for you"} value={Math.abs(r.teacher)} tone="good" /></div>}
-                      <div className="mt-2 break-all text-[11px] text-text-subtle">
-                        {r.bookingId && <>Booking {r.bookingId} · </>}
-                        {r.transactionRef && <>Transaction {r.transactionRef} · </>}
-                        {r.paymentStatus && <>Payment {PAYMENT_LABEL[r.paymentStatus] ?? r.paymentStatus}</>}
-                      </div>
-                    </div>
+                    <li key={r.id} data-testid="history-row">
+                      <Row
+                        title={title}
+                        subtitle={subtitle}
+                        badges={
+                          <>
+                            <Badge variant={badge.variant} className={badgeClass}>{badge.label}</Badge>
+                            {r.refundStatus !== "NONE" && (
+                              <Badge variant={r.refundStatus === "FULL" ? "danger" : "warning"} className={badgeClass}>
+                                {r.refundStatus === "FULL" ? "Refunded" : "Partly refunded"}
+                              </Badge>
+                            )}
+                          </>
+                        }
+                        amount={isPayout ? Math.abs(r.teacher) : r.teacher}
+                        footnote={references.length > 0 ? references.map((text) => <span key={String(text)} className="block">{text}</span>) : null}
+                      >
+                        {isPayout ? (
+                          <p className="col-span-full text-[13px] text-text-muted">
+                            {r.teacher > 0 ? "Returned" : r.earningStatus === "PAID_OUT" ? "Paid to you" : r.earningStatus === "PAYOUT_VOID" ? "Not sent" : "Set aside for you"}
+                          </p>
+                        ) : (
+                          <>
+                            <Money label="Gross" value={r.gross} tone="muted" />
+                            <Money label={`Commission (${r.commissionPct}%)`} value={r.commission} tone="muted" />
+                          </>
+                        )}
+                      </Row>
+                    </li>
                   );
                 })}
+              </ul>
+            )}
+
+            {!upcoming && !expanded && rows.length > PREVIEW && (
+              <div className="pt-4 text-center">
+                <Button variant="outline" size="sm" onClick={() => setExpanded(true)}>
+                  Show all {rows.length} entries
+                </Button>
               </div>
             )}
 
-            {!upcoming && next && (
+            {!upcoming && next && (expanded || rows.length <= PREVIEW) && (
               <div className="pt-4 text-center">
                 {moreError && <p className="mb-2 text-[12px] font-medium text-danger" role="alert">Could not load more. Please try again.</p>}
                 <Button variant="outline" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>

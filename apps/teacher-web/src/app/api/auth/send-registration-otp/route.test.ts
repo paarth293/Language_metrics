@@ -7,7 +7,7 @@ vi.mock("@/lib/redis-client", () => {
     throw new Error("Connection is closed.");
   };
   return {
-    getRedisClient: () => ({ exists: fail, incr: fail, expire: fail, set: fail, del: fail, get: fail }),
+    getRedisClient: () => ({ eval: fail, multi: fail, zrem: fail, set: fail, del: fail, get: fail }),
   };
 });
 vi.mock("@/lib/db", () => ({
@@ -16,8 +16,8 @@ vi.mock("@/lib/db", () => ({
     adminUser: { findUnique: async () => null },
   },
 }));
-vi.mock("@/lib/email", () => ({ sendVerificationOTP: async () => true }));
-vi.mock("@/lib/otp", () => ({ generateOtp: () => "123456", hashOtp: async () => "hash" }));
+const sendVerificationOTP = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/email", () => ({ sendVerificationOTP }));
 
 function request(email: string) {
   return new NextRequest("http://localhost/api/auth/send-registration-otp", {
@@ -34,13 +34,13 @@ describe("POST /api/auth/send-registration-otp when Redis commands fail", () => 
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
-  it("still rate-limits with the in-process fallback instead of skipping the limit", async () => {
+  it("answers 503 and sends nothing rather than skipping the limit", async () => {
     const { POST } = await import("./route");
-    const email = `outage-${Date.now()}@example.test`;
 
-    const statuses: number[] = [];
-    for (let i = 0; i < 3; i++) statuses.push((await POST(request(email))).status);
+    const res = await POST(request(`outage-${Date.now()}@example.test`));
 
-    expect(statuses[2]).toBe(429);
+    expect(res.status).toBe(503);
+    expect((await res.json()).code).toBe("SERVICE_UNAVAILABLE");
+    expect(sendVerificationOTP).not.toHaveBeenCalled();
   });
 });

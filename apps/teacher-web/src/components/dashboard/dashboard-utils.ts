@@ -1,12 +1,12 @@
 import { formatInZone } from "@repo/localization";
-import { formatRupees, formatRupeesCompact } from "@/lib/format";
+import { formatCoinRupees, formatRupeesCompact } from "@/lib/format";
 
-/** Shared formatting for the teacher dashboard widgets. Amounts arrive in paise. */
+/** Shared formatting for the teacher dashboard widgets. Earnings arrive in coins (1 coin = ₹1). */
 
-export const rupees = formatRupees;
+export const rupees = formatCoinRupees;
 
 /** ₹1.2L / ₹45k style, for chart axes where the full figure would not fit. */
-export const rupeesCompact = formatRupeesCompact;
+export const rupeesCompact = (coins: number) => formatRupeesCompact(coins * 100);
 
 /** Percentage change from `previous` to `current`; null when there is nothing to compare against. */
 export function percentChange(current: number, previous: number): number | null {

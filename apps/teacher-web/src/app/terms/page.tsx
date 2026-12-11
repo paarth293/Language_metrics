@@ -56,7 +56,7 @@ export default function TermsPage() {
           <h2 className="font-display text-[20px] font-bold text-text mb-4">7. Contact</h2>
           <p className="text-text-muted leading-relaxed">
             For questions about these terms, contact us at{" "}
-            <a href="mailto:hello@languagemetrics.com" className="text-brand hover:underline">hello@languagemetrics.com</a>.
+            <a href="mailto:hello@languagemetrics.in" className="text-brand hover:underline">hello@languagemetrics.in</a>.
           </p>
         </div>
       </section>

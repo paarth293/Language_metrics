@@ -23,8 +23,8 @@ vi.mock("@/lib/redis-session", () => ({
 
 vi.mock("@/lib/login-lockout", () => ({
   clearFailedLogins: vi.fn(),
-  recordFailedLogin: vi.fn(),
-  loginLockoutSeconds: vi.fn().mockReturnValue(0),
+  releaseLoginAttempt: vi.fn(),
+  reserveLoginAttempt: vi.fn().mockResolvedValue(0),
 }));
 
 describe("POST /api/auth/login cookie attributes", () => {

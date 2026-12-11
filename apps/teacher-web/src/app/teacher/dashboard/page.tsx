@@ -8,14 +8,10 @@ import {
   CalendarDays,
   CircleDollarSign,
   Clock,
-  Inbox,
-  MessageCircle,
   RefreshCw,
   Star,
-  UserRound,
   Users,
   Video,
-  Wallet,
 } from "lucide-react";
 import { viewerTimeZone, zoneTitle } from "@repo/localization";
 import { OtherZoneTime } from "@repo/ui/locale";
@@ -83,15 +79,6 @@ function greeting(hour: number) {
   if (hour < 17) return "Good afternoon";
   return "Good evening";
 }
-
-const QUICK_LINKS = [
-  { label: "Schedule", href: "/teacher/schedule", icon: CalendarDays },
-  { label: "Sessions", href: "/teacher/sessions", icon: Inbox },
-  { label: "Students", href: "/teacher/students", icon: Users },
-  { label: "Messages", href: "/teacher/chat", icon: MessageCircle },
-  { label: "Earnings", href: "/teacher/earnings", icon: Wallet },
-  { label: "Profile", href: "/teacher/profile", icon: UserRound },
-];
 
 export default function TeacherDashboard() {
   const now = useNow();
@@ -164,7 +151,6 @@ export default function TeacherDashboard() {
     return (
       <div className="space-y-5" aria-busy="true" aria-label="Loading dashboard">
         <div className="h-14 w-72 animate-pulse rounded-lg bg-surface-inset" />
-        <div className="h-9 w-full max-w-xl animate-pulse rounded-full bg-surface-inset" />
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="h-[116px] animate-pulse rounded-xl bg-surface-inset lg:col-span-2" />
           <div className="h-[116px] animate-pulse rounded-xl bg-surface-inset" />
@@ -257,20 +243,6 @@ export default function TeacherDashboard() {
           </button>
         </div>
       </div>
-
-      {/* ── Quick links ────────────────────────────────── */}
-      <nav aria-label="Quick links" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {QUICK_LINKS.map(({ label, href, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-border-strong bg-surface px-4 text-[13px] font-medium text-text-muted transition-colors hover:border-brand/50 hover:bg-surface-inset hover:text-text focus-ring md:h-9 md:px-3.5"
-          >
-            <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden />
-            {label}
-          </Link>
-        ))}
-      </nav>
 
       {/* ── Up next + today ────────────────────────────── */}
       <div className="grid gap-5 lg:grid-cols-3">

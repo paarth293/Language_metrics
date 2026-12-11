@@ -45,9 +45,9 @@ export function pickEmail() {
 
 /**
  * Log in once per VU and return the access-token cookie value.
- * Note: login is rate-limited to 10/min per IP (apps/student-web/src/app/api/auth/login/route.ts:22),
- * so from a single load generator only the first logins succeed. Either run setup-time
- * logins (as the scripts here do) or whitelist the generator IP on staging.
+ * Note: login is rate-limited per IP (300/min by default, docs/AUTH_RATE_LIMITS.md).
+ * Log in during setup (as the scripts here do), or raise
+ * RATE_LIMIT_LOGIN_IP_PER_MINUTE on staging.
  */
 export function login(email) {
   const res = http.post(

@@ -70,20 +70,19 @@ export async function GET(request: Request) {
               timeZone: true,
             },
           },
+          // Only what the stats and the join window read. Prisma runs each
+          // relation as its own query and the pool holds one connection, so a
+          // relation the response never uses (the review, before) is a wasted
+          // round trip on every dashboard load. Same as student-web.
           sessions: {
             select: {
               id: true,
               scheduledStart: true,
               scheduledEnd: true,
-              actualStart: true,
               actualEnd: true,
               status: true,
-              recordingUrl: true,
             },
             orderBy: { scheduledStart: "asc" },
-          },
-          review: {
-            select: { rating: true, comment: true },
           },
         },
         orderBy: { createdAt: "desc" },

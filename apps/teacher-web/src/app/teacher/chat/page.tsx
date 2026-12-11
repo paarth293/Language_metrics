@@ -439,9 +439,7 @@ export default function ChatPage() {
                         {formatTime(thread.lastMessageTime)}
                       </span>
                     </div>
-                    <p className="text-xs text-text-muted mt-0.5">
-                      {thread.language}
-                    </p>
+                    {thread.language !== "General" && <p className="mt-0.5 text-xs text-text-muted">{thread.language}</p>}
                     <p className="text-sm text-text-secondary truncate mt-1">
                       {thread.lastMessage}
                     </p>
@@ -482,9 +480,7 @@ export default function ChatPage() {
               <p className="truncate text-sm font-semibold text-text">
                 {selectedThread?.studentName}
               </p>
-              <p className="text-xs text-text-muted">
-                {selectedThread?.language}
-              </p>
+              {selectedThread?.language !== "General" && <p className="text-xs text-text-muted">{selectedThread?.language}</p>}
             </div>
           </div>
 

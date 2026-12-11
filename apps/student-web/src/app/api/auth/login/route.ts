@@ -3,12 +3,15 @@ import type { NextRequest } from "next/server";
 // Forced HMR reload trigger
 
 import { db } from "@/lib/db";
-import bcrypt from "bcryptjs";
+import { verifyPassword } from "@/lib/password";
 import { signAccessToken, signRefreshToken, accessCookieOptions, refreshCookieOptions, ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/tokens";
 import { storeRefreshSession } from "@/lib/redis-session";
-import { rateLimitRedis, exceedsMaxBodySize } from "@/lib/rate-limit";
+import { exceedsMaxBodySize } from "@/lib/rate-limit";
+import { authLimits, authUnavailable, enforceLimits, tooManyRequests } from "@/lib/auth-limits";
+import { AuthStoreUnavailableError } from "@/lib/auth-redis";
+import { clientIp } from "@/lib/client-ip";
 import { validateLoginBody } from "@/lib/validation";
-import { clearFailedLogins, loginLockoutSeconds, recordFailedLogin } from "@/lib/login-lockout";
+import { clearFailedLogins, releaseLoginAttempt, reserveLoginAttempt } from "@/lib/login-lockout";
 import { requestLogger } from "@repo/logger";
 
 /**
@@ -20,11 +23,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Request body too large." }, { status: 413 });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const isLimited = await rateLimitRedis(ip, "login", { windowMs: 60_000, max: 10 });
-  if (isLimited) {
-    return NextResponse.json({ message: "Too many login attempts." }, { status: 429 });
-  }
+  const ip = clientIp(request);
+  const limited = await enforceLimits(
+    [authLimits.loginIp(ip)],
+    "Too many login attempts from this network. Please wait a minute and try again."
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {
@@ -44,12 +48,15 @@ export async function POST(request: NextRequest) {
 
   // Per-email lockout: a per-IP limit alone does not slow distributed
   // credential stuffing against one account (#35).
-  const lockedFor = await loginLockoutSeconds(email);
+  let lockedFor: number;
+  try {
+    lockedFor = await reserveLoginAttempt(email);
+  } catch (error) {
+    if (error instanceof AuthStoreUnavailableError) return authUnavailable();
+    throw error;
+  }
   if (lockedFor > 0) {
-    return NextResponse.json(
-      { message: "Too many failed attempts for this account. Please try again later." },
-      { status: 429, headers: { "Retry-After": String(lockedFor) } }
-    );
+    return tooManyRequests("Too many failed attempts for this account. Please try again later.", lockedFor);
   }
 
   try {
@@ -65,17 +72,16 @@ export async function POST(request: NextRequest) {
     // wrong password — now returns the exact same 401 + generic message, so
     // none of them leak whether the email is registered.
     if (!user || !user.passwordHash || (role && user.role !== role)) {
-      await recordFailedLogin(email);
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
 
-    const isValid = await bcrypt.compare(password, user.passwordHash);
+    const isValid = await verifyPassword(password, user.passwordHash);
     if (!isValid) {
-      await recordFailedLogin(email);
       return NextResponse.json({ message: "Invalid email or password." }, { status: 401 });
     }
 
     if (!user.emailVerified) {
+      await releaseLoginAttempt(email); // the password was right
       return NextResponse.json({ message: "UNVERIFIED_EMAIL" }, { status: 403 });
     }
 
@@ -90,6 +96,7 @@ export async function POST(request: NextRequest) {
     // again. Login is the one place in this flow that already hits the DB
     // before issuing tokens, so it's the right place to enforce this.
     if (user.studentProfile?.status === "SUSPENDED" || user.studentProfile?.status === "BLOCKED") {
+      await releaseLoginAttempt(email);
       return NextResponse.json(
         { message: "This account is suspended. Contact support for assistance." },
         { status: 403 }
@@ -126,6 +133,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (err) {
     requestLogger(request).error("POST /api/auth/login error", { error: err });
+    await releaseLoginAttempt(email); // a server fault is not a wrong password
     return NextResponse.json({ message: "An unexpected error occurred." }, { status: 500 });
   }
 }

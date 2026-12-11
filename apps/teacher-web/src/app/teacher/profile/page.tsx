@@ -337,7 +337,9 @@ export default function TeacherProfileSettings() {
             </div>
             <div>
               <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Experience</dt>
-              <dd className="mt-1 text-[14px] font-medium">{profileExperience}</dd>
+              <dd className="mt-1 text-[14px] font-medium">
+                {profileExperience.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+              </dd>
             </div>
             <div className="col-span-2">
               <dt className="text-[12px] font-semibold uppercase tracking-[0.1em] text-cream/75">Languages</dt>
@@ -357,9 +359,9 @@ export default function TeacherProfileSettings() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* ── LEFT COLUMN ────────────────────────────── */}
-        <div className="lg:col-span-1 space-y-6">
+      {/* Editable fields on the left, status of your account on the right. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
           {/* Bio */}
           <Card>
             <CardHeader className="border-b border-border pb-4">
@@ -421,60 +423,57 @@ export default function TeacherProfileSettings() {
                   </select>
                 )}
               </Field>
-              <Field
-                label={`Hourly rate (${currencySymbol})`}
-                hint={
-                  <div className="mt-2.5 space-y-2 rounded-lg border border-border bg-surface-inset p-3.5 text-[13px]">
-                    <div className="flex justify-between font-medium">
-                      <span className="text-text-muted">Platform fee ({COMMISSION_RATE * 100}%):</span>
-                      <span className="text-alert">-{currencySymbol}{(hourlyRate * COMMISSION_RATE).toFixed(0)}</span>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field
+                  label={`Hourly rate (${currencySymbol})`}
+                  hint={
+                    <div className="mt-1.5 space-y-1 text-[13px] text-text-muted">
+                      <p>
+                        You earn{" "}
+                        <span className="font-bold text-trust">{currencySymbol}{(hourlyRate * (1 - COMMISSION_RATE)).toFixed(0)}/hr</span>
+                      </p>
+                      <RateEquivalent amount={hourlyRate} currency={currency} />
                     </div>
-                    <div className="flex justify-between border-t border-border pt-2 font-bold text-text">
-                      <span>You earn:</span>
-                      <span className="text-trust">{currencySymbol}{(hourlyRate * (1 - COMMISSION_RATE)).toFixed(0)}/hr</span>
+                  }
+                >
+                  {(id) => (
+                    <Input
+                      id={id}
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      value={hourlyRateText}
+                      onChange={(e) => setHourlyRateText(stripLeadingZeros(e.target.value))}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label={`Course rate (${currencySymbol})`}
+                  hint={
+                    <div className="mt-1.5 space-y-1 text-[13px] text-text-muted">
+                      <p>
+                        You earn{" "}
+                        <span className="font-bold text-trust">{currencySymbol}{(courseRate * (1 - COMMISSION_RATE)).toFixed(0)}/course</span>
+                      </p>
+                      <RateEquivalent amount={courseRate} currency={currency} />
                     </div>
-                    <RateEquivalent amount={hourlyRate} currency={currency} />
-                  </div>
-                }
-              >
-                {(id) => (
-                  <Input
-                    id={id}
-                    type="number"
-                    min={0}
-                    placeholder="0"
-                    value={hourlyRateText}
-                    onChange={(e) => setHourlyRateText(stripLeadingZeros(e.target.value))}
-                  />
-                )}
-              </Field>
-              <Field
-                label={`Course rate (${currencySymbol})`}
-                hint={
-                  <div className="mt-2.5 space-y-2 rounded-lg border border-border bg-surface-inset p-3.5 text-[13px]">
-                    <div className="flex justify-between font-medium">
-                      <span className="text-text-muted">Platform fee ({COMMISSION_RATE * 100}%):</span>
-                      <span className="text-alert">-{currencySymbol}{(courseRate * COMMISSION_RATE).toFixed(0)}</span>
-                    </div>
-                    <div className="flex justify-between border-t border-border pt-2 font-bold text-text">
-                      <span>You earn:</span>
-                      <span className="text-trust">{currencySymbol}{(courseRate * (1 - COMMISSION_RATE)).toFixed(0)}/course</span>
-                    </div>
-                    <RateEquivalent amount={courseRate} currency={currency} />
-                  </div>
-                }
-              >
-                {(id) => (
-                  <Input
-                    id={id}
-                    type="number"
-                    min={0}
-                    placeholder="0"
-                    value={courseRateText}
-                    onChange={(e) => setCourseRateText(stripLeadingZeros(e.target.value))}
-                  />
-                )}
-              </Field>
+                  }
+                >
+                  {(id) => (
+                    <Input
+                      id={id}
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      value={courseRateText}
+                      onChange={(e) => setCourseRateText(stripLeadingZeros(e.target.value))}
+                    />
+                  )}
+                </Field>
+              </div>
+              <p className="rounded-lg border border-border bg-surface-inset px-3.5 py-2.5 text-[12px] text-text-muted">
+                Earnings shown are after the {COMMISSION_RATE * 100}% platform fee.
+              </p>
               <div className="space-y-1">
                 <CurrencySelect label="Also show equivalents in" />
                 <RatesNote settles="Students pay in coins (1 coin = ₹1)." />
@@ -506,15 +505,13 @@ export default function TeacherProfileSettings() {
           </Card>
         </div>
 
-        {/* ── RIGHT COLUMN ───────────────────────────── */}
-        <div className="lg:col-span-2 space-y-6">
-
+        <div className="space-y-6">
           {/* Availability lives on its own page: weekly hours, preferences and date changes. */}
           <Card className="h-fit">
             <CardHeader className="border-b border-border pb-4">
               <SectionTitle icon={Clock}>Availability</SectionTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <CardContent className="flex flex-col items-start gap-4 p-5">
               <div className="min-w-0">
                 <p className="text-[14px] font-semibold text-text">
                   {availability.length === 0
@@ -551,7 +548,7 @@ export default function TeacherProfileSettings() {
                     const typeInfo = DOC_TYPE_LABELS[doc.type] || DOC_TYPE_LABELS.OTHER;
                     const statusTone = DOC_STATUS_TONES[doc.status] || "pending";
                     return (
-                      <div key={doc.id} className="flex flex-col gap-4 rounded-lg border border-border bg-surface-inset p-4 sm:flex-row sm:items-center">
+                      <div key={doc.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-inset p-3">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
                           <typeInfo.icon className="h-6 w-6 text-brand" aria-hidden />
                         </div>
@@ -562,7 +559,7 @@ export default function TeacherProfileSettings() {
                             {doc.notes && <span className="mt-0.5 block text-alert">Note: {doc.notes}</span>}
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex items-center justify-between gap-3">
                           <span className="lm-status" data-tone={statusTone}>
                             {doc.status.charAt(0) + doc.status.slice(1).toLowerCase()}
                           </span>

@@ -1,7 +1,7 @@
 // 1. Login — POST /api/auth/login (student-web)
 // Measures bcrypt + Redis session write under load. Expect 429s from one IP:
-// the route allows 10/min per IP. To measure raw capacity, whitelist the
-// generator on staging or run from many IPs (k6 cloud / distributed).
+// the route allows 300/min per IP. To measure raw capacity, raise
+// RATE_LIMIT_LOGIN_IP_PER_MINUTE on staging or run from many IPs.
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { BASE_URL, STUDENT_PASSWORD, pickEmail, standardStages } from "./lib/common.js";

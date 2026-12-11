@@ -159,7 +159,7 @@ export default function Bento() {
                 {WAVE.map((h, i) => (
                   <motion.span
                     key={i}
-                    initial={{ height: 6 }}
+                    initial={{ height: "8%" }}
                     whileInView={{ height: `${h}%` }}
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.025, type: "spring" }}

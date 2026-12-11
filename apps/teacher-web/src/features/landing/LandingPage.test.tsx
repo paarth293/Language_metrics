@@ -16,7 +16,7 @@ import TimezoneBooking from "./components/TimezoneBooking";
 import TeacherEarnings from "./components/TeacherEarnings";
 import { buildLevelTracks } from "./level-tracks";
 import { countryOfFlag } from "./components/Flag";
-import { CANCEL_WINDOW_HOURS, DEMO_CLASS, TEACHER_SHARE_PCT } from "./facts";
+import { CANCEL_WINDOW_HOURS, DEMO_CLASS } from "./facts";
 
 beforeAll(() => {
   // jsdom has neither; framer-motion's in-view and reduced-motion hooks need them.
@@ -152,11 +152,9 @@ describe("TimezoneBooking", () => {
 });
 
 describe("TeacherEarnings", () => {
-  it("applies the platform split to the estimate", () => {
-    render(<TeacherEarnings />);
-    fireEvent.change(screen.getByLabelText("Your hourly rate"), { target: { value: "1000" } });
-    fireEvent.change(screen.getByLabelText("Hours a week"), { target: { value: "12" } });
-    const expected = Math.round((1000 * 12 * (52 / 12) * TEACHER_SHARE_PCT) / 100).toLocaleString("en-IN");
-    expect(screen.getByText(/You take home about/).parentElement?.textContent).toContain(`₹${expected}`);
+  it("invites teachers to apply without disclosing the revenue split", () => {
+    const { container } = render(<TeacherEarnings />);
+    expect(screen.getByRole("link", { name: /Apply to teach/ })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/\d+\s?%|commission|platform fee|take home/i);
   });
 });

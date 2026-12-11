@@ -21,8 +21,10 @@ import { COIN_PACKAGES } from "@repo/api-contracts/coin-packages";
 import { useJsonResource } from "@repo/ui/useResource";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { Button } from "@repo/ui/Button";
+import { Disclosure } from "@repo/ui/Disclosure";
 import { cn } from "@repo/ui/cn";
 import { CurrencySelect, RatesNote, useEstimate } from "@repo/ui/locale";
+import { formatInZone } from "@repo/localization";
 import { useNow } from "@repo/classroom/join-window";
 import { usePortal } from "../config";
 import { clock, coins, dayLabel } from "../format";
@@ -54,6 +56,10 @@ type InvoiceItem = {
 
 type Filter = "all" | "added" | "classes";
 
+/** Long lists open with this many rows; the rest are one click away. */
+const ACTIVITY_PREVIEW = 8;
+const INVOICE_PREVIEW = 4;
+
 const TYPES: Record<string, { label: string; icon: React.ElementType; tone: string; group: Exclude<Filter, "all"> | "other" }> = {
   purchase: { label: "Top-up", icon: Plus, tone: "bg-trust/12 text-trust", group: "added" },
   bonus: { label: "Bonus", icon: Gift, tone: "bg-action/15 text-gold-strong", group: "added" },
@@ -68,6 +74,8 @@ export function WalletScreen() {
   const { fetch } = usePortal();
   const [topUp, setTopUp] = useState<{ open: boolean; choice?: string }>({ open: false });
   const [filter, setFilter] = useState<Filter>("all");
+  const [allActivity, setAllActivity] = useState(false);
+  const [allInvoices, setAllInvoices] = useState(false);
 
   // Balances are money, so the freshness window is short — but a revisit
   // paints the cached balance instead of a spinner.
@@ -111,14 +119,14 @@ export function WalletScreen() {
   const balanceEstimate = useEstimate(data ? data.balance * 100 : null);
   const groups = useMemo(() => {
     const out: { label: string; items: Transaction[] }[] = [];
-    for (const t of shown) {
-      const label = dayLabel(new Date(t.createdAt), now);
+    for (const t of allActivity ? shown : shown.slice(0, ACTIVITY_PREVIEW)) {
+      const label = formatInZone(t.createdAt, { month: "long", year: "numeric" });
       const last = out[out.length - 1];
       if (last?.label === label) last.items.push(t);
       else out.push({ label, items: [t] });
     }
     return out;
-  }, [shown, now]);
+  }, [shown, allActivity]);
 
   if (isLoading) {
     return (
@@ -231,9 +239,8 @@ export function WalletScreen() {
 
       {/* How it works */}
       <Rise>
-        <Panel className="p-5">
-          <h2 className="text-[14px] font-bold text-text">How paying for a class works</h2>
-          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+        <Disclosure title="How paying for a class works" meta="Held when you book, charged for minutes taught, the rest returned" icon={ShieldCheck}>
+          <ol className="grid gap-4 sm:grid-cols-3">
             {[
               { title: "Coins are held", body: "Booking holds the class price from your balance, so the time is guaranteed." },
               { title: "You pay for minutes taught", body: "After class you are charged only for the minutes you were actually taught." },
@@ -248,7 +255,7 @@ export function WalletScreen() {
               </li>
             ))}
           </ol>
-        </Panel>
+        </Disclosure>
       </Rise>
 
       {/* Activity */}
@@ -285,16 +292,21 @@ export function WalletScreen() {
                   }
                 />
               ) : (
-                groups.map((g) => (
-                  <div key={g.label} className="mt-2">
-                    <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.12em] text-text-subtle">{g.label}</p>
-                    <ul>
-                      {g.items.map((t) => (
-                        <Row key={t.id} t={t} />
-                      ))}
-                    </ul>
-                  </div>
-                ))
+                <>
+                  {groups.map((g) => (
+                    <div key={g.label} className="mt-2">
+                      <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.12em] text-text-subtle">{g.label}</p>
+                      <ul className="divide-y divide-border/60">
+                        {g.items.map((t) => (
+                          <Row key={t.id} t={t} now={now} />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                  {shown.length > ACTIVITY_PREVIEW && (
+                    <ShowAll open={allActivity} total={shown.length} noun="transactions" onToggle={() => setAllActivity((v) => !v)} />
+                  )}
+                </>
               )}
             </motion.div>
           </AnimatePresence>
@@ -318,7 +330,7 @@ export function WalletScreen() {
             </div>
           ) : (
             <ul className="divide-y divide-border/50 px-2 pb-3">
-              {invoices.map((inv) => (
+              {(allInvoices ? invoices : invoices.slice(0, INVOICE_PREVIEW)).map((inv) => (
                 <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-surface-inset/50">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-semibold text-text">
@@ -344,6 +356,11 @@ export function WalletScreen() {
                   </div>
                 </li>
               ))}
+              {invoices.length > INVOICE_PREVIEW && (
+                <li>
+                  <ShowAll open={allInvoices} total={invoices.length} noun="invoices" onToggle={() => setAllInvoices((v) => !v)} />
+                </li>
+              )}
             </ul>
           )}
         </Panel>
@@ -368,7 +385,22 @@ function PackEstimate({ inr }: { inr: number }) {
   return estimate ? <span className="text-[11px] tabular-nums text-text-subtle">{estimate}</span> : null;
 }
 
-function Row({ t }: { t: Transaction }) {
+function ShowAll({ open, total, noun, onToggle }: { open: boolean; total: number; noun: string; onToggle: () => void }) {
+  return (
+    <div className="pt-2 text-center">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="rounded-lg px-3 py-2 text-[13px] font-semibold text-brand transition-colors hover:bg-brand/10 focus-ring"
+      >
+        {open ? "Show fewer" : `Show all ${total} ${noun}`}
+      </button>
+    </div>
+  );
+}
+
+function Row({ t, now }: { t: Transaction; now: number }) {
   const meta = TYPES[t.type] ?? TYPES.adjustment!;
   const positive = t.amount > 0;
   return (
@@ -379,7 +411,7 @@ function Row({ t }: { t: Transaction }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold text-text">{t.description || meta.label}</p>
         <p className="text-[12px] text-text-subtle">
-          {meta.label} · {clock(new Date(t.createdAt))}
+          {meta.label} · {dayLabel(new Date(t.createdAt), now)}, {clock(new Date(t.createdAt))}
         </p>
       </div>
       {t.amount === 0 ? (
