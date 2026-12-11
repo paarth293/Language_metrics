@@ -100,6 +100,9 @@ scratch/
 .admin-auth.json
 .student-auth.json
 
+# Load test input written by tests/load/seed-registration-proofs.mjs: holds one-time tokens
+tests/load/proofs.local.json
+
 # Local staging stack: generated staging-only keys
 tooling/staging/.secrets.json
 

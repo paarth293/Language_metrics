@@ -8,7 +8,8 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
 } from "@/lib/tokens";
 import { rotateRefreshSession } from "@/lib/redis-session";
-import { rateLimitRedis } from "@/lib/rate-limit";
+import { authLimits, enforceLimits } from "@/lib/auth-limits";
+import { clientIp } from "@/lib/client-ip";
 import {
   RefreshTokenRequestSchema,
   MobileTokenResponseSchema,
@@ -22,11 +23,12 @@ import { requestLogger } from "@repo/logger";
  * Atomically rotates the refresh token session and issues a fresh Bearer access token.
  */
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const isLimited = await rateLimitRedis(ip, "mobile-refresh", { windowMs: 60_000, max: 30 });
-  if (isLimited) {
-    return NextResponse.json({ message: "Too many refresh attempts. Please slow down." }, { status: 429 });
-  }
+  const ip = clientIp(request);
+  const limited = await enforceLimits(
+    [authLimits.tokenRefreshIp(ip)],
+    "Too many refresh attempts. Please slow down."
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {

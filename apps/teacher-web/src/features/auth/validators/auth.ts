@@ -26,10 +26,17 @@ const nameSchema = z
     "Name may only contain letters, spaces, hyphens, and apostrophes."
   );
 
+/**
+ * The longest address that can exist (RFC 5321). Rate limits and lockouts are
+ * keyed by email, so every route must refuse anything longer before using it.
+ */
+export const MAX_EMAIL_LENGTH = 254;
+
 export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
+  .max(MAX_EMAIL_LENGTH, "Please enter a valid email address.")
   .email("Please enter a valid email address.");
 
 // passwordSchema is NOT exported directly — importers use PASSWORD_RULES for

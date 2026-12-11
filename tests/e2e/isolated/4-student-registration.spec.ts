@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 /**
- * Student registration in a real browser: create account, confirm the
- * registration code, confirm the email, and land signed in.
+ * Student registration in a real browser: fill in the form, confirm the
+ * emailed code, and land signed in.
  *
  * Runs against an ISOLATED stack. No email provider is configured there, so
  * the development mailer writes each code to the server's output; this spec
@@ -95,38 +95,16 @@ test.describe("student registration", () => {
     expect(me.user).toMatchObject({ email, role: "STUDENT" });
   });
 
-  test("an account whose email is not yet confirmed must confirm it: a wrong code is refused, the right code signs in", async ({ page, context }) => {
+  test("without a verified email no account is created and nobody is signed in", async ({ context }) => {
     const other = `unverified.${Date.now()}@example.test`;
-    const created = await context.request.post(`${BASE}/api/auth/register/student`, {
-      data: { name: "Una Verified", email: other, password: PASSWORD, dateOfBirth: "1998-05-14", languageToLearn: "Spanish", proficiencyLevel: "A1" },
-      timeout: 180_000,
-    });
-    expect(created.status()).toBe(201);
-    expect((await created.json()).requiresVerification).toBe(true);
+    const details = { name: "Una Verified", email: other, password: PASSWORD, dateOfBirth: "1998-05-14", languageToLearn: "Spanish", proficiencyLevel: "A1" };
 
-    const code = await waitForCode(other, 1);
-    await page.goto(`${BASE}/verify-email?email=${encodeURIComponent(other)}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    await expect(page.locator("body")).toContainText(other, { timeout: 120_000 });
-    const input = page.locator('input[placeholder="000000"]');
-    await input.waitFor({ timeout: 120_000 });
-    // Clicking before React has attached to the form would submit it natively,
-    // which reloads the page without its ?email= and sends the visitor to log in.
-    await page.waitForFunction(
-      () => Object.keys(document.querySelector('input[placeholder="000000"]') ?? {}).some((k) => k.startsWith("__reactProps")),
-      undefined,
-      { timeout: 60_000 }
-    );
-    await input.fill(code[0] === "0" ? "111111" : "000000");
-    await page.getByRole("button", { name: "Verify Email" }).click();
-    await expect(page.locator("body")).toContainText(/invalid|incorrect|expired|wrong/i, { timeout: 30_000 });
-    await expect(page).toHaveURL(/\/verify-email/);
-
-    // The page may already have asked for a fresh code on arrival, so use the newest one.
-    const newest = codesFor(other).at(-1)!;
-    await input.fill(newest);
-    await page.getByRole("button", { name: "Verify Email" }).click();
-    await expect(page).not.toHaveURL(/\/verify-email|\/register/, { timeout: 120_000 });
-    const me = await (await page.request.get(`${BASE}/api/auth/me`)).json();
-    expect(me.user).toMatchObject({ email: other, role: "STUDENT" });
+    for (const data of [details, { ...details, verificationToken: "made-up-token-made-up-token" }]) {
+      const res = await context.request.post(`${BASE}/api/auth/register/student`, { data, timeout: 180_000 });
+      expect(res.status()).toBe(403);
+      expect((await res.json()).code).toBe("EMAIL_VERIFICATION_REQUIRED");
+    }
+    expect((await context.request.get(`${BASE}/api/auth/me`, { timeout: 120_000 })).ok()).toBe(false);
+    expect((await (await context.request.get(`${BASE}/api/auth/check-email?email=${encodeURIComponent(other)}`)).json()).available).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import { POST as registerStudentHandler } from "@/app/api/auth/register/student/
 import { POST as registerTeacherHandler } from "@/app/api/auth/register/teacher/route";
 import { GET as checkEmailHandler } from "@/app/api/auth/check-email/route";
 import { NextRequest } from "next/server";
+import { exchangeCodeForProof, saveRegistrationCode } from "@/lib/registration-verification";
 
 // Mock dependencies
 vi.mock("@/lib/db", () => ({
@@ -35,13 +36,6 @@ vi.mock("@/lib/redis-client", () => ({
   getRedisClient: vi.fn().mockReturnValue(null),
 }));
 
-vi.mock("@/lib/memory-otp-store", () => ({
-  memoryOtpStore: {
-    setHash: vi.fn(),
-    isVerified: vi.fn().mockReturnValue(true),
-  },
-}));
-
 vi.mock("@/lib/tokens", () => ({
   signAccessToken: vi.fn().mockResolvedValue("mock-access-token"),
   signRefreshToken: vi.fn().mockResolvedValue("mock-refresh-token"),
@@ -52,6 +46,15 @@ vi.mock("@/lib/tokens", () => ({
 vi.mock("@/lib/redis-session", () => ({
   storeRefreshSession: vi.fn().mockResolvedValue(undefined),
 }));
+
+/** What consuming a valid proof token yields. */
+const proofFor = (email: string) => ({ email, restore: async () => {} });
+
+/** A real one-time token, as the verify endpoint would hand out. */
+async function tokenFor(email: string) {
+  await saveRegistrationCode(email, "stored-hash");
+  return (await exchangeCodeForProof(email, "stored-hash"))!;
+}
 
 describe("Duplicate Email Validation & Concurrency Safety", () => {
   beforeEach(() => {
@@ -90,7 +93,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
         studentProfile: { name: "Alex Doe" },
       } as never);
 
-      const result = await AuthService.registerStudent(validStudentInput, true);
+      const result = await AuthService.registerStudent(validStudentInput, proofFor("student@example.com"));
       expect(result).not.toBeNull();
       expect(result?.user.email).toBe("student@example.com");
       expect(db.user.create).toHaveBeenCalledTimes(1);
@@ -105,7 +108,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       } as never);
       vi.mocked(db.adminUser.findUnique).mockResolvedValueOnce(null);
 
-      const result = await AuthService.registerStudent(validStudentInput, true);
+      const result = await AuthService.registerStudent(validStudentInput, proofFor("student@example.com"));
       expect(result).toBeNull();
       expect(db.user.create).not.toHaveBeenCalled();
     });
@@ -125,7 +128,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
         email: "   STUDENT@EXAMPLE.COM   ",
       };
 
-      const result = await AuthService.registerStudent(inputWithSpacesAndCaps, true);
+      const result = await AuthService.registerStudent(inputWithSpacesAndCaps, proofFor("student@example.com"));
       expect(result).not.toBeNull();
       expect(db.user.findUnique).toHaveBeenCalledWith({
         where: { email: "student@example.com" },
@@ -150,7 +153,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       (p2002Error as unknown as { code: string }).code = "P2002";
       vi.mocked(db.user.create).mockRejectedValueOnce(p2002Error);
 
-      const result = await AuthService.registerStudent(validStudentInput, true);
+      const result = await AuthService.registerStudent(validStudentInput, proofFor("student@example.com"));
       // Must not throw an unhandled exception or leak DB internals; returns null
       expect(result).toBeNull();
     });
@@ -159,7 +162,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       vi.mocked(db.user.findUnique).mockResolvedValueOnce(null);
       vi.mocked(db.adminUser.findUnique).mockResolvedValueOnce({ userId: "admin-id" } as never);
 
-      const result = await AuthService.registerStudent(validStudentInput, true);
+      const result = await AuthService.registerStudent(validStudentInput, proofFor("student@example.com"));
       expect(result).toBeNull();
       expect(db.user.create).not.toHaveBeenCalled();
     });
@@ -176,7 +179,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
         teacherProfile: { name: "Professor Smith" },
       } as never);
 
-      const result = await AuthService.registerTeacher(validTeacherInput, true);
+      const result = await AuthService.registerTeacher(validTeacherInput, proofFor("teacher@example.com"));
       expect(result).not.toBeNull();
       expect(result?.user.email).toBe("teacher@example.com");
       expect(db.user.create).toHaveBeenCalledTimes(1);
@@ -191,7 +194,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       } as never);
       vi.mocked(db.adminUser.findUnique).mockResolvedValueOnce(null);
 
-      const result = await AuthService.registerTeacher(validTeacherInput, true);
+      const result = await AuthService.registerTeacher(validTeacherInput, proofFor("teacher@example.com"));
       expect(result).toBeNull();
       expect(db.user.create).not.toHaveBeenCalled();
     });
@@ -204,7 +207,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       (p2002Error as unknown as { code: string }).code = "P2002";
       vi.mocked(db.user.create).mockRejectedValueOnce(p2002Error);
 
-      const result = await AuthService.registerTeacher(validTeacherInput, true);
+      const result = await AuthService.registerTeacher(validTeacherInput, proofFor("teacher@example.com"));
       expect(result).toBeNull();
     });
   });
@@ -274,7 +277,6 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
         role: "STUDENT",
         passwordHash: "hash",
       } as never);
-      vi.mocked(db.adminUser.findUnique).mockResolvedValueOnce(null);
 
       const req = new NextRequest("http://localhost/api/auth/register/student", {
         method: "POST",
@@ -293,6 +295,7 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
     });
 
     it("handles concurrency P2002 race condition by returning safe 409 EMAIL_ALREADY_EXISTS response", async () => {
+      const verificationToken = await tokenFor(validStudentInput.email);
       vi.mocked(db.user.findUnique).mockResolvedValueOnce(null);
       vi.mocked(db.adminUser.findUnique).mockResolvedValueOnce(null);
 
@@ -303,11 +306,12 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
       const req = new NextRequest("http://localhost/api/auth/register/student", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validStudentInput),
+        body: JSON.stringify({ ...validStudentInput, verificationToken }),
       });
 
       const res = await registerStudentHandler(req);
       expect(res.status).toBe(409);
+      expect(db.user.create).toHaveBeenCalledTimes(1);
 
       const body = await res.json();
       expect(body.code).toBe("EMAIL_ALREADY_EXISTS");
@@ -325,7 +329,6 @@ describe("Duplicate Email Validation & Concurrency Safety", () => {
         role: "TEACHER",
         passwordHash: "hash",
       } as never);
-      vi.mocked(db.adminUser.findUnique).mockResolvedValueOnce(null);
 
       const req = new NextRequest("http://localhost/api/auth/register/teacher", {
         method: "POST",

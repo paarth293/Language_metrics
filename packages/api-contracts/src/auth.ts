@@ -4,7 +4,8 @@ export const UserRoleSchema = z.enum(["STUDENT", "TEACHER", "ADMIN"]);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
 export const MobileLoginRequestSchema = z.object({
-  email: z.string().email(),
+  // 254 is the longest address that can exist; the login lockout is keyed by it.
+  email: z.string().max(254).email(),
   password: z.string().min(8),
   deviceId: z.string().optional(),
   deviceName: z.string().optional(),

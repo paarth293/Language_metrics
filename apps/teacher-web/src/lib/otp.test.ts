@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import bcrypt from "bcryptjs";
 import { generateOtp, hashOtp, compareOtp } from "./otp";
 
 describe("OTP Utilities", () => {
@@ -30,58 +31,67 @@ describe("OTP Utilities", () => {
     });
   });
 
+  const CONTEXT = "registration:a@example.test";
+
   describe("hashOtp", () => {
-    it("should return a bcrypt hash string", async () => {
-      const hash = await hashOtp("123456");
-      expect(typeof hash).toBe("string");
-      // bcrypt hashes start with $2a$ or $2b$
-      expect(hash).toMatch(/^\$2[aby]\$/);
+    it("returns an HMAC, not the code", async () => {
+      const hash = await hashOtp("123456", CONTEXT);
+      expect(hash).toMatch(/^h1:[0-9a-f]{64}$/);
+      expect(hash).not.toContain("123456");
     });
 
     it("should produce different hashes for different OTPs", async () => {
-      const hash1 = await hashOtp("123456");
-      const hash2 = await hashOtp("654321");
-      expect(hash1).not.toBe(hash2);
+      expect(await hashOtp("123456", CONTEXT)).not.toBe(await hashOtp("654321", CONTEXT));
     });
 
-    it("should produce different hashes for the same OTP (salt variation)", async () => {
-      const hash1 = await hashOtp("123456");
-      const hash2 = await hashOtp("123456");
-      // bcrypt uses random salt, so same input → different hash
-      expect(hash1).not.toBe(hash2);
+    it("binds the hash to its purpose and owner", async () => {
+      const hash = await hashOtp("123456", CONTEXT);
+      expect(await compareOtp("123456", hash, "registration:b@example.test")).toBe(false);
+      expect(await compareOtp("123456", hash, "password-reset:a@example.test")).toBe(false);
+    });
+
+    it("depends on the server secret", async () => {
+      vi.stubEnv("OTP_HMAC_SECRET", "first-secret");
+      const first = await hashOtp("123456", CONTEXT);
+      vi.stubEnv("OTP_HMAC_SECRET", "second-secret");
+      expect(await hashOtp("123456", CONTEXT)).not.toBe(first);
+      expect(await compareOtp("123456", first, CONTEXT)).toBe(false);
+      vi.unstubAllEnvs();
     });
   });
 
   describe("compareOtp", () => {
     it("should return true for a correct OTP", async () => {
-      const otp = "567890";
-      const hash = await hashOtp(otp);
-      const result = await compareOtp(otp, hash);
-      expect(result).toBe(true);
+      const hash = await hashOtp("567890", CONTEXT);
+      expect(await compareOtp("567890", hash, CONTEXT)).toBe(true);
     });
 
     it("should return false for an incorrect OTP", async () => {
-      const hash = await hashOtp("123456");
-      const result = await compareOtp("000000", hash);
-      expect(result).toBe(false);
+      const hash = await hashOtp("123456", CONTEXT);
+      expect(await compareOtp("000000", hash, CONTEXT)).toBe(false);
     });
 
     it("should return false for empty OTP against a valid hash", async () => {
-      const hash = await hashOtp("123456");
-      const result = await compareOtp("", hash);
-      expect(result).toBe(false);
+      const hash = await hashOtp("123456", CONTEXT);
+      expect(await compareOtp("", hash, CONTEXT)).toBe(false);
+    });
+
+    it("still accepts a bcrypt hash issued before the change", async () => {
+      const legacy = await bcrypt.hash("123456", 4);
+      expect(await compareOtp("123456", legacy, CONTEXT)).toBe(true);
+      expect(await compareOtp("000000", legacy, CONTEXT)).toBe(false);
     });
 
     it("should work with generated OTPs end-to-end", async () => {
       const otp = generateOtp();
-      const hash = await hashOtp(otp);
+      const hash = await hashOtp(otp, CONTEXT);
 
       // Correct OTP matches
-      expect(await compareOtp(otp, hash)).toBe(true);
+      expect(await compareOtp(otp, hash, CONTEXT)).toBe(true);
 
       // Wrong OTP does not match
       const wrongOtp = otp === "123456" ? "654321" : "123456";
-      expect(await compareOtp(wrongOtp, hash)).toBe(false);
+      expect(await compareOtp(wrongOtp, hash, CONTEXT)).toBe(false);
     });
   });
 });
