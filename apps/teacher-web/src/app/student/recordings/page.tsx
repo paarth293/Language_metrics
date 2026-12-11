@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInZone } from "@repo/localization";
 import Image from "next/image";
 import { openCashfreeCheckout, type CashfreeMode } from "@repo/ui/cashfree";
 
@@ -86,11 +87,7 @@ export default function RecordingsPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
+    return formatInZone(dateStr, { month: "short", day: "numeric", year: "numeric" }, "en-US");
   };
 
   const formatDuration = (seconds: number) => {
