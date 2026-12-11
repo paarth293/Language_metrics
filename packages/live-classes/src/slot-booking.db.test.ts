@@ -473,6 +473,59 @@ describe.skipIf(!url)("slot booking on a real database", () => {
     });
   });
 
+  describe("time zones and display currency on the real booking path", () => {
+    async function bookAcrossZones() {
+      const { teacherId, rateId } = await seedTeacher({ timeZone: "America/New_York" });
+      const student = await seedStudent();
+      await svc.updateDisplayPreferences(student, "STUDENT", { timeZone: "Asia/Kolkata", currency: "USD" });
+      const slots = (await slotsFor(teacherId, rateId, tomorrow(), "Asia/Kolkata")).slots;
+      const slot = slots[3]!;
+      const done = await svc.confirmReservation({ studentId: student, reservationId: (await reserve(student, teacherId, rateId, slot.startAt)).id });
+      return { teacherId, rateId, student, slots, slot, sessionId: done.reservation.sessionId! };
+    }
+    const messageFor = async (userId: string, title: string) =>
+      (await db.notification.findFirstOrThrow({ where: { userId, title }, orderBy: { createdAt: "desc" } })).message;
+
+    it("stores the chosen instant, charges coins, and tells each side the time in their own zone", async () => {
+      const { teacherId, student, slot, sessionId } = await bookAcrossZones();
+
+      expect((await db.classSession.findUniqueOrThrow({ where: { id: sessionId } })).scheduledStart.toISOString()).toBe(slot.startAt);
+      // A display currency changes nothing about the money: ₹500 is 500 coins.
+      expect((await getCoinBalance(student)).balance).toBe(4500);
+      expect(await messageFor(student, "Class confirmed")).toContain("Asia/Kolkata (GMT+5:30)");
+      expect(await messageFor(teacherId, "New class booked")).toContain("America/New York (GMT-");
+    });
+
+    it("writes both times of a reschedule in the teacher's zone", async () => {
+      const { teacherId, student, slots, sessionId } = await bookAcrossZones();
+      await svc.rescheduleClass({ studentId: student, sessionId, newStart: new Date(slots[4]!.startAt) });
+      const message = await messageFor(teacherId, "Class rescheduled");
+      expect(message.match(/America\/New York/g)).toHaveLength(2);
+    });
+
+    it("keeps a booked class at the same instant when the teacher changes zone", async () => {
+      const { teacherId, slot, sessionId } = await bookAcrossZones();
+
+      const saved = await svc.updateDisplayPreferences(teacherId, "TEACHER", { timeZone: "Europe/London", timeZoneSource: "manual" });
+
+      expect(saved).toMatchObject({ timeZone: "Europe/London", timeZoneIsManual: true });
+      expect((await db.classSession.findUniqueOrThrow({ where: { id: sessionId } })).scheduledStart.toISOString()).toBe(slot.startAt);
+    });
+
+    it("persists preferences and leaves a chosen zone alone when another is detected", async () => {
+      const student = await seedStudent(0);
+      await svc.updateDisplayPreferences(student, "STUDENT", { timeZone: "Asia/Dubai", currency: "AED" });
+      await svc.updateDisplayPreferences(student, "STUDENT", { timeZone: "Europe/London", timeZoneSource: "detected" });
+
+      expect(await svc.getDisplayPreferences(student, "STUDENT")).toMatchObject({
+        timeZone: "Asia/Dubai",
+        timeZoneIsManual: true,
+        currency: "AED",
+        currencyIsChosen: true,
+      });
+    });
+  });
+
   describe("teacher preferences are honoured by the real booking path", () => {
     it("the daily cap stops further bookings that day", async () => {
       const { teacherId, rateId } = await seedTeacher({ prefs: { maxBookingsPerDay: 1 } });
