@@ -1,5 +1,6 @@
 "use client";
 
+import { dayOffsetInZone } from "@repo/localization";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, Calendar, CheckCheck, CreditCard, Inbox, MessageSquare, Settings, Shield, X } from "lucide-react";
@@ -28,11 +29,7 @@ const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
 };
 
 function groupOf(iso: string) {
-  const d = new Date(iso);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const diff = start.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round(diff / 86_400_000);
+  const days = dayOffsetInZone(new Date(), iso);
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return "This week";
