@@ -2,6 +2,7 @@
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PortalProvider } from "@repo/student-portal";
+import { LocaleProvider, ZoneBoundary } from "@repo/ui/locale";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import {
   LayoutDashboard,
@@ -37,8 +38,12 @@ export default function AuthenticatedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AppShell navItems={studentNavItems}>
-      <PortalProvider basePath="" fetchImpl={portalFetch} reschedule>{children}</PortalProvider>
-    </AppShell>
+    <LocaleProvider endpoint="/api/students/preferences" fetchImpl={portalFetch}>
+      <AppShell navItems={studentNavItems}>
+        <PortalProvider basePath="" fetchImpl={portalFetch} reschedule>
+          <ZoneBoundary>{children}</ZoneBoundary>
+        </PortalProvider>
+      </AppShell>
+    </LocaleProvider>
   );
 }
