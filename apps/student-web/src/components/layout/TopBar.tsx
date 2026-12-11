@@ -7,6 +7,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { NotificationsPanel } from "@repo/student-portal";
+import { PreferencesMenu } from "@repo/ui/locale";
 import type { NavItem } from "./AppShell";
 
 import {
@@ -157,6 +158,8 @@ export function TopBar({ onMenuClick, user, navItems, unreadCount: initialUnread
         >
           <ThemeIcon className="h-[17px] w-[17px]" strokeWidth={1.8} />
         </button>
+
+        <PreferencesMenu />
 
         {/* Opens over the current page instead of navigating away from it. */}
         <button
