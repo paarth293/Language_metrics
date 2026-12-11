@@ -18,6 +18,7 @@ import {
   suggestCurrencyFromLocale,
   viewerTimeZone,
   wallClock,
+  zoneOffsetLabel,
   zonedDate,
   zonedToUtc,
   type DisplayPreferences,
@@ -114,6 +115,12 @@ describe("formatting", () => {
     expect(text).toContain("America/New York (GMT-5)");
     expect(text).toMatch(/9:00\s?am/i);
     expect(formatDateTimeWithZone("2026-12-14T14:00:00Z", "Asia/Calcutta")).toContain("Asia/Kolkata (GMT+5:30)");
+  });
+
+  it("writes a zero offset the same way on every Node version", () => {
+    expect(zoneOffsetLabel("Europe/London", "2026-12-14T14:00:00Z")).toBe("GMT");
+    expect(zoneOffsetLabel("UTC", "2026-12-14T14:00:00Z")).toBe("GMT");
+    expect(zoneOffsetLabel("Europe/London", "2026-07-14T14:00:00Z")).toBe("GMT+1");
   });
 
   it("uses the chosen zone, and ignores an invalid one", () => {
