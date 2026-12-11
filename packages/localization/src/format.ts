@@ -38,7 +38,8 @@ export function zoneOffsetLabel(timeZone: string, at: Instant = new Date()): str
   const part = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" })
     .formatToParts(asDate(at))
     .find((p) => p.type === "timeZoneName")?.value;
-  return part ?? "GMT";
+  // A zero offset is "GMT+0" on Node 22 and "GMT" on newer releases.
+  return !part || part === "GMT+0" ? "GMT" : part;
 }
 
 /** Names the browser still reports under their old spelling. */
