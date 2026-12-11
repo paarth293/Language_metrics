@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Bell, Calendar, Check, CreditCard, MessageSquare, Settings, Shield } from "lucide-react";
+import { dayOffsetInZone, formatInZone } from "@repo/localization";
 import { cn } from "./cn";
 import { SelectMenu } from "./SelectMenu";
 
@@ -26,8 +27,8 @@ const GROUPS = ["Today", "Yesterday", "This week", "Earlier"] as const;
 const PAGE = 15;
 
 function groupOf(iso: string): (typeof GROUPS)[number] {
-  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((day(new Date()) - day(new Date(iso))) / 86_400_000);
+  // Calendar days in the viewer's zone, so last night reads as yesterday.
+  const days = dayOffsetInZone(new Date(), iso);
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return "This week";
@@ -42,7 +43,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+  return formatInZone(iso, { month: "short", day: "numeric" }, "en-IN");
 }
 
 /**
