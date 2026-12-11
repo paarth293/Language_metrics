@@ -30,7 +30,7 @@ import {
   validateWeeklySchedule,
   toDateException,
 } from "./schedule-validation";
-import { localDateKey, resolveTeacherTimeZone } from "./time-zone";
+import { localDateKey, resolveTeacherTimeZone, sameTimeZone } from "./time-zone";
 
 export class ScheduleValidationError extends Error {
   constructor(readonly errors: string[]) {
@@ -217,6 +217,45 @@ export async function saveWeeklyAvailability(
         await tx.availabilitySlot.createMany({ data: parsed.data.map((s) => ({ teacherId: input.teacherId, ...s })) });
       }
       return { weekly: parsed.data, timeZone, acknowledged: toConflictViews(stranded) };
+    },
+    { timeout: 15_000 }
+  );
+}
+
+/**
+ * Change only the zone. The weekly hours keep their wall-clock values, so every
+ * open slot moves; booked classes keep their instants. Like any other schedule
+ * change, one that would leave a booked class outside the hours needs the
+ * teacher's acknowledgement.
+ */
+export async function saveTeacherTimeZone(
+  input: { teacherId: string; timeZone: unknown; manual: boolean; acknowledgeConflicts?: boolean },
+  now: Date = new Date()
+): Promise<{ timeZone: string; acknowledged: ConflictingClass[] }> {
+  const parsed = validateTimeZone(input.timeZone);
+  if (!parsed.ok) throw new ScheduleValidationError(parsed.errors);
+  const timeZone = parsed.data;
+
+  return db.$transaction(
+    async (tx) => {
+      await lockTeacherCalendar(tx, input.teacherId);
+      const current = await currentSchedule(tx, input.teacherId, now);
+      let stranded: Awaited<ReturnType<typeof upcomingClasses>> = [];
+      if (!sameTimeZone(current.timeZone, timeZone)) {
+        const classes = await upcomingClasses(tx, input.teacherId, now);
+        const already = new Set(findScheduleConflicts(classes, current.weekly, current.exceptions, current.timeZone).map((c) => c.id));
+        stranded = findScheduleConflicts(classes, current.weekly, current.exceptions, timeZone).filter((c) => !already.has(c.id));
+        // With no weekly hours there is nothing for a class to fall outside of.
+        if (current.weekly.length === 0) stranded = [];
+      }
+      if (stranded.length > 0 && !input.acknowledgeConflicts) {
+        throw new ScheduleConflictError(toConflictViews(stranded));
+      }
+      await tx.teacherProfile.update({
+        where: { userId: input.teacherId },
+        data: { timeZone, timeZoneIsManual: input.manual },
+      });
+      return { timeZone, acknowledged: toConflictViews(stranded) };
     },
     { timeout: 15_000 }
   );
