@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInZone, viewerTimeZone, zoneOffsetLabel } from "@repo/localization";
+import { OtherZoneTime } from "@repo/ui/locale";
 import React from "react";
 import Link from "next/link";
 import { BookOpen, Video, Clock, CheckCircle2, XCircle, AlertCircle, Calendar } from "lucide-react";
@@ -24,6 +26,7 @@ type Booking = {
     name: string;
     avatarUrl: string | null;
     proficiencyLevel: string;
+    timeZone?: string | null;
   };
   nextSession: {
     id: string;
@@ -209,25 +212,15 @@ export default function TeacherSessions() {
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5" />
                           {session
-                            ? new Date(session.scheduledStart).toLocaleDateString("en-US", {
-                                weekday: "short",
-                                month: "short",
-                                day: "numeric",
-                              })
+                            ? formatInZone(session.scheduledStart, { weekday: "short", month: "short", day: "numeric" }, "en-US")
                             : "No session scheduled"}
                         </span>
                         {session && (
                           <span className="flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5" />
-                            {new Date(session.scheduledStart).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}{" "}
-                            –{" "}
-                            {new Date(session.scheduledEnd).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
+                            {formatInZone(session.scheduledStart, { hour: "2-digit", minute: "2-digit" }, [])} –{" "}
+                            {formatInZone(session.scheduledEnd, { hour: "2-digit", minute: "2-digit" }, [])}{" "}
+                            {zoneOffsetLabel(viewerTimeZone(), session.scheduledStart)}
                             <span className="text-text-subtle">
                               {" "}
                               · {Math.round((Date.parse(session.scheduledEnd) - Date.parse(session.scheduledStart)) / 60_000)} min
@@ -235,6 +228,9 @@ export default function TeacherSessions() {
                           </span>
                         )}
                       </div>
+                      {session && (
+                        <OtherZoneTime at={session.scheduledStart} timeZone={booking.student.timeZone} who="student" className="mt-1" />
+                      )}
                     </div>
                   </div>
 
@@ -258,9 +254,11 @@ export default function TeacherSessions() {
                         <Clock className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           Opens{" "}
-                          {new Date(
-                            session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * 60_000
-                          ).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                          {formatInZone(
+                            session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * 60_000,
+                            { weekday: "short", hour: "numeric", minute: "2-digit" },
+                            []
+                          )}
                         </span>
                       </div>
                     ) : (
