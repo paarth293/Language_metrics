@@ -28,6 +28,9 @@ import {
 } from "lucide-react";
 import { cn } from "../cn";
 import { Button } from "../Button";
+import { useLocalePreferences } from "../locale/LocaleProvider";
+import { OtherZoneTime } from "../locale/OtherZoneTime";
+import { CurrencySelect, Price, RatesNote } from "../locale/Price";
 import {
   addMonths,
   countdown,
@@ -103,15 +106,9 @@ interface ApiError {
 const SLOT_GONE = "This slot is no longer available. Please select another time.";
 const NO_SLOTS = "No available slots for this date. Please select another date.";
 
-function useStudentZone(): string {
-  return React.useMemo(() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    } catch {
-      return "UTC";
-    }
-  }, []);
-}
+// One function for every render: the loading effect re-runs whenever it changes,
+// so a default created inline would refetch in an endless loop.
+const defaultFetch: typeof fetch = (input, init) => fetch(input, { credentials: "include", ...init });
 
 /** GET a JSON resource; a response for a URL the caller has moved off never lands. */
 function useFetched<T>(url: string | null, fetchImpl: typeof fetch, pollMs?: number) {
@@ -197,7 +194,7 @@ export function BookingFlow({
   options,
   initialOptionId,
   balance,
-  fetchImpl = (input, init) => fetch(input, { credentials: "include", ...init }),
+  fetchImpl = defaultFetch,
   apiBase = "/api/students",
   walletHref,
   classesHref,
@@ -206,7 +203,8 @@ export function BookingFlow({
   onBooked,
 }: BookingFlowProps) {
   const A: React.ElementType = LinkComponent ?? "a";
-  const zone = useStudentZone();
+  // The zone saved in the student's preferences, else this device's.
+  const zone = useLocalePreferences().timeZone;
   const locale = undefined;
 
   const firstUsable = options.find((o) => !o.disabled)?.id ?? "";
@@ -226,6 +224,8 @@ export function BookingFlow({
   const [error, setError] = React.useState<ApiError | null>(null);
   const [now, setNow] = React.useState(() => Date.now());
   const keys = React.useRef(new Map<string, string>());
+  // Kept for the payment and confirmation steps, which no longer load slots.
+  const [teacherZone, setTeacherZone] = React.useState<string | null>(null);
 
   // The visible month's grid, clamped so we never ask for the past.
   const grid = React.useMemo(() => monthGrid(view.year, view.month), [view]);
@@ -331,6 +331,7 @@ export function BookingFlow({
         return;
       }
       setReservation(body.reservation);
+      setTeacherZone(slots.data?.teacherTimeZone ?? dates.data?.teacherTimeZone ?? null);
       setNow(Date.now());
       setPhase("paying");
     } catch {
@@ -390,7 +391,11 @@ export function BookingFlow({
           <Row label="Time" value={formatTimeRange(reservation.startAt, reservation.endAt, zone, locale)} />
           <Row label="Time zone" value={zoneLabel(zone, new Date(reservation.startAt))} />
           <Row label="Coins reserved" value={`${reservation.coins}`} />
+          <Row label="Value" value={<Price inrPaise={reservation.coins * 100} />} />
         </dl>
+        <div className="-mt-4 mb-5 text-left">
+          <OtherZoneTime at={reservation.startAt} timeZone={teacherZone} who="teacher" />
+        </div>
         <div className="flex flex-col gap-2">
           <Button asChild size="lg" className="w-full">
             <A href={classesHref}>View my classes</A>
@@ -435,12 +440,20 @@ export function BookingFlow({
             <Row label="Duration" value={`${reservation.durationMinutes} minutes`} />
             <Row label="Time zone" value={zoneLabel(zone, new Date(reservation.startAt))} />
           </dl>
+          <div className="-mt-2 mb-4">
+            <OtherZoneTime at={reservation.startAt} timeZone={teacherZone} who="teacher" />
+          </div>
 
           <div className="mb-4 rounded-xl border border-border p-4">
             <div className="flex items-center justify-between text-[14px]">
               <span className="font-medium text-text">Total</span>
               <span className="text-lg font-bold text-brand">{reservation.coins} coins</span>
             </div>
+            <div className="mt-1 flex items-center justify-between text-[13px] text-text-muted">
+              <span>Value (1 coin = ₹1)</span>
+              <Price inrPaise={reservation.coins * 100} className="font-semibold text-text" />
+            </div>
+            <RatesNote className="mt-1" settles="Coins are bought in INR." />
             <div className="mt-2 flex items-center justify-between text-[13px] text-text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Wallet className="h-4 w-4" /> Your balance
@@ -489,7 +502,10 @@ export function BookingFlow({
     <div className="mx-auto w-full max-w-3xl space-y-6">
       {/* 1 — class type */}
       <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6" aria-labelledby="step-class">
-        <StepHeading n={1} title="Choose a class" done={Boolean(option)} />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <StepHeading n={1} title="Choose a class" done={Boolean(option)} />
+          <CurrencySelect />
+        </div>
         <div role="radiogroup" aria-labelledby="step-class" className="space-y-2.5">
           {options.map((o) => {
             const selected = o.id === optionId;
@@ -524,12 +540,17 @@ export function BookingFlow({
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block text-[14px] font-bold text-brand">{o.coins === null ? "—" : `${o.coins} coins`}</span>
-                  {o.secondary && <span className="block text-[11px] text-text-muted">{o.secondary}</span>}
+                  {o.secondary ? (
+                    <span className="block text-[11px] text-text-muted">{o.secondary}</span>
+                  ) : (
+                    o.coins !== null && <Price inrPaise={o.coins * 100} className="block text-[11px] text-text-muted" estimateClassName="text-[1em]" />
+                  )}
                 </span>
               </button>
             );
           })}
         </div>
+        <RatesNote className="mt-3" settles="Coins are bought in INR." />
       </section>
 
       {/* 2 + 3 — date and time */}
@@ -666,6 +687,11 @@ export function BookingFlow({
                     {teacherName} teaches in {zoneLabel(slots.data!.teacherTimeZone)}. These times are converted to yours.
                   </p>
                 )}
+                {selectedSlot && (
+                  <div className="mt-2">
+                    <OtherZoneTime at={selectedSlot.startAt} timeZone={slots.data?.teacherTimeZone} who="teacher" />
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -690,6 +716,9 @@ export function BookingFlow({
             <Row label="Duration" value={`${slots.data?.durationMinutes ?? dates.data?.durationMinutes ?? "—"} minutes`} />
             <Row label="Time zone" value={zoneLabel(zone, new Date(selectedSlot.startAt))} />
             <Row label="Total" value={`${slots.data?.coins ?? option.coins ?? "—"} coins`} strong />
+            {(slots.data?.coins ?? option.coins) != null && (
+              <Row label="Value" value={<Price inrPaise={(slots.data?.coins ?? option.coins)! * 100} />} />
+            )}
             <Row label="Your balance" value={`${balance} coins`} />
           </dl>
           <Button size="lg" className="w-full sm:w-auto" onClick={() => void continueToPayment()} disabled={busy === "reserve"}>
@@ -703,7 +732,7 @@ export function BookingFlow({
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function Row({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <dt className="text-text-muted">{label}</dt>
