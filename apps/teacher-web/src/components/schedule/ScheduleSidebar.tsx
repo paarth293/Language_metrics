@@ -3,7 +3,6 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { CalendarCheck2, ChevronDown, Clock, Pencil } from "lucide-react";
-import { viewerTimeZone, zoneTitle } from "@repo/localization";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { SessionRow } from "./SessionRow";
@@ -16,7 +15,6 @@ import {
   formatClock,
   formatDuration,
   isSameDay,
-  onCalendar,
   timeToMinutes,
 } from "./schedule-utils";
 
@@ -40,7 +38,7 @@ export function DayAgenda({
   /** Reload the week after a teacher cancels one of these classes. */
   onCancelled: () => void;
 }) {
-  const isToday = isSameDay(day, onCalendar(now));
+  const isToday = isSameDay(day, new Date(now));
   const slots = availability
     .filter((a) => a.dayOfWeek === day.getDay())
     .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
@@ -128,7 +126,7 @@ export function AvailabilitySummary({
     );
   }
 
-  const todayDow = onCalendar(now).getDay();
+  const todayDow = new Date(now).getDay();
   const totalMinutes = availability.reduce(
     (n, s) => n + Math.max(0, timeToMinutes(s.endTime) - timeToMinutes(s.startTime)),
     0
@@ -148,7 +146,6 @@ export function AvailabilitySummary({
           <p className="text-[12px] text-text-muted">
             {availability.length ? `${formatDuration(totalMinutes)} open each week` : "Not set yet"}
           </p>
-          {availability.length > 0 && <p className="text-[11px] text-text-subtle">In {zoneTitle(viewerTimeZone())}</p>}
         </div>
         {availability.length > 0 && (
           <Button asChild variant="ghost" size="sm" className="h-8 px-3 text-[12px] text-brand hover:text-brand">

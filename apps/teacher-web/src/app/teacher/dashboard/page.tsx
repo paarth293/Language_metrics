@@ -13,8 +13,6 @@ import {
   Users,
   Video,
 } from "lucide-react";
-import { viewerTimeZone, zoneTitle } from "@repo/localization";
-import { OtherZoneTime } from "@repo/ui/locale";
 import { cn } from "@/lib/cn";
 import { useJsonResource } from "@repo/ui/useResource";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
@@ -36,8 +34,6 @@ import {
   getSessionTone,
   initials,
   isSameDay,
-  onCalendar,
-  startOfCalendarDay,
   startOfWeek,
 } from "@/components/schedule/schedule-utils";
 
@@ -65,12 +61,11 @@ type DashboardData = {
 };
 
 /** "In 12 min", "Today", "Tomorrow", "Thu 1 Oct" — the clock time is shown separately. */
-function startsIn(instant: Date, now: number) {
-  const mins = Math.round((instant.getTime() - now) / 60_000);
+function startsIn(start: Date, now: number) {
+  const mins = Math.round((start.getTime() - now) / 60_000);
   if (mins > 0 && mins < 60) return `In ${mins} min`;
-  const start = onCalendar(instant);
-  if (isSameDay(start, onCalendar(now))) return "Today";
-  if (isSameDay(start, addDays(onCalendar(now), 1))) return "Tomorrow";
+  if (isSameDay(start, new Date(now))) return "Today";
+  if (isSameDay(start, addDays(new Date(now), 1))) return "Tomorrow";
   return start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
@@ -86,19 +81,18 @@ export default function TeacherDashboard() {
 
   // The week and month this dashboard summarises only move at midnight, so
   // the URL — and therefore the cache key — is stable for the whole day and a
-  // revisit is served from cache instead of refetching. "Today" is the date
-  // in the zone the teacher chose.
-  const dayStamp = onCalendar(now).toDateString();
+  // revisit is served from cache instead of refetching.
+  const dayStamp = new Date(now).toDateString();
   const url = useMemo(() => {
     const today = new Date(dayStamp);
     const weekStart = startOfWeek(today);
     const params = new URLSearchParams({
-      weekStart: startOfCalendarDay(weekStart).toISOString(),
-      weekEnd: startOfCalendarDay(addDays(weekStart, 7)).toISOString(),
-      monthStart: startOfCalendarDay(new Date(today.getFullYear(), today.getMonth(), 1)).toISOString(),
-      monthEnd: startOfCalendarDay(new Date(today.getFullYear(), today.getMonth() + 1, 1)).toISOString(),
+      weekStart: weekStart.toISOString(),
+      weekEnd: addDays(weekStart, 7).toISOString(),
+      monthStart: new Date(today.getFullYear(), today.getMonth(), 1).toISOString(),
+      monthEnd: new Date(today.getFullYear(), today.getMonth() + 1, 1).toISOString(),
       // Minutes east of UTC, so the server can cut earlier months on local edges.
-      tzOffset: String(Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - startOfCalendarDay(today).getTime()) / 60_000)),
+      tzOffset: String(-today.getTimezoneOffset()),
     });
     return `/api/teachers/dashboard?${params}`;
   }, [dayStamp]);
@@ -108,17 +102,17 @@ export default function TeacherDashboard() {
     pollMs: 60_000,
   });
 
-  const todayDate = onCalendar(now);
+  const todayDate = new Date(now);
 
   const derived = useMemo(() => {
     if (!data) return null;
     const active = data.weekSessions.filter((s) => getSessionTone(s, now) !== "cancelled");
-    const weekStart = startOfWeek(onCalendar(now));
+    const weekStart = startOfWeek(new Date(now));
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(weekStart, i);
-      return { date, count: active.filter((s) => isSameDay(onCalendar(s.scheduledStart), date)).length };
+      return { date, count: active.filter((s) => isSameDay(new Date(s.scheduledStart), date)).length };
     });
-    const today = active.filter((s) => isSameDay(onCalendar(s.scheduledStart), onCalendar(now)));
+    const today = active.filter((s) => isSameDay(new Date(s.scheduledStart), new Date(now)));
     return { active, days, today, weekStart };
   }, [data, now]);
 
@@ -227,7 +221,7 @@ export default function TeacherDashboard() {
             <span className="mx-2 text-text-subtle" aria-hidden>
               •
             </span>
-            <span className="text-text-subtle">{zoneTitle(viewerTimeZone())}</span>
+            <span className="text-text-subtle">{Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -269,10 +263,9 @@ export default function TeacherDashboard() {
                   </p>
                   <p className="mt-1 text-[13px] text-cream/70">
                     {nextStarted
-                      ? `Started ${formatTime(onCalendar(nextSession.scheduledStart))} · until ${formatTime(onCalendar(nextSession.scheduledEnd))}`
-                      : `${startsIn(new Date(nextSession.scheduledStart), now)} · ${formatTime(onCalendar(nextSession.scheduledStart))} – ${formatTime(onCalendar(nextSession.scheduledEnd))}`}
+                      ? `Started ${formatTime(new Date(nextSession.scheduledStart))} · until ${formatTime(new Date(nextSession.scheduledEnd))}`
+                      : `${startsIn(new Date(nextSession.scheduledStart), now)} · ${formatTime(new Date(nextSession.scheduledStart))} – ${formatTime(new Date(nextSession.scheduledEnd))}`}
                   </p>
-                  <OtherZoneTime at={nextSession.scheduledStart} timeZone={nextSession.student.timeZone} who="student" inverse className="mt-1" />
                 </div>
               </div>
               <div className="relative shrink-0">
@@ -285,7 +278,7 @@ export default function TeacherDashboard() {
                 ) : (
                   <span className="flex h-11 items-center justify-center gap-2 rounded-full border border-cream/20 px-4 text-[13px] text-cream/80">
                     <Clock className="h-4 w-4" />
-                    Join opens {formatTime(onCalendar(nextSession.joinOpensAt ?? nextSession.scheduledStart))}
+                    Join opens {formatTime(new Date(nextSession.joinOpensAt ?? nextSession.scheduledStart))}
                   </span>
                 )}
               </div>
@@ -333,7 +326,7 @@ export default function TeacherDashboard() {
               ? "A free day"
               : todayLeft.length === 0
                 ? "All done for today"
-                : `${classCount(todayLeft.length)} left · next at ${formatTime(onCalendar(todayLeft[0]!.scheduledStart))}`}
+                : `${classCount(todayLeft.length)} left · next at ${formatTime(new Date(todayLeft[0]!.scheduledStart))}`}
           </p>
         </section>
       </div>

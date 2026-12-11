@@ -1,6 +1,5 @@
 "use client";
 
-import { formatInZone } from "@repo/localization";
 import React, { useState } from "react";
 import { cn } from "@/lib/cn";
 import { percentChange, rupees, rupeesCompact } from "./dashboard-utils";
@@ -8,7 +7,7 @@ import { percentChange, rupees, rupeesCompact } from "./dashboard-utils";
 export type EarningsPoint = { monthStart: string; earnings: number; bookings: number };
 
 const monthName = (iso: string, long = false) =>
-  formatInZone(iso, { month: long ? "long" : "short" });
+  new Date(iso).toLocaleDateString("en-GB", { month: long ? "long" : "short" });
 
 /**
  * Six months of earnings as accessible HTML bars (each one focusable, so the

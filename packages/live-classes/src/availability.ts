@@ -32,7 +32,6 @@
 import {
   addDaysToDateKey,
   daysBetweenDateKeys,
-  isRepeatedWallTime,
   localDateKey,
   startOfLocalDay,
   parseDateKey,
@@ -235,8 +234,6 @@ export function generateSlots(input: AvailabilityInput, query: SlotQuery): Slot[
       const windowEnd = zonedToUtc(p.year, p.month, p.day, w.end, timeZone).getTime();
       for (let s = windowStart; s + durationMs <= windowEnd; s += stepMs) {
         if (s < earliest || s > latest) continue;
-        // When clocks go back the same local time happens twice; offer it once.
-        if (isRepeatedWallTime(new Date(s), timeZone)) continue;
         const e = s + durationMs;
         const clash = busy.some((b) => overlaps(s, e, b.start.getTime() - bufferMs, b.end.getTime() + bufferMs));
         if (clash) continue;
@@ -275,7 +272,6 @@ export function fitsOpenTime(input: AvailabilityInput, startAt: Date, durationMi
   const e = s + durationMinutes * 60_000;
   if (s < now.getTime() + prefs.minNoticeMinutes * 60_000) return false;
   if (s > now.getTime() + prefs.maxAdvanceDays * 86_400_000) return false;
-  if (isRepeatedWallTime(startAt, timeZone)) return false;
 
   const date = localDateKey(startAt, timeZone);
   const p = parseDateKey(date)!;

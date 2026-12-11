@@ -2,8 +2,6 @@
 
 import React from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { LocaleProvider, ZoneBoundary } from "@repo/ui/locale";
-import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import {
   LayoutDashboard,
   Calendar,
@@ -28,16 +26,11 @@ const teacherNavItems = [
   { label: "Notifications", href: "/teacher/notifications", icon: Bell, section: "Account" },
 ];
 
-/** Writes can outlast the 15-minute access token, so refresh on a 401. */
-const preferencesFetch: typeof fetch = (input, init) => fetchWithRefresh(String(input), init);
-
 export default function TeacherLayout({ children }: { children: React.ReactNode }) {
   return (
-    <LocaleProvider endpoint="/api/teachers/preferences" fetchImpl={preferencesFetch}>
-      <AppShell navItems={teacherNavItems} requiredRole="TEACHER">
-        <ZoneBoundary>{children}</ZoneBoundary>
-      </AppShell>
-    </LocaleProvider>
+    <AppShell navItems={teacherNavItems} requiredRole="TEACHER">
+      {children}
+    </AppShell>
   );
 }
 

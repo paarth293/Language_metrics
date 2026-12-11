@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { resolveTeacherTimeZone } from "@repo/live-classes/time-zone";
 import { getCoinBalance } from "@repo/database";
 import { currentOrNextSession, getJoinWindow } from "@repo/live-classes";
 
@@ -67,7 +66,6 @@ export async function GET(request: Request) {
               avatarUrl: true,
               language: true,
               languages: true,
-              timeZone: true,
             },
           },
           // Only what the stats and the join window read. Prisma runs each
@@ -284,7 +282,6 @@ export async function GET(request: Request) {
           id: b.id,
           sessionId: nextSession.id,
           teacher: b.teacher.name,
-          teacherTimeZone: resolveTeacherTimeZone(b.teacher.timeZone),
           avatar: b.teacher.avatarUrl,
           language: b.teacher.language || b.teacher.languages?.[0] || "Unknown",
           type: b.type,

@@ -1,6 +1,5 @@
 "use client";
 
-import { formatInZone } from "@repo/localization";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -644,8 +643,8 @@ function threadTime(iso: string) {
   const d = new Date(iso);
   const now = Date.now();
   if (sameDay(d, new Date(now))) return clock(d);
-  if (now - d.getTime() < 7 * DAY) return dayLabel(d, now) === "Yesterday" ? "Yesterday" : formatInZone(d, { weekday: "short" });
-  return formatInZone(d, { day: "numeric", month: "short" });
+  if (now - d.getTime() < 7 * DAY) return dayLabel(d, now) === "Yesterday" ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: "short" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 function MessageList({ messages, teacherId }: { messages: ChatMessage[]; teacherId: string }) {

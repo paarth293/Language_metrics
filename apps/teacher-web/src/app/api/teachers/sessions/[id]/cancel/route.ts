@@ -32,7 +32,7 @@ import { requireAuth } from "@/lib/auth";
 import { invalidateCache } from "@/lib/api-cache";
 import { db } from "@/lib/db";
 import { rateLimitRedis } from "@/lib/rate-limit";
-import { closeBookingIfNoSessionsLeft, describeClassTime, participantZones, refundSessionHold } from "@repo/live-classes";
+import { closeBookingIfNoSessionsLeft, refundSessionHold } from "@repo/live-classes";
 import { requestLogger } from "@repo/logger";
 
 export const runtime = "nodejs";
@@ -77,7 +77,6 @@ export async function POST(
         id: true,
         status: true,
         bookingId: true,
-        scheduledStart: true,
         booking: { select: { teacherId: true, studentId: true } },
       },
     });
@@ -102,10 +101,6 @@ export async function POST(
     if (session.status === "CANCELLED") {
       return NextResponse.json({ error: "Class is already cancelled" }, { status: 400 });
     }
-
-    // The student reads the time in their own zone.
-    const zones = await participantZones(session.booking.studentId, teacherId);
-    const when = describeClassTime(session.scheduledStart, zones.student);
 
     const outcome = await db.$transaction(async (tx) => {
       const flipped = await tx.classSession.updateMany({
@@ -133,7 +128,7 @@ export async function POST(
           userId: session.booking.studentId,
           type: "BOOKING_UPDATE",
           title: NOTICE_TITLE,
-          message: `${refunded ? NOTICE_REFUNDED : NOTICE_NOT_REFUNDED}${when ? ` Class time: ${when}.` : ""}`,
+          message: refunded ? NOTICE_REFUNDED : NOTICE_NOT_REFUNDED,
         },
       });
 

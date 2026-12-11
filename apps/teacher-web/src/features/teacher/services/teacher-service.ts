@@ -14,7 +14,6 @@ type DashboardSessionRow = {
   name: string;
   avatarUrl: string | null;
   proficiencyLevel: string;
-  studentTimeZone?: string | null;
 };
 
 type DashboardRow = {
@@ -169,7 +168,7 @@ export class TeacherService {
       sessions AS (
         SELECT s.id, s."bookingId", s.status, s."scheduledStart", s."scheduledEnd",
                m.status AS "bookingStatus", m.type AS "bookingType",
-               st."userId", st.name, st."avatarUrl", st."proficiencyLevel", st."timeZone" AS "studentTimeZone"
+               st."userId", st.name, st."avatarUrl", st."proficiencyLevel"
           FROM "ClassSession" s
           JOIN mine m ON m.id = s."bookingId"
           JOIN "StudentProfile" st ON st."userId" = m."studentId"
@@ -188,14 +187,14 @@ export class TeacherService {
            FROM "TeacherProfile" WHERE "userId" = ${teacherId}::uuid) AS "profile",
         (SELECT COALESCE(json_agg(x ORDER BY x."scheduledStart"), '[]'::json) FROM (
            SELECT id, "bookingId", status, "scheduledStart" AT TIME ZONE 'UTC' AS "scheduledStart", "scheduledEnd" AT TIME ZONE 'UTC' AS "scheduledEnd",
-                  "bookingStatus", "bookingType", "userId", name, "avatarUrl", "proficiencyLevel", "studentTimeZone"
+                  "bookingStatus", "bookingType", "userId", name, "avatarUrl", "proficiencyLevel"
              FROM sessions
             WHERE "scheduledStart" >= (${range.weekStart}::timestamptz AT TIME ZONE 'UTC')
               AND "scheduledStart" <  (${range.weekEnd}::timestamptz AT TIME ZONE 'UTC')
         ) x) AS "weekSessions",
         (SELECT COALESCE(json_agg(x ORDER BY x."scheduledStart"), '[]'::json) FROM (
            SELECT id, "bookingId", status, "scheduledStart" AT TIME ZONE 'UTC' AS "scheduledStart", "scheduledEnd" AT TIME ZONE 'UTC' AS "scheduledEnd",
-                  "bookingStatus", "bookingType", "userId", name, "avatarUrl", "proficiencyLevel", "studentTimeZone"
+                  "bookingStatus", "bookingType", "userId", name, "avatarUrl", "proficiencyLevel"
              FROM sessions
             WHERE status IN ('SCHEDULED', 'ONGOING') AND "bookingStatus" <> 'CANCELLED'
               AND "scheduledEnd" > (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 hours'
@@ -255,7 +254,7 @@ export class TeacherService {
         joinOpensAt: window.opensAt.toISOString(),
         joinClosesAt: window.closesAt.toISOString(),
         booking: { id: s.bookingId, status: s.bookingStatus, type: s.bookingType },
-        student: { userId: s.userId, name: s.name, avatarUrl: s.avatarUrl, proficiencyLevel: s.proficiencyLevel, timeZone: s.studentTimeZone ?? null },
+        student: { userId: s.userId, name: s.name, avatarUrl: s.avatarUrl, proficiencyLevel: s.proficiencyLevel },
       };
     };
 

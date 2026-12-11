@@ -19,11 +19,9 @@ import { useJsonResource } from "@repo/ui/useResource";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
-import { OtherZoneTime } from "@repo/ui/locale";
-import { addDaysToDateKey, formatInZone, localDateKey, parseDateKey, viewerTimeZone, zonedDate, zonedToUtc, zoneOffsetLabel } from "@repo/localization";
 import { canJoin, getJoinState, useNow, type JoinState } from "@repo/classroom/join-window";
 import { usePortal } from "../config";
-import { clock, coins, countdown, dayLabel, plural, sameDay } from "../format";
+import { clock, coins, countdown, dayLabel, DAY, plural, sameDay } from "../format";
 import { LevelLadder, levelInfo } from "../LevelLadder";
 import { Avatar, EmptyState, ErrorState, Panel, PanelHeader, Pill, Rise, Skeleton, Stagger, ease } from "../primitives";
 
@@ -31,7 +29,6 @@ type UpcomingClass = {
   id: string;
   sessionId?: string;
   teacher: string;
-  teacherTimeZone?: string;
   avatar: string | null;
   language: string;
   type: string;
@@ -100,10 +97,10 @@ export function DashboardScreen() {
       <Rise as="header" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[12px] font-medium text-text-subtle">
-            {formatInZone(today, { weekday: "long", day: "numeric", month: "long" })}
+            {today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
           </p>
           <h1 className="lm-page-title mt-1">
-            {greeting(zonedDate(today).getHours())}, {firstName}
+            {greeting(today.getHours())}, {firstName}
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -159,7 +156,7 @@ export function DashboardScreen() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-semibold text-text">{a.teacher}</p>
                       <p className="truncate text-[12px] text-text-subtle">
-                        {kindOf(a.type)} · {a.language} · {formatInZone(a.date, { day: "numeric", month: "short" })}
+                        {kindOf(a.type)} · {a.language} · {new Date(a.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       </p>
                     </div>
                     <span className="shrink-0 text-[12px] font-semibold tabular-nums text-text-muted">{coins(a.amount)} coins</span>
@@ -242,13 +239,10 @@ function NextClassHero({ next, now, language }: { next?: UpcomingClass; now: num
       </div>
 
       <div className="relative mt-6 flex flex-col gap-3 border-t border-cream/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="flex items-center gap-2 text-[13px] text-cream/75">
-            <Clock className="h-4 w-4 text-cream/45" />
-            {dayLabel(start, now)} · {clock(start)} – {clock(end)} {zoneOffsetLabel(viewerTimeZone(), start)}
-          </p>
-          <OtherZoneTime at={start} timeZone={next.teacherTimeZone} who="teacher" inverse className="ml-6 mt-1" />
-        </div>
+        <p className="flex items-center gap-2 text-[13px] text-cream/75">
+          <Clock className="h-4 w-4 text-cream/45" />
+          {dayLabel(start, now)} · {clock(start)} – {clock(end)}
+        </p>
         {joinable ? (
           <Button asChild variant="gold">
             <Link href={href(`/live/${next.sessionId || next.id}`)}>
@@ -389,19 +383,16 @@ function WeekAgenda({ classes, now, language }: { classes: UpcomingClass[]; now:
   const { href } = usePortal();
   const [selected, setSelected] = useState<number | null>(null);
 
-  // Keyed on today's date in the viewer's zone, so the strip moves on once a
-  // day rather than rebuilding on every 15 s tick.
-  const zone = viewerTimeZone();
-  const today = localDateKey(new Date(now), zone);
+  // Keyed on the start of today, so the strip moves on once a day rather
+  // than rebuilding on every 15 s tick.
+  const today = new Date(now).setHours(0, 0, 0, 0);
   const days = useMemo(
     () =>
       Array.from({ length: 7 }, (_, i) => {
-        const day = parseDateKey(addDaysToDateKey(today, i))!;
-        // Noon, so the instant names the same day however the clocks move.
-        const d = zonedToUtc(day.year, day.month, day.day, 12 * 60, zone);
+        const d = new Date(today + i * DAY);
         return { date: d, classes: classes.filter((c) => c.scheduledStart && sameDay(new Date(c.scheduledStart), d)) };
       }),
-    [classes, today, zone]
+    [classes, today]
   );
 
   const visible = selected === null ? classes : days[selected]!.classes;
@@ -438,10 +429,10 @@ function WeekAgenda({ classes, now, language }: { classes: UpcomingClass[]; now:
               )}
             >
               <span className={cn("text-[10px] font-bold uppercase tracking-[0.08em]", !active && "text-text-subtle")}>
-                {i === 0 ? "Today" : formatInZone(d.date, { weekday: "short" })}
+                {i === 0 ? "Today" : d.date.toLocaleDateString("en-GB", { weekday: "short" })}
               </span>
               <span className={cn("text-[16px] font-extrabold tabular-nums leading-none", !active && (count ? "text-text" : "text-text-subtle"))}>
-                {formatInZone(d.date, { day: "numeric" })}
+                {d.date.getDate()}
               </span>
               <span className="flex h-1.5 gap-0.5" aria-label={count ? plural(count, "class", "classes") : "No classes"}>
                 {Array.from({ length: Math.min(count, 3) }, (_, k) => (
@@ -507,7 +498,6 @@ function AgendaRow({ c, now }: { c: UpcomingClass; now: number }) {
           {c.language} · {kindOf(c.type)}
           {start && end && <span className="hidden sm:inline"> · until {clock(end)}</span>}
         </p>
-        {start && <OtherZoneTime at={start} timeZone={c.teacherTimeZone} who="teacher" className="mt-0.5" />}
       </div>
       {canJoin(state) ? (
         <Button asChild size="sm" variant="gold">

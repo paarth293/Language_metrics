@@ -1,6 +1,5 @@
 "use client";
 
-import { dayOffsetInZone, formatInZone } from "@repo/localization";
 import React, { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Users, Star, Calendar, AlertCircle, CheckCircle2, TrendingUp, ChevronDown } from "lucide-react";
@@ -36,7 +35,8 @@ function getInitials(n: string) { return n.split(" ").filter(Boolean).map(w => w
 
 function timeAgo(dateStr: string): string {
   // Calendar days, so a class at 11 PM yesterday reads "yesterday" just after midnight.
-  const days = dayOffsetInZone(new Date(), dateStr);
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(new Date(dateStr))) / 86400000);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   if (days < 7) return `${days} days ago`;
@@ -46,11 +46,14 @@ function timeAgo(dateStr: string): string {
 }
 
 function formatNextClass(dateStr: string): string {
-  const time = formatInZone(dateStr, { hour: "numeric", minute: "2-digit" }, []);
-  const ahead = dayOffsetInZone(dateStr, new Date());
-  if (ahead === 0) return `today, ${time}`;
-  if (ahead === 1) return `tomorrow, ${time}`;
-  return `${formatInZone(dateStr, { weekday: "short", day: "numeric", month: "short" }, "en-US")}, ${time}`;
+  const d = new Date(dateStr);
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === today.toDateString()) return `today, ${time}`;
+  if (d.toDateString() === tomorrow.toDateString()) return `tomorrow, ${time}`;
+  return `${d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
 }
 
 type SortKey = "next" | "name" | "classes" | "earned";

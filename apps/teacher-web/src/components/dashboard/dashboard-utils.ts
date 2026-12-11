@@ -1,4 +1,3 @@
-import { formatInZone } from "@repo/localization";
 import { formatCoinRupees, formatRupeesCompact } from "@/lib/format";
 
 /** Shared formatting for the teacher dashboard widgets. Earnings arrive in coins (1 coin = ₹1). */
@@ -26,5 +25,5 @@ export function timeAgo(iso: string, now: number) {
   const days = Math.round(hours / 24);
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  return formatInZone(then, { day: "numeric", month: "short" });
+  return new Date(then).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }

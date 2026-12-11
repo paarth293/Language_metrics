@@ -16,8 +16,6 @@ import {
   isSameDay,
   layoutDay,
   minutesOfDay,
-  onCalendar,
-  startOfCalendarDay,
   timeToMinutes,
 } from "./schedule-utils";
 
@@ -50,7 +48,7 @@ export function WeekGrid({
   const [fromHour, toHour] = hourRange;
   const hours = useMemo(() => Array.from({ length: toHour - fromHour }, (_, i) => fromHour + i), [fromHour, toHour]);
   const bodyHeight = (toHour - fromHour) * HOUR_PX + TOP_PAD * 2;
-  const nowDate = onCalendar(now);
+  const nowDate = new Date(now);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const yFor = (minutes: number) => TOP_PAD + ((minutes - fromHour * 60) / 60) * HOUR_PX;
@@ -61,14 +59,13 @@ export function WeekGrid({
     const el = scrollRef.current;
     if (!el) return;
     let target: number | null = null;
-    const current = onCalendar(new Date());
-    if (days.some((d) => isSameDay(d, current))) {
-      target = minutesOfDay(current);
+    if (days.some((d) => isSameDay(d, new Date()))) {
+      target = minutesOfDay(new Date());
     } else {
       const firsts = days
         .map((d) => sessionsByDay.get(dayKey(d))?.[0])
         .filter((s): s is ScheduleSession => !!s)
-        .map((s) => minutesOfDay(onCalendar(s.scheduledStart)));
+        .map((s) => minutesOfDay(new Date(s.scheduledStart)));
       if (firsts.length) target = Math.min(...firsts);
     }
     el.scrollTop = target === null ? 0 : Math.max(0, yFor(target) - HOUR_PX * 1.5);
@@ -146,7 +143,8 @@ export function WeekGrid({
               const key = dayKey(d);
               const isToday = isSameDay(d, nowDate);
               const isSelected = isSameDay(d, selectedDay);
-              const isPastDay = startOfCalendarDay(d).getTime() + 24 * 3600_000 <= now;
+              const dayStart = new Date(d);
+              const isPastDay = dayStart.getTime() + 24 * 3600_000 <= now;
               const slots = availability.filter((a) => a.dayOfWeek === d.getDay());
               const positioned = layoutDay(sessionsByDay.get(key) ?? []);
               const nowY = isToday ? yFor(minutesOfDay(nowDate)) : null;
@@ -187,8 +185,8 @@ export function WeekGrid({
 
                   {/* Classes */}
                   {positioned.map(({ session, lane, lanes }) => {
-                    const start = onCalendar(session.scheduledStart);
-                    const end = onCalendar(session.scheduledEnd);
+                    const start = new Date(session.scheduledStart);
+                    const end = new Date(session.scheduledEnd);
                     const startMin = minutesOfDay(start);
                     const endMin = isSameDay(start, end) ? minutesOfDay(end) : 24 * 60;
                     const top = yFor(startMin);

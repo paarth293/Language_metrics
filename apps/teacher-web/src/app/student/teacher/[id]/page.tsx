@@ -7,8 +7,6 @@ import { ArrowLeft, Star, Globe, Award, Calendar, BookOpen } from "lucide-react"
 import { formatMoney } from "@repo/currency";
 import { useJsonResource } from "@repo/ui/useResource";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
-import { CurrencySelect, Price, RatesNote, WeeklyHours } from "@repo/ui/locale";
-import { zoneTitle } from "@repo/localization";
 
 interface TeacherData {
   id: string;
@@ -19,7 +17,6 @@ interface TeacherData {
   language: string | null;
   languages: string[];
   demoVideoUrl: string | null;
-  timeZone?: string;
 }
 
 interface Rate {
@@ -31,8 +28,6 @@ interface Rate {
   /** The same price converted to the student's currency, in minor units. */
   displayAmount: number;
   displayCurrency: string;
-  /** The price in INR paise: what booking charges. Null if it cannot be converted right now. */
-  inrPaise?: number | null;
 }
 
 interface Review {
@@ -58,11 +53,7 @@ interface TeacherProfile {
   stats: { totalReviews: number; averageRating: number };
 }
 
-/** INR with the viewer's estimate; the teacher's own price if INR is unknown. */
-function RatePrice({ rate, stacked }: { rate: Rate; stacked?: boolean }) {
-  if (typeof rate.inrPaise === "number") return <Price inrPaise={rate.inrPaise} stacked={stacked} />;
-  return <>{formatMoney(rate.amount, rate.currency)}</>;
-}
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default function TeacherProfilePage() {
   const params = useParams();
@@ -97,6 +88,13 @@ export default function TeacherProfilePage() {
 
   const { teacher, rates, reviews, availability, stats } = data;
 
+  // Group availability by day
+  const groupedAvailability: Record<number, Availability[]> = {};
+  availability.forEach((slot) => {
+    if (!groupedAvailability[slot.dayOfWeek]) groupedAvailability[slot.dayOfWeek] = [];
+    groupedAvailability[slot.dayOfWeek].push(slot);
+  });
+
   return (
     <div className="space-y-6">
       {isStale && <StaleDataNotice onRetry={() => void refetch()} updatedAt={updatedAt} />}
@@ -128,7 +126,6 @@ export default function TeacherProfilePage() {
               <span className="flex items-center gap-1">
                 <Award className="w-4 h-4" /> {teacher.experienceLevel}
               </span>
-              {teacher.timeZone && <span>Teacher&apos;s time zone: {zoneTitle(teacher.timeZone)}</span>}
             </div>
             {teacher.bio && (
               <p className="text-white/80 text-sm leading-relaxed max-w-2xl">{teacher.bio}</p>
@@ -138,7 +135,7 @@ export default function TeacherProfilePage() {
             {rates.length > 0 && (
               <div className="text-right">
                 <div className="text-2xl font-bold text-gold">
-                  <RatePrice rate={rates[0]!} stacked />
+                  {formatMoney(rates[0].displayAmount, rates[0].displayCurrency)}
                 </div>
                 <div className="text-xs text-white/60">per {rates[0].type.toLowerCase()} class</div>
               </div>
@@ -164,13 +161,11 @@ export default function TeacherProfilePage() {
                   >
                     <span className="text-sm text-text capitalize">{rate.type.toLowerCase()} rate</span>
                     <span className="font-bold text-brand">
-                      <RatePrice rate={rate} />
+                      {formatMoney(rate.displayAmount, rate.displayCurrency)}
                     </span>
                   </div>
                 ))}
               </div>
-              <CurrencySelect className="mt-3" />
-              <RatesNote className="mt-2" settles="Classes are paid for in coins (1 coin = ₹1)." />
             </div>
           )}
 
@@ -179,7 +174,31 @@ export default function TeacherProfilePage() {
             <h2 className="font-display text-lg font-bold text-text mb-4 flex items-center gap-2">
               <Calendar className="w-5 h-5 text-brand" /> Availability
             </h2>
-            <WeeklyHours windows={availability} teacherTimeZone={teacher.timeZone} />
+            {Object.keys(groupedAvailability).length > 0 ? (
+              <div className="space-y-3">
+                {[1, 2, 3, 4, 5, 6, 0].map((day) => {
+                  const slots = groupedAvailability[day];
+                  if (!slots) return null;
+                  return (
+                    <div key={day}>
+                      <div className="text-xs font-medium text-text-muted mb-1">{DAYS[day]}</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {slots.map((slot) => (
+                          <span
+                            key={slot.id}
+                            className="text-xs px-2.5 py-1 rounded-lg bg-trust/10 text-trust font-medium"
+                          >
+                            {slot.startTime} – {slot.endTime}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-text-muted">No availability set</p>
+            )}
           </div>
 
           {/* Book Button */}

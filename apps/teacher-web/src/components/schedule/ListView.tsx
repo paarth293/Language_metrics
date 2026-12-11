@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { CalendarX2, Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SessionRow } from "./SessionRow";
-import { type ScheduleSession, DAY_NAMES, dayKey, isSameDay, onCalendar } from "./schedule-utils";
+import { type ScheduleSession, DAY_NAMES, dayKey, isSameDay } from "./schedule-utils";
 
 type Props = {
   days: Date[];
@@ -18,7 +18,7 @@ type Props = {
 export function ListView({ days, sessionsByDay, now, selectedSessionId, onCancelled }: Props) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const today = onCalendar(now);
+  const today = new Date(now);
 
   const groups = days.map((d) => {
     const all = sessionsByDay.get(dayKey(d)) ?? [];

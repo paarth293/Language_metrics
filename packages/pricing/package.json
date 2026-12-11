@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@repo/currency": "*",
-    "@repo/localization": "*",
     "decimal.js": "^10.6.0"
   },
   "devDependencies": {

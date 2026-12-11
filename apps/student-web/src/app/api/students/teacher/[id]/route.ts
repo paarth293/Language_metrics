@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, classPrice, filterCurrency, hasUsedDemo, rateInInrPaise, resolveTeacherTimeZone } from "@repo/live-classes";
+import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, classPrice, hasUsedDemo, rateInInrPaise } from "@repo/live-classes";
 import { isUuid } from "@repo/live-classes/ids";
 import { sanitizeOrFallback } from "@/lib/sanitize";
 import { convertMinorUnitsSafe } from "@repo/currency";
@@ -37,7 +37,7 @@ export async function GET(
         select: { preferredCurrency: true },
       }),
     ]);
-    const studentCurrency = filterCurrency(student?.preferredCurrency);
+    const studentCurrency = student?.preferredCurrency || "INR";
 
     if (!teacher) {
       return NextResponse.json({ error: "Teacher not found" }, { status: 404 });
@@ -82,7 +82,6 @@ export async function GET(
         language: teacher.language,
         languages: teacher.languages,
         demoVideoUrl: teacher.demoVideoUrl,
-        timeZone: resolveTeacherTimeZone(teacher.timeZone),
       },
       // `amount`/`currency` are the teacher's own — unchanged, since the
       // booking flow charges in these (see api/students/teacher/[id]/book).
@@ -94,14 +93,14 @@ export async function GET(
           const display = await convertMinorUnitsSafe(r.amount, r.currency, studentCurrency);
           // What booking will hold: coins (1 coin = ₹1) for an hour, or the
           // fixed course price. Null if the exchange rate is unavailable.
-          const inrPaise = await rateInInrPaise(r).catch(() => null);
-          const coins = inrPaise === null ? null : classPrice({ type: r.type, amount: inrPaise }, 60);
+          const coins = await rateInInrPaise(r)
+            .then((paise) => classPrice({ type: r.type, amount: paise }, 60))
+            .catch(() => null);
           return {
             id: r.id,
             type: r.type,
             amount: r.amount,
             coins,
-            inrPaise,
             currency: r.currency,
             displayAmount: display.amount,
             displayCurrency: display.currency,
