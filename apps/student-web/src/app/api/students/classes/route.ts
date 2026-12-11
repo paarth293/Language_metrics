@@ -2,6 +2,7 @@ import type { Prisma } from "@repo/database";
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { resolveTeacherTimeZone } from "@repo/live-classes/time-zone";
 import {
   cancelledBookingWhere,
   currentOrNextSession,
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
             avatarUrl: true,
             language: true,
             languages: true,
+            timeZone: true,
           },
         },
         sessions: {
@@ -125,6 +127,7 @@ export async function GET(request: Request) {
       return {
         id: b.id,
         teacher: b.teacher.name,
+        teacherTimeZone: resolveTeacherTimeZone(b.teacher.timeZone),
         avatar: b.teacher.avatarUrl,
         language: b.teacher.language || b.teacher.languages?.[0] || "Unknown",
         type: b.type,
