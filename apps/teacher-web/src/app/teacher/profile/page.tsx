@@ -1,5 +1,7 @@
 "use client";
 
+import { estimateInrPaise, formatInZone, formatInrPaise } from "@repo/localization";
+import { CurrencySelect, RatesNote, useEstimate, useLocalePreferences } from "@repo/ui/locale";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -25,6 +27,24 @@ const COMMISSION_RATE = PLATFORM_COMMISSION_PCT / 100;
 const stripLeadingZeros = (value: string) => value.replace(/^0+(?=\d)/, "");
 /** A saved rate (minor units) as the text shown in its input; 0 shows the placeholder. */
 const rateToText = (minor: number | undefined) => (minor ? String(minor / 100) : "");
+
+/**
+ * What a rate comes to in INR (what students are charged in) and in the
+ * currency the teacher likes to read amounts in. Estimates only: the saved rate
+ * is exactly what was typed, in the pricing currency.
+ */
+function RateEquivalent({ amount, currency }: { amount: number; currency: string }) {
+  const { rates } = useLocalePreferences();
+  const inrPaise = estimateInrPaise(amount, currency, rates);
+  const estimate = useEstimate(inrPaise);
+  if (!amount) return null;
+  if (currency === "INR") return estimate ? <p className="mt-2 text-[12px] text-text-muted">{estimate}</p> : null;
+  return (
+    <p className="mt-2 text-[12px] text-text-muted">
+      {inrPaise === null ? "The INR equivalent is unavailable right now." : `About ${formatInrPaise(inrPaise)} in INR${estimate ? ` (${estimate})` : ""}.`}
+    </p>
+  );
+}
 
 const DOC_TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   EDUCATION: { label: "Qualification Certificate", icon: GraduationCap },
@@ -413,6 +433,7 @@ export default function TeacherProfileSettings() {
                       <span>You earn:</span>
                       <span className="text-trust">{currencySymbol}{(hourlyRate * (1 - COMMISSION_RATE)).toFixed(0)}/hr</span>
                     </div>
+                    <RateEquivalent amount={hourlyRate} currency={currency} />
                   </div>
                 }
               >
@@ -439,6 +460,7 @@ export default function TeacherProfileSettings() {
                       <span>You earn:</span>
                       <span className="text-trust">{currencySymbol}{(courseRate * (1 - COMMISSION_RATE)).toFixed(0)}/course</span>
                     </div>
+                    <RateEquivalent amount={courseRate} currency={currency} />
                   </div>
                 }
               >
@@ -453,6 +475,10 @@ export default function TeacherProfileSettings() {
                   />
                 )}
               </Field>
+              <div className="space-y-1">
+                <CurrencySelect label="Also show equivalents in" />
+                <RatesNote settles="Students pay in coins (1 coin = ₹1)." />
+              </div>
             </CardContent>
           </Card>
 
@@ -532,7 +558,7 @@ export default function TeacherProfileSettings() {
                         <div className="flex-1 min-w-0">
                           <div className="text-[15px] font-bold text-text mb-0.5">{typeInfo.label}</div>
                           <div className="text-[13px] font-medium text-text-muted">
-                            Uploaded {new Date(doc.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
+                            Uploaded {formatInZone(doc.createdAt, { month: "short", day: "numeric", year: "numeric" }, "en-IN")}
                             {doc.notes && <span className="mt-0.5 block text-alert">Note: {doc.notes}</span>}
                           </div>
                         </div>
