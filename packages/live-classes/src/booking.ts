@@ -23,6 +23,7 @@
 import { InsufficientCoinsError, db, getCoinBalance, type Tx } from "@repo/database";
 import { PLATFORM_COMMISSION_PCT, splitRevenue } from "@repo/api-contracts";
 import { convertMinorUnitsSafe } from "@repo/currency";
+import { describeClassTime, participantZones } from "./class-time";
 import { DEMO_CLASS_COINS, DEMO_CLASS_MINUTES, assertDemoAvailable } from "./demo";
 import { isUuid } from "./ids";
 import { holdCoinsForSession } from "./settlement";
@@ -323,6 +324,10 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()): 
   if (balance.balance < price) throw new InsufficientCoinsError(price, balance.balance);
 
   const split = splitRevenue(price, COMMISSION_PCT);
+  // Each side reads the class time in their own zone.
+  const zones = await participantZones(studentId, teacherId, input.studentTimeZone);
+  const whenForStudent = describeClassTime(start, zones.student);
+  const whenForTeacher = describeClassTime(start, zones.teacher);
 
   try {
     const { booking, session, reservationId } = await db.$transaction(
@@ -424,13 +429,13 @@ export async function bookClass(input: BookClassInput, now: Date = new Date()): 
               userId: studentId,
               type: "BOOKING_UPDATE",
               title: "Class confirmed",
-              message: `Your ${isDemo ? "demo class" : "class"} with ${pre.name ?? "your teacher"} is booked.`,
+              message: `Your ${isDemo ? "demo class" : "class"} with ${pre.name ?? "your teacher"} is booked for ${whenForStudent}.`,
             },
             {
               userId: teacherId,
               type: "BOOKING_UPDATE",
               title: "New class booked",
-              message: `A student booked a ${isDemo ? "demo class" : "class"} with you.`,
+              message: `A student booked a ${isDemo ? "demo class" : "class"} with you for ${whenForTeacher}.`,
             },
           ],
         });
@@ -473,6 +478,7 @@ export async function rescheduleClass(
   });
   if (!owner) throw new BookingError("SESSION_NOT_FOUND", "Class session not found.", 404);
   const teacherId = owner.booking.teacherId;
+  const zones = await participantZones(studentId, teacherId);
 
   try {
     return await db.$transaction(async (tx) => {
@@ -563,7 +569,7 @@ export async function rescheduleClass(
           userId: teacherId,
           type: "BOOKING_UPDATE",
           title: "Class rescheduled",
-          message: "A student moved a class to a new time. Check your schedule.",
+          message: `A student moved a class from ${describeClassTime(session.scheduledStart, zones.teacher)} to ${describeClassTime(newStart, zones.teacher)}.`,
         },
       });
       return updated;
