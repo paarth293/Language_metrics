@@ -4,6 +4,7 @@ import React, { useCallback, useState } from "react";
 import { AlertCircle, CalendarDays, CheckCircle2, Clock, SlidersHorizontal } from "lucide-react";
 import { useJsonResource } from "@repo/ui/useResource";
 import { invalidateResource } from "@repo/ui/resource-cache";
+import { useLocalePreferences } from "@repo/ui/locale";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -27,6 +28,7 @@ export default function AvailabilityPage() {
   const [tab, setTab] = useState<Tab>("calendar");
   const [toast, setToast] = useState<string | null>(null);
   const res = useJsonResource<AvailabilityResponse>("/api/teachers/availability", { staleMs: 15_000 });
+  const { refresh: refreshPreferences } = useLocalePreferences();
 
   const saved = useCallback(
     (message: string) => {
@@ -34,10 +36,12 @@ export default function AvailabilityPage() {
       invalidateResource("/api/teachers/availability");
       invalidateResource("/api/teachers/schedule");
       void res.refetch();
+      // The time zone may have changed, and every screen reads it from here.
+      void refreshPreferences();
       setToast(message);
       setTimeout(() => setToast(null), 3500);
     },
-    [res]
+    [res, refreshPreferences]
   );
 
   const data = res.data;
