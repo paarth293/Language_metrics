@@ -1,3 +1,4 @@
+import { formatInZone } from "@repo/localization";
 import { formatRupees, formatRupeesCompact } from "@/lib/format";
 
 /** Shared formatting for the teacher dashboard widgets. Amounts arrive in paise. */
@@ -25,5 +26,5 @@ export function timeAgo(iso: string, now: number) {
   const days = Math.round(hours / 24);
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
-  return new Date(then).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return formatInZone(then, { day: "numeric", month: "short" });
 }
