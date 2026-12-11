@@ -99,7 +99,8 @@ export async function PUT(request: Request) {
   try {
     const profile = await db.studentProfile.update({
       where: { userId: auth.user.sub },
-      data: updateData,
+      // A currency saved here is a choice, so the browser's suggestion no longer applies.
+      data: { ...updateData, ...(updateData.preferredCurrency !== undefined && { currencyIsChosen: true }) },
     });
     await invalidateMe(auth.user.sub);
     if (updateData.preferredCurrency !== undefined) {
