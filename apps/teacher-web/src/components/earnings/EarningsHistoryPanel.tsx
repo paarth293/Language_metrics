@@ -6,9 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useJsonResource } from "@repo/ui/useResource";
-import { Estimate } from "@repo/ui/locale";
-import { formatInZone, viewerTimeZone, zoneOffsetMinutes } from "@repo/localization";
-import { startOfCalendarDay } from "@/components/schedule/schedule-utils";
 import { fetchWithRefresh } from "@/lib/fetch-with-refresh";
 import { formatCoinRupees } from "@/lib/format";
 import { SelectMenu } from "@repo/ui/SelectMenu";
@@ -85,13 +82,13 @@ const EARNING_BADGE: Record<HistoryRow["earningStatus"], { label: string; varian
 const PAYMENT_LABEL: Record<string, string> = { SETTLED: "Paid", REFUNDED: "Refunded", HELD: "Held", FAILED: "Needs review" };
 
 const fmtDate = (iso: string | null) =>
-  iso ? formatInZone(iso, { day: "numeric", month: "short", year: "numeric" }, "en-IN") : "—";
+  iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
-/** A calendar day (yyyy-mm-dd from a date input) as its start, in the teacher's zone. */
+/** A local calendar day (yyyy-mm-dd from a date input) as its start, in the browser's zone. */
 function localDayStart(value: string, addDays = 0): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return null;
-  return startOfCalendarDay(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + addDays));
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + addDays);
 }
 
 function Money({ label, value, tone }: { label: string; value: number; tone?: "good" | "muted" }) {
@@ -101,7 +98,6 @@ function Money({ label, value, tone }: { label: string; value: number; tone?: "g
       <div className={`font-display text-[15px] font-bold tabular-nums ${tone === "good" ? "text-trust" : tone === "muted" ? "text-text-muted" : "text-text"}`}>
         {formatCoinRupees(value)}
       </div>
-      <Estimate inrPaise={value * 100} className="text-[11px] text-text-muted" />
     </div>
   );
 }
@@ -154,7 +150,7 @@ export function EarningsHistoryPanel() {
   const [expanded, setExpanded] = React.useState(false);
 
   // Minutes east of UTC, so "today" and "this month" begin where the teacher's day does.
-  const tz = React.useMemo(() => zoneOffsetMinutes(viewerTimeZone()), []);
+  const tz = React.useMemo(() => -new Date().getTimezoneOffset(), []);
 
   const customRange = React.useMemo(() => {
     if (range !== "custom") return null;

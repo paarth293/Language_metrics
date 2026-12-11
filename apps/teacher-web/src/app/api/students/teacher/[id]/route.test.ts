@@ -21,8 +21,6 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@repo/live-classes", () => ({
   DEMO_CLASS_COINS: 0,
   DEMO_CLASS_MINUTES: 10,
-  filterCurrency: (currency?: string | null) => currency || "INR",
-  resolveTeacherTimeZone: (zone?: string | null) => zone || "Asia/Kolkata",
   hasUsedDemo: mocks.hasUsedDemo,
   // The real pricing is covered in booking.rules.test.ts; here only the wiring.
   rateInInrPaise: async (rate: { amount: number }) => rate.amount,
@@ -81,7 +79,7 @@ describe("GET /api/students/teacher/[id]", () => {
     const body = await (await call(TEACHER)).json();
     expect(body.studentCurrency).toBe("INR");
     expect(body.rates).toEqual([
-      { id: "r1", type: "HOURLY", amount: 21200, coins: 212, inrPaise: 21200, currency: "INR", displayAmount: 21200, displayCurrency: "INR" },
+      { id: "r1", type: "HOURLY", amount: 21200, coins: 212, currency: "INR", displayAmount: 21200, displayCurrency: "INR" },
     ]);
   });
 });

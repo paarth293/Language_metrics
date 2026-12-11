@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DEMO_CLASS_COINS, filterCurrency, teacherListingExtras } from "@repo/live-classes";
+import { DEMO_CLASS_COINS } from "@repo/live-classes";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { withCache } from "@/lib/api-cache";
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   // so the cache key must vary by it too — otherwise the first student's
   // conversion would be served, unconverted assumptions and all, to the
   // next student who prefers a different currency.
-  const studentCurrency = filterCurrency(await getStudentCurrency(auth.user.sub));
+  const studentCurrency = await getStudentCurrency(auth.user.sub);
 
   const url = new URL(request.url);
   const cacheKey = `discover:${url.searchParams.toString()}:cur=${studentCurrency}`;
@@ -133,7 +133,6 @@ export async function GET(request: Request) {
         languages: true,
         bio: true,
         experienceLevel: true,
-        timeZone: true,
         rates: {
           select: { type: true, amount: true, currency: true },
         },
@@ -220,8 +219,6 @@ export async function GET(request: Request) {
         // "Experienced <code> teacher", mislabelling freshers.
         headline: t.bio?.trim() || null,
         nextAvailable,
-        // INR price, teacher zone and the next opening as an instant.
-        ...(await teacherListingExtras(t)),
         experienceLevel: t.experienceLevel,
         availability: t.availability.length > 0,
       };

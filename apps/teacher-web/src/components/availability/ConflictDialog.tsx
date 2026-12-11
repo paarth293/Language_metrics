@@ -1,15 +1,13 @@
 "use client";
 
-import { formatInZone, viewerTimeZone, zoneOffsetLabel } from "@repo/localization";
 import React from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "./Modal";
 import type { ConflictView } from "./availability-model";
 
-/** In the teacher's chosen zone, with the offset so it cannot be misread. */
 const when = (iso: string) =>
-  `${formatInZone(iso, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }, [])} (${zoneOffsetLabel(viewerTimeZone(), iso)})`;
+  new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /**
  * Shown when a change would leave booked classes outside the teacher's hours.

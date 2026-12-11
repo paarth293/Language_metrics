@@ -74,13 +74,6 @@ model StudentProfile {
   reviews            Review[]
   sessionBillings    SessionBilling[]
   preferredCurrency  String        @default("INR")
-  /// True once the student picked preferredCurrency; until then the browser
-  /// locale may suggest one. Display only: payments are always in INR.
-  currencyIsChosen   Boolean       @default(false)
-  /// IANA zone class times are shown in. Null until detected or chosen.
-  timeZone           String?
-  /// True when the student chose the zone, so detection leaves it alone.
-  timeZoneIsManual   Boolean       @default(false)
   billingState       String?
   /// When the student asked to delete their account; erased ERASURE_GRACE_DAYS later.
   deletionRequestedAt DateTime?
@@ -112,11 +105,6 @@ model TeacherProfile {
   /// "Asia/Kolkata"). Saved with the availability; null for teachers who have
   /// not re-saved since it was added, who fall back to the platform default.
   timeZone           String?
-  /// True when the teacher chose the zone in settings.
-  timeZoneIsManual   Boolean                @default(false)
-  /// Currency the teacher sees estimates in. Display only: rates keep their own
-  /// currency and payouts are in INR. Null until chosen.
-  displayCurrency    String?
   billingState       String?
   billingCountry     String?
   availability       AvailabilitySlot[]

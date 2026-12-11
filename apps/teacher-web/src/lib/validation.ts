@@ -7,7 +7,7 @@
  */
 
 import { isUuid } from "@repo/live-classes/ids";
-import { isDisplayCurrency } from "@repo/localization";
+import { isSupportedCurrency } from "@repo/currency";
 import { LANGUAGES } from "@repo/languages";
 
 export type ValidationResult<T> =
@@ -129,7 +129,7 @@ export function validateProfileUpdate(body: unknown): ValidationResult<ProfileUp
   }
 
   if (body.preferredCurrency !== undefined) {
-    if (typeof body.preferredCurrency !== "string" || !isDisplayCurrency(body.preferredCurrency)) {
+    if (typeof body.preferredCurrency !== "string" || !isSupportedCurrency(body.preferredCurrency)) {
       errors.push("preferredCurrency must be one of the supported currency codes.");
     } else {
       result.preferredCurrency = body.preferredCurrency;

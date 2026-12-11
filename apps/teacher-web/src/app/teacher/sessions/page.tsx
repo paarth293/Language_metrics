@@ -1,7 +1,5 @@
 "use client";
 
-import { formatInZone, viewerTimeZone, zoneOffsetLabel } from "@repo/localization";
-import { OtherZoneTime } from "@repo/ui/locale";
 import React from "react";
 import Link from "next/link";
 import { BookOpen, Video, Clock, CheckCircle2, XCircle, AlertCircle, Calendar } from "lucide-react";
@@ -27,7 +25,6 @@ type Booking = {
     name: string;
     avatarUrl: string | null;
     proficiencyLevel: string;
-    timeZone?: string | null;
   };
   nextSession: {
     id: string;
@@ -199,9 +196,9 @@ export default function TeacherSessions() {
               const isLive = joinState === "live";
               const joinable = tab === "upcoming" && canJoin(joinState);
               const start = session ? new Date(session.scheduledStart) : null;
-              const time = (iso: string) => formatInZone(iso, { hour: "numeric", minute: "2-digit" }, []);
+              const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
               const details = [
-                session && `${time(session.scheduledStart)} – ${time(session.scheduledEnd)} ${zoneOffsetLabel(viewerTimeZone(), session.scheduledStart)}`,
+                session && `${time(session.scheduledStart)} – ${time(session.scheduledEnd)}`,
                 session && `${Math.round((Date.parse(session.scheduledEnd) - Date.parse(session.scheduledStart)) / 60_000)} min`,
                 booking.type === "DEMO" ? "Demo" : booking.type.charAt(0) + booking.type.slice(1).toLowerCase(),
                 session?.paymentStatus && PAYMENT_LABEL[session.paymentStatus],
@@ -217,9 +214,9 @@ export default function TeacherSessions() {
                   <div className="flex w-12 shrink-0 flex-col items-center rounded-lg bg-surface-inset py-1.5 leading-none" aria-hidden={!start}>
                     {start ? (
                       <>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">{formatInZone(start, { weekday: "short" }, "en-US")}</span>
-                        <span className="lm-figure mt-1 text-[18px] font-bold text-text">{formatInZone(start, { day: "numeric" }, "en-US")}</span>
-                        <span className="mt-0.5 text-[10px] font-semibold text-text-muted">{formatInZone(start, { month: "short" }, "en-US")}</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">{start.toLocaleDateString("en-US", { weekday: "short" })}</span>
+                        <span className="lm-figure mt-1 text-[18px] font-bold text-text">{start.getDate()}</span>
+                        <span className="mt-0.5 text-[10px] font-semibold text-text-muted">{start.toLocaleDateString("en-US", { month: "short" })}</span>
                       </>
                     ) : (
                       <Calendar className="my-2 h-4 w-4 text-text-muted" />
@@ -238,9 +235,6 @@ export default function TeacherSessions() {
                     <p className="mt-0.5 text-[13px] leading-5 text-text-muted">
                       {session ? details.join(" · ") : "No session scheduled"}
                     </p>
-                    {session && (
-                      <OtherZoneTime at={session.scheduledStart} timeZone={booking.student.timeZone} who="student" className="mt-1" />
-                    )}
                   </div>
                   {/* Fixed widths so statuses and buttons form two straight columns. */}
                   <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
@@ -258,11 +252,11 @@ export default function TeacherSessions() {
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted">
                           <Clock className="h-3.5 w-3.5 shrink-0" />
                           Opens{" "}
-                          {formatInZone(
-                            session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * 60_000,
-                            { weekday: "short", hour: "numeric", minute: "2-digit" },
-                            []
-                          )}
+                          {new Date(session.joinOpensAt ?? Date.parse(session.scheduledStart) - 10 * 60_000).toLocaleString([], {
+                            weekday: "short",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
                         </span>
                       ) : null}
                     </span>

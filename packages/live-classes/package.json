@@ -25,7 +25,6 @@
     "@repo/currency": "*",
     "@repo/database": "*",
     "@repo/livekit": "*",
-    "@repo/localization": "*",
     "@repo/logger": "*",
     "@repo/pricing": "*",
     "@supabase/supabase-js": "^2.112.4",

@@ -19,7 +19,6 @@ type RangeSessionRow = {
   name: string;
   avatarUrl: string | null;
   proficiencyLevel: string;
-  studentTimeZone: string | null;
 };
 type AvailabilityRow = { dayOfWeek: number; startTime: string; endTime: string };
 type ExceptionRow = { id: string; date: string; kind: string; startMinute: number | null; endMinute: number | null; reason: string | null; note: string | null };
@@ -60,7 +59,7 @@ export async function GET(request: Request) {
                     s."scheduledStart" AT TIME ZONE 'UTC' AS "scheduledStart",
                     s."scheduledEnd" AT TIME ZONE 'UTC' AS "scheduledEnd",
                     b.id AS "bookingId", b.status AS "bookingStatus", b.type AS "bookingType",
-                    st."userId", st.name, st."avatarUrl", st."proficiencyLevel", st."timeZone" AS "studentTimeZone"
+                    st."userId", st.name, st."avatarUrl", st."proficiencyLevel"
                FROM "ClassSession" s
                JOIN "Booking" b ON b.id = s."bookingId"
                JOIN "StudentProfile" st ON st."userId" = b."studentId"
@@ -98,7 +97,7 @@ export async function GET(request: Request) {
               joinOpensAt: window.opensAt,
               joinClosesAt: window.closesAt,
               booking: { id: s.bookingId, status: s.bookingStatus, type: s.bookingType },
-              student: { userId: s.userId, name: s.name, avatarUrl: s.avatarUrl, proficiencyLevel: s.proficiencyLevel, timeZone: s.studentTimeZone },
+              student: { userId: s.userId, name: s.name, avatarUrl: s.avatarUrl, proficiencyLevel: s.proficiencyLevel },
             };
           }),
           availability: row.availability,
@@ -122,7 +121,7 @@ export async function GET(request: Request) {
         id: true,
         status: true,
         type: true,
-        student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true, timeZone: true } },
+        student: { select: { userId: true, name: true, avatarUrl: true, proficiencyLevel: true } },
         sessions: {
           select: { id: true, status: true, scheduledStart: true, scheduledEnd: true, billing: { select: { status: true } } },
           orderBy: { scheduledStart: "asc" },

@@ -15,8 +15,6 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@repo/live-classes", () => ({
   DEMO_CLASS_COINS: 0,
   DEMO_CLASS_MINUTES: 10,
-  filterCurrency: (currency?: string | null) => currency || "INR",
-  resolveTeacherTimeZone: (zone?: string | null) => zone || "Asia/Kolkata",
   hasUsedDemo: vi.fn(),
   // The real pricing is covered in booking.rules.test.ts; here only the wiring.
   rateInInrPaise: async (rate: { amount: number }) => rate.amount,

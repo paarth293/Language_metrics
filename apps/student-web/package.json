@@ -21,8 +21,6 @@
     "@repo/api-contracts": "*",
     "@repo/classroom": "*",
     "@repo/currency": "*",
-    "@repo/pricing": "*",
-    "@repo/localization": "*",
     "@repo/database": "*",
     "@repo/languages": "*",
     "@repo/live-classes": "*",

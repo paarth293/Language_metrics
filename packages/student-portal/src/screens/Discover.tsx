@@ -11,11 +11,8 @@ import { useDebouncedValue } from "@repo/ui/useDebouncedValue";
 import { StaleDataNotice } from "@repo/ui/StaleDataNotice";
 import { Button } from "@repo/ui/Button";
 import { cn } from "@repo/ui/cn";
-import { CurrencySelect, Price, RatesNote, useEstimate, useLocalePreferences } from "@repo/ui/locale";
-import { zoneTitle } from "@repo/localization";
 import { usePortal } from "../config";
-import { useNow } from "@repo/classroom/join-window";
-import { clock, coins, dayLabel } from "../format";
+import { coins } from "../format";
 import { Avatar, EmptyState, ErrorState, PageHeader, Pill, Skeleton, ease } from "../primitives";
 
 type DiscoverPage = {
@@ -40,12 +37,6 @@ type Teacher = {
   availability: boolean;
   gender?: string | null;
   totalHours?: number;
-  /** The teacher's IANA zone. */
-  timeZone?: string;
-  /** The hourly price in INR paise, what booking charges. Null if it cannot be converted right now. */
-  hourlyRateInrPaise?: number | null;
-  /** The next opening as an instant, shown on the viewer's clock. */
-  nextAvailableAt?: string | null;
 };
 
 const LANGUAGES = ["English", "Spanish", "French", "Japanese", "German", "Chinese", "Korean", "Russian", "Arabic", "Hindi", "Portuguese", "Italian"];
@@ -86,15 +77,13 @@ function budgetLabel(min: number, max: number, symbol: string) {
 function sortTeachers(list: Teacher[], sort: Sort) {
   const out = [...list];
   const score = (t: Teacher) => (t.availability ? 1 : 0) * 10 + t.rating * Math.min(1, t.reviews / 20);
-  // Compare prices in INR, so a teacher who charges in dollars sorts correctly.
-  const price = (t: Teacher) => (typeof t.hourlyRateInrPaise === "number" ? t.hourlyRateInrPaise / 100 : t.hourlyRate);
   switch (sort) {
     case "rating":
       return out.sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
     case "price-asc":
-      return out.sort((a, b) => price(a) - price(b));
+      return out.sort((a, b) => a.hourlyRate - b.hourlyRate);
     case "price-desc":
-      return out.sort((a, b) => price(b) - price(a));
+      return out.sort((a, b) => b.hourlyRate - a.hourlyRate);
     case "hours":
       return out.sort((a, b) => (b.totalHours ?? 0) - (a.totalHours ?? 0));
     default:
@@ -163,7 +152,6 @@ export function DiscoverScreen() {
   };
 
   const symbol = getCurrencyInfo(data?.currency ?? "INR").symbol;
-  const { preferences, timeZone } = useLocalePreferences();
   const teachers = useMemo(() => {
     const seen = new Set<string>();
     const all = [...(data?.teachers ?? []), ...(extra?.teachers ?? [])].filter((t) => !seen.has(t.id) && seen.add(t.id));
@@ -267,17 +255,6 @@ export function DiscoverScreen() {
         )}
       </div>
 
-      {/* Only once loaded: the server renders in its own zone, not the viewer's. */}
-      {preferences && (
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <CurrencySelect />
-            <span className="text-[12px] text-text-muted">Times are in {zoneTitle(timeZone)}</span>
-          </div>
-          <RatesNote settles="Classes are paid for in coins (1 coin = ₹1)." />
-        </div>
-      )}
-
       {isStale && <StaleDataNotice onRetry={() => void refetch()} updatedAt={updatedAt} />}
 
       <p className="text-[13px] text-text-muted" aria-live="polite">
@@ -347,10 +324,6 @@ function TeacherCard({ teacher: t }: { teacher: Teacher }) {
   const { href } = usePortal();
   const profile = href(`/teacher/${t.id}`);
   const isNew = t.experienceLevel === "FRESHER";
-  const demoEstimate = useEstimate(t.demoRate * 100);
-  const now = useNow(60_000);
-  const next = t.nextAvailableAt ? new Date(t.nextAvailableAt) : null;
-  const opening = next ? `${dayLabel(next, now)}, ${clock(next)} your time` : t.nextAvailableAt === null ? null : t.nextAvailable;
   return (
     <article className="group relative flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-level-1 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-level-2 motion-reduce:hover:translate-y-0">
       <div className="flex items-start gap-4">
@@ -393,26 +366,22 @@ function TeacherCard({ teacher: t }: { teacher: Teacher }) {
       {t.availability && (
         <div className="mt-3 flex items-center gap-2 text-[12px] font-medium text-trust">
           <Clock className="h-3.5 w-3.5" />
-          {opening ? `Next opening · ${opening}` : "Weekly hours published"}
+          Next opening · {t.nextAvailable}
         </div>
       )}
-      {t.timeZone && <p className="mt-1 text-[11px] text-text-subtle">Teacher&apos;s time zone: {zoneTitle(t.timeZone)}</p>}
 
       <div className="mt-auto pt-4">
         <div className="flex items-end justify-between border-t border-border pt-4">
           <p>
             <span className="text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-text">
-              {typeof t.hourlyRateInrPaise === "number" ? (
-                <Price inrPaise={t.hourlyRateInrPaise} estimateClassName="text-[13px] text-text-muted" />
-              ) : (
-                `${getCurrencyInfo(t.currency).symbol}${coins(t.hourlyRate)}`
-              )}
+              {getCurrencyInfo(t.currency).symbol}
+              {coins(t.hourlyRate)}
             </span>
             <span className="text-[12px] text-text-subtle"> / hour</span>
           </p>
           <p className="text-right text-[12px] text-text-muted">
             Demo <span className="font-bold text-text">{t.demoRate} coins</span>
-            <span className="block text-[11px] text-text-subtle">45 min{demoEstimate && ` · ${demoEstimate}`}</span>
+            <span className="block text-[11px] text-text-subtle">45 min</span>
           </p>
         </div>
         <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
