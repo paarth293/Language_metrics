@@ -3,6 +3,7 @@
 import React, { forwardRef } from "react";
 import Link from "next/link";
 import { Video } from "lucide-react";
+import { OtherZoneTime } from "@repo/ui/locale";
 import { cn } from "@/lib/cn";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +16,7 @@ import {
   formatTime,
   getSessionTone,
   initials,
+  onCalendar,
   sessionMinutes,
 } from "./schedule-utils";
 
@@ -35,7 +37,7 @@ export const SessionRow = forwardRef<HTMLDivElement, Props>(function SessionRow(
   { session, now, highlighted, compact, onCancelled },
   ref
 ) {
-  const start = new Date(session.scheduledStart);
+  const start = onCalendar(session.scheduledStart);
   const tone = getSessionTone(session, now);
   const styles = TONE_STYLES[tone];
   const joinable = tone === "live" || tone === "open";
@@ -96,6 +98,7 @@ export const SessionRow = forwardRef<HTMLDivElement, Props>(function SessionRow(
             <span className="hidden truncate capitalize sm:inline">{session.booking.type.toLowerCase()} class</span>
           )}
         </div>
+        <OtherZoneTime at={session.scheduledStart} timeZone={session.student.timeZone} who="student" className="mt-0.5" />
       </div>
 
       {/* Status / action */}
