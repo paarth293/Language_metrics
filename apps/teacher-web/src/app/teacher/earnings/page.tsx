@@ -18,6 +18,8 @@ import {
   Percent,
 } from "lucide-react";
 import { PLATFORM_COMMISSION_PCT } from "@repo/api-contracts";
+import { formatInZone, viewerTimeZone, zoneOffsetMinutes } from "@repo/localization";
+import { CurrencySelect, Estimate, RatesNote } from "@repo/ui/locale";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -105,6 +107,9 @@ type TeacherInvoiceItem = {
 // Earnings, commission and payouts are stored in coins (1 coin = ₹1), not paise.
 const formatCurrency = formatCoinRupees;
 
+/** The same figure in the teacher's currency, as an estimate. Payouts are made in INR. */
+const Converted = ({ coins, className }: { coins: number; className?: string }) => <Estimate inrPaise={coins * 100} className={className} />;
+
 const PAYOUT_STATUS: Record<string, { label: string; icon: typeof Clock; tone: "pending" | "info" | "success" | "danger"; box: string }> = {
   PENDING: { label: "Pending", icon: Clock, tone: "pending", box: "bg-[var(--status-pending-bg)] text-[var(--status-pending-fg)]" },
   PROCESSING: { label: "Processing", icon: Clock, tone: "info", box: "bg-[var(--status-info-bg)] text-[var(--status-info-fg)]" },
@@ -122,7 +127,7 @@ export default function TeacherEarnings() {
   // Two independent keys rather than one combined fetch: the wallet can fail
   // or refresh on its own without taking the earnings panels down with it.
   // Minutes east of UTC, so today / this week / this month begin at the teacher's midnight.
-  const tz = React.useMemo(() => -new Date().getTimezoneOffset(), []);
+  const tz = React.useMemo(() => zoneOffsetMinutes(viewerTimeZone()), []);
   const earningsResource = useJsonResource<EarningsData>(`/api/teachers/earnings?tz=${tz}`, { staleMs: 30_000 });
   // The wallet and invoices are shown only on the Coin Wallet tab, and the
   // database answers one query at a time, so requesting them on mount made the
@@ -280,6 +285,11 @@ export default function TeacherEarnings() {
 
       <PageHeader title="Earnings & Wallet" description="Track your income, payouts and payment details" />
 
+      <div className="space-y-1">
+        <CurrencySelect label="Also show amounts in" />
+        <RatesNote settles="You earn and are paid in INR." />
+      </div>
+
       <Tabs
         label="Earnings sections"
         idPrefix="earnings"
@@ -307,6 +317,7 @@ export default function TeacherEarnings() {
                 <div className="lm-figure mb-1 text-[40px] font-bold leading-none sm:text-[48px]">
                   {formatCurrency(summary.totalEarnings)}
                 </div>
+                <Converted coins={summary.totalEarnings} className="mb-1 text-[16px] text-cream" />
                 <div className="text-[13px] font-medium text-cream/80">
                   {summary.totalClasses} classes
                 </div>
@@ -317,7 +328,10 @@ export default function TeacherEarnings() {
                     { label: "Month", ...summary.thisMonth },
                   ].map((p) => (
                     <div key={p.label}>
-                      <dd className="lm-figure text-[16px] font-bold">{formatCurrency(p.earnings)}</dd>
+                      <dd className="lm-figure text-[16px] font-bold">
+                        {formatCurrency(p.earnings)}
+                        <Converted coins={p.earnings} />
+                      </dd>
                       <dt className="mt-0.5 text-[12px] font-semibold text-cream/75">
                         {p.label} ({p.classes})
                       </dt>
@@ -335,6 +349,7 @@ export default function TeacherEarnings() {
                 </div>
                 <div className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--status-success-fg)]">Available for payout</div>
                 <div className="lm-figure text-[28px] font-bold leading-tight text-text">{formatCurrency(balances?.available ?? 0)}</div>
+                <Converted coins={balances?.available ?? 0} className="text-text-muted" />
                 <div className="mx-auto mt-2 rounded-md border border-border bg-surface px-2 py-1 text-[12px] font-medium text-text-muted">
                   After the {PLATFORM_COMMISSION_PCT}% platform fee
                 </div>
@@ -350,6 +365,7 @@ export default function TeacherEarnings() {
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Total amount received
                 </div>
                 <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(earnings.payoutTotals?.received ?? 0)}</div>
+                <Converted coins={earnings.payoutTotals?.received ?? 0} className="text-text-muted" />
                 <p className="text-[12px] text-text-muted mt-1">Paid to you and confirmed by our team.</p>
               </CardContent>
             </Card>
@@ -359,6 +375,7 @@ export default function TeacherEarnings() {
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Pending payout
                 </div>
                 <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}</div>
+                <Converted coins={earnings.payoutTotals?.pending ?? 0} className="text-text-muted" />
                 <p className="text-[12px] text-text-muted mt-1">Set aside for a payout that is being sent.</p>
               </CardContent>
             </Card>
@@ -368,6 +385,7 @@ export default function TeacherEarnings() {
                   <Percent className="h-3.5 w-3.5" aria-hidden="true" /> Total platform commission
                 </div>
                 <div className="lm-figure text-[24px] font-bold text-text">{formatCurrency(summary.totalCommission)}</div>
+                <Converted coins={summary.totalCommission} className="text-text-muted" />
                 <p className="text-[12px] text-text-muted mt-1">{PLATFORM_COMMISSION_PCT}% of {formatCurrency(summary.totalStudentPayments)} paid by students.</p>
               </CardContent>
             </Card>
@@ -379,14 +397,15 @@ export default function TeacherEarnings() {
               <CardContent className="p-5">
                 <h2 className="mb-3 text-[14px] font-bold text-text">Where your earnings are</h2>
                 <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-[14px] sm:grid-cols-2">
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Paid out</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.received ?? balances.paidOut)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">On its way (pending payout)</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Available for payout</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.available)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Pending earnings</dt><dd className="lm-figure font-semibold text-text">{formatCurrency(balances.pending)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Paid out</dt><dd className="lm-figure text-right font-semibold text-text">{formatCurrency(earnings.payoutTotals?.received ?? balances.paidOut)}<Converted coins={earnings.payoutTotals?.received ?? balances.paidOut} className="text-text-muted" /></dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">On its way (pending payout)</dt><dd className="lm-figure text-right font-semibold text-text">{formatCurrency(earnings.payoutTotals?.pending ?? 0)}<Converted coins={earnings.payoutTotals?.pending ?? 0} className="text-text-muted" /></dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Available for payout</dt><dd className="lm-figure text-right font-semibold text-text">{formatCurrency(balances.available)}<Converted coins={balances.available} className="text-text-muted" /></dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-text-muted">Pending earnings</dt><dd className="lm-figure text-right font-semibold text-text">{formatCurrency(balances.pending)}<Converted coins={balances.pending} className="text-text-muted" /></dd></div>
                 </dl>
                 <div className="mt-4 border-t border-border pt-3">
                   <div className="text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">Upcoming class earnings</div>
                   <div className="lm-figure text-[20px] font-bold text-text">{formatCurrency(balances.upcoming.teacher)}</div>
+                  <Converted coins={balances.upcoming.teacher} className="text-text-muted" />
                   <p className="text-[12px] text-text-muted mt-0.5">
                     Expected from {balances.upcoming.classes} paid {balances.upcoming.classes === 1 ? "class" : "classes"}. Not earned until taught.
                   </p>
@@ -428,6 +447,7 @@ export default function TeacherEarnings() {
                           <div className="lm-figure mb-0.5 truncate text-[16px] font-bold text-text">
                             {formatCurrency(payout.amount)}
                           </div>
+                          <Converted coins={payout.amount} className="text-text-muted" />
                           <div className="text-[12px] text-text-muted font-medium">
                             {payout.reference ? <span className="lm-figure">{payout.reference}</span> : null}
                             {payout.reference && payout.method ? " · " : null}
@@ -442,7 +462,7 @@ export default function TeacherEarnings() {
                             {st.label}
                           </span>
                           <div className="text-[12px] font-medium text-text-muted">
-                            {new Date(when).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                            {formatInZone(when, { day: "numeric", month: "short", year: "numeric" }, "en-IN")}
                           </div>
                         </div>
                         {payout.receiptAvailable ? (
@@ -507,6 +527,8 @@ export default function TeacherEarnings() {
                       <Coins className="h-5 w-5 text-gold" aria-hidden="true" />
                     </div>
                     <div className="text-[13px] font-medium text-cream/80">Available coins for demos</div>
+                    <div className="mt-1 text-[13px] text-cream/80">Worth ₹{formatCoins(wallet.balance)}</div>
+                    <Converted coins={wallet.balance} className="text-cream" />
                   </CardContent>
                 </Card>
 
@@ -566,14 +588,18 @@ export default function TeacherEarnings() {
                                 {tx.description || tx.type}
                               </div>
                               <div className="text-[12px] text-text-muted font-medium">
-                                {new Date(tx.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })} at{" "}
-                                {new Date(tx.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                                {formatInZone(tx.createdAt, { month: "short", day: "numeric", year: "numeric" }, "en-IN")} at{" "}
+                                {formatInZone(tx.createdAt, { hour: "2-digit", minute: "2-digit" }, "en-IN")}
                               </div>
                             </div>
                             
-                            <div className={`lm-figure flex items-center gap-1 text-[16px] font-bold ${isPositive ? "text-[var(--status-success-fg)]" : "text-text"}`}>
-                              {formatCoins(tx.amount, { signed: true })}
-                              <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                            <div className="text-right">
+                              <div className={`lm-figure flex items-center justify-end gap-1 text-[16px] font-bold ${isPositive ? "text-[var(--status-success-fg)]" : "text-text"}`}>
+                                {formatCoins(tx.amount, { signed: true })}
+                                <Coins className="h-3.5 w-3.5" aria-hidden="true" />
+                              </div>
+                              <div className="text-[12px] text-text-muted">₹{formatCoins(Math.abs(tx.amount))}</div>
+                              <Converted coins={Math.abs(tx.amount)} className="text-text-muted" />
                             </div>
                           </div>
                         );
